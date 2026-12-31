@@ -69,41 +69,41 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 
 | Country | Status | Area |
 |---|---|---|
-| Germany | usable | all 16 states ([table](#regions)) |
-| Poland | usable | Sprint and forest maps for all of Poland with data from GUGiK (cadastre EGiB) and permit notes. [Manual](docs/manual/en.md#poland), [Examples](examples/international.en.md#poland) |
-| Sweden\* | usable | Data from Lantmäteriet (free Geotorget account needed), paths from OpenStreetMap, permit notes on protected areas and monuments. [Manual](docs/manual/en.md#sweden), [Examples](examples/international.en.md#sweden) |
-| Czechia | usable | Maps for all of Czechia with data from the ČÚZK and permit notes. [Manual](docs/manual/en.md#czechia), [Examples](examples/international.en.md#czechia) |
-| Switzerland | usable | Maps for all of Switzerland and Liechtenstein with open data from swisstopo (no key) and permit notes. Program texts also in French and Italian. [Manual](docs/manual/en.md#switzerland), [Examples](examples/international.en.md#switzerland) |
 | Austria\* | usable | Maps for all of Austria with open data from the BEV, orthophoto from basemap.at and permit notes. [Manual](docs/manual/en.md#austria), [Examples](examples/international.en.md#austria) |
-| Great Britain\* | usable | Schoolyard, sprint and forest maps for England, Wales and Scotland from OpenStreetMap and LiDAR, with permit notes. No orthophoto. [Manual](docs/manual/en.md#great-britain), [Examples](examples/international.en.md#england) |
-| France | usable | Schoolyard, sprint and forest maps for metropolitan France and Corsica with open data from the IGN, point clouds for the vegetation and permit notes. [Manual](docs/manual/en.md#france), [Examples](examples/international.en.md#france) |
-| Spain\* | usable | Schoolyard, sprint and forest maps for mainland Spain, the Balearic and the Canary Islands with data from the IGN. The 2 m terrain is an optional manual download, otherwise a 5 m model applies. No permit notes yet. [Manual](docs/manual/en.md#spain), [Examples](examples/international.en.md#spain) |
-| Northern Ireland\* | usable | Schoolyard, sprint and forest maps with terrain from LiDAR where it was flown, otherwise from a coarse 50 m model. No orthophoto, permit notes available. [Manual](docs/manual/en.md#northern-ireland), [Examples](examples/international.en.md#northern-ireland) |
-| Portugal\* | usable | Schoolyard, sprint and forest maps for the mainland. You download the terrain model yourself after a free registration. No permit notes yet. [Manual](docs/manual/en.md#portugal), [Examples](examples/international.en.md#portugal) |
-| Netherlands\* | usable | Schoolyard, sprint and forest maps for the European Netherlands with open data from PDOK (no key). Laser point clouds of the AHN for the vegetation and permit notes (Natura 2000, monuments, municipalities). [Manual](docs/manual/en.md#netherlands), [Examples](examples/international.en.md#netherlands) |
+| Belgium\* | usable | Schoolyard, sprint and forest maps for all of Belgium with terrain, orthophoto and buildings from Digitaal Vlaanderen (Flanders) and UrbIS (Brussels), no key. Wallonia: orthophoto and buildings of the SPW; you download the terrain yourself. Paths and land use from OpenStreetMap. Point clouds only in Flanders and only on request; permit notes per region (municipalities, protected areas, heritage). [Manual](docs/manual/en.md#belgium), [Examples](examples/international.en.md#belgium) |
+| Czechia | usable | Maps for all of Czechia with data from the ČÚZK and permit notes. [Manual](docs/manual/en.md#czechia), [Examples](examples/international.en.md#czechia) |
 | Denmark\* | usable | Schoolyard, sprint and forest maps with terrain model, surface model and orthophoto from Datafordeler. Needs a free API key (`FREEMAPPER_DK_TOKEN`). Buildings and land use from GeoDanmark, paths from OpenStreetMap, permit notes on Natura 2000 areas and ancient monuments, no point clouds yet. [Manual](docs/manual/en.md#denmark), [Examples](examples/international.en.md#denmark) |
 | Emilia-Romagna\* | usable | Schoolyard, sprint and forest maps with LiDAR terrain (0.5 m, else 5 m), orthophoto of the open flights of the region, no key. Buildings, paths and land use from OpenStreetMap. No nDSM, point clouds or permit notes yet. [Manual](docs/manual/en.md#emilia-romagna), [Examples](examples/international.en.md#italy) |
-| Norway\* | usable | Schoolyard, sprint and forest maps with terrain and surface model from Kartverket (0.25 m, no key). Buildings, paths and land use from OpenStreetMap. No orthophoto, permit notes for protected areas, counties and municipalities, no point clouds yet. [Manual](docs/manual/en.md#norway), [Examples](examples/international.en.md#norway) |
-| Belgium\* | usable | Schoolyard, sprint and forest maps for all of Belgium with terrain, orthophoto and buildings from Digitaal Vlaanderen (Flanders) and UrbIS (Brussels), no key. Wallonia: orthophoto and buildings of the SPW; you download the terrain yourself. Paths and land use from OpenStreetMap. Point clouds only in Flanders and only on request; permit notes per region (municipalities, protected areas, heritage). [Manual](docs/manual/en.md#belgium), [Examples](examples/international.en.md#belgium) |
+| Estonia\* | usable | Schoolyard, sprint and forest maps with terrain and surface model (1 m) and orthophoto (10 or 20 cm) from the Land and Spatial Development Board, in UTM 35N, no key. Buildings and land use from the topographic database ETAK, paths from OpenStreetMap, vegetation from laser point clouds. No permit notes yet. [Manual](docs/manual/en.md#estonia) |
 | Finland\* | usable | Schoolyard, sprint and forest maps with terrain model (2 m) and orthophoto (25 cm) from the Maanmittauslaitos, in UTM 35N. Needs a free API key (`FREEMAPPER_FI_TOKEN`). Buildings and land use from the topographic database, vegetation from laser point clouds, paths from OpenStreetMap, permit notes from Syke and the Museovirasto. [Manual](docs/manual/en.md#finland), [Examples](examples/international.en.md#finland) |
-| Estonia\* | usable | Schoolyard, sprint and forest maps with terrain and surface model (1 m) and orthophoto (10 or 20 cm) from the Land and Spatial Development Board, in UTM 35N, no key. Buildings and land use from the topographic database ETAK, paths from OpenStreetMap. No point clouds or permit notes yet. [Manual](docs/manual/en.md#estonia) |
+| France | usable | Schoolyard, sprint and forest maps for metropolitan France and Corsica with open data from the IGN, point clouds for the vegetation and permit notes. [Manual](docs/manual/en.md#france), [Examples](examples/international.en.md#france) |
+| Germany | usable | all 16 states ([table](#regions)) |
+| Great Britain\* | usable | Schoolyard, sprint and forest maps for England, Wales and Scotland from OpenStreetMap and LiDAR, with permit notes. No orthophoto. [Manual](docs/manual/en.md#great-britain), [Examples](examples/international.en.md#england) |
+| Netherlands\* | usable | Schoolyard, sprint and forest maps for the European Netherlands with open data from PDOK (no key). Laser point clouds of the AHN for the vegetation and permit notes (Natura 2000, monuments, municipalities). [Manual](docs/manual/en.md#netherlands), [Examples](examples/international.en.md#netherlands) |
+| Northern Ireland\* | usable | Schoolyard, sprint and forest maps with terrain from LiDAR where it was flown, otherwise from a coarse 50 m model. No orthophoto, permit notes available. [Manual](docs/manual/en.md#northern-ireland), [Examples](examples/international.en.md#northern-ireland) |
+| Norway\* | usable | Schoolyard, sprint and forest maps with terrain and surface model from Kartverket (0.25 m, no key). Buildings, paths and land use from OpenStreetMap. No orthophoto, permit notes for protected areas, counties and municipalities, no point clouds yet. [Manual](docs/manual/en.md#norway), [Examples](examples/international.en.md#norway) |
+| Poland | usable | Sprint and forest maps for all of Poland with data from GUGiK (cadastre EGiB) and permit notes. [Manual](docs/manual/en.md#poland), [Examples](examples/international.en.md#poland) |
+| Portugal\* | usable | Schoolyard, sprint and forest maps for the mainland. You download the terrain model yourself after a free registration. No permit notes yet. [Manual](docs/manual/en.md#portugal), [Examples](examples/international.en.md#portugal) |
+| Spain\* | usable | Schoolyard, sprint and forest maps for mainland Spain, the Balearic and the Canary Islands with data from the IGN. The 2 m terrain is an optional manual download, otherwise a 5 m model applies. No permit notes yet. [Manual](docs/manual/en.md#spain), [Examples](examples/international.en.md#spain) |
+| Sweden\* | usable | Data from Lantmäteriet (free Geotorget account needed), paths from OpenStreetMap, permit notes on protected areas and monuments. [Manual](docs/manual/en.md#sweden), [Examples](examples/international.en.md#sweden) |
+| Switzerland | usable | Maps for all of Switzerland and Liechtenstein with open data from swisstopo (no key) and permit notes. Program texts also in French and Italian. [Manual](docs/manual/en.md#switzerland), [Examples](examples/international.en.md#switzerland) |
 
 
 \* Limitations:
 
-- Sweden: a free Geotorget account is needed; the nDSM comes from the laser points.
 - Austria: monuments only as a general hint, without their position.
-- Great Britain: no aerial imagery, buildings only from OpenStreetMap; where LiDAR is missing, only coarse 50 m terrain.
-- Spain: the 5 m terrain is the fallback. Optional 2 m MDT02 and MDS02 files, which you download yourself, replace it where they lie. No permit notes.
-- Northern Ireland: no aerial imagery, buildings only from OpenStreetMap; away from the LiDAR areas only coarse 50 m terrain.
-- Portugal: you download the terrain model yourself after logging in; no surface model, no permit notes.
-- Netherlands: the first map downloads the OpenStreetMap extract of the country (1.35 GB), and the point clouds take minutes per km².
+- Belgium: an area may cross regional borders (Flanders, Brussels, Wallonia), then without an nDSM; in Wallonia the first map stops until you have put the terrain (GeoTIFF of the SPW) into the folder; the first map downloads the OpenStreetMap extract of the country (0.7 GB).
 - Denmark: no map runs without an API key of Datafordeler; the first map downloads the OpenStreetMap extract of the country (500 MB).
 - Emilia-Romagna: terrain only at 5 m on about a third of the area; no open orthophoto everywhere.
-- Norway: no orthophoto (Norge i bilder needs a GeoID account); the first map downloads the OpenStreetMap extract of the country (1.4 GB).
-- Belgium: an area may cross regional borders (Flanders, Brussels, Wallonia), then without an nDSM; in Wallonia the first map stops until you have put the terrain (GeoTIFF of the SPW) into the folder; the first map downloads the OpenStreetMap extract of the country (0.7 GB).
-- Finland: no map runs without an API key of the National Land Survey; the first map downloads the OpenStreetMap extract of the country (780 MB).
 - Estonia: outside built-up areas the first map downloads an orthophoto sheet of 5 km (170 to 350 MB); no permit notes, no examples yet.
+- Finland: no map runs without an API key of the National Land Survey; the first map downloads the OpenStreetMap extract of the country (780 MB).
+- Great Britain: no aerial imagery, buildings only from OpenStreetMap; where LiDAR is missing, only coarse 50 m terrain.
+- Netherlands: the first map downloads the OpenStreetMap extract of the country (1.35 GB), and the point clouds take minutes per km².
+- Northern Ireland: no aerial imagery, buildings only from OpenStreetMap; away from the LiDAR areas only coarse 50 m terrain.
+- Norway: no orthophoto (Norge i bilder needs a GeoID account); the first map downloads the OpenStreetMap extract of the country (1.4 GB).
+- Portugal: you download the terrain model yourself after logging in; no surface model, no permit notes.
+- Spain: the 5 m terrain is the fallback. Optional 2 m MDT02 and MDS02 files, which you download yourself, replace it where they lie. No permit notes.
+- Sweden: a free Geotorget account is needed; the nDSM comes from the laser points.
 
 More countries are planned; the list and progress are in [issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 

@@ -1,4 +1,4 @@
-# ADR 0312: A map is measured and placed by its own ground
+# ADR 0313: A map is measured and placed by its own ground
 
 Date: 2026-12-31
 

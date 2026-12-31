@@ -93,6 +93,10 @@ fn move_returns(
             // Some files hold a sixth and a seventh return. `derive` asks only whether a return
             // was the only one.
             point.return_number = point.return_number.min(max_return);
+            // `las` reads a near infrared of zero as none and then refuses to write the point.
+            if writer.header().point_format().has_nir {
+                point.nir.get_or_insert(0);
+            }
             writer.write_point(point).map_err(|e| e.to_string())?;
         }
     }
@@ -163,6 +167,29 @@ mod tests {
                 .unwrap();
         }
         writer.close().unwrap();
+    }
+
+    /// `las` reads a near infrared value of zero as none, and its writer then refuses the point
+    /// (point format 8, as the clouds of Estonia have it).
+    #[test]
+    fn a_return_without_near_infrared_light_is_moved_like_any_other() {
+        let dir = tempfile::tempdir().unwrap();
+        let from = dir.path().join("source.las");
+        let mut builder = las::Builder::from((1, 4));
+        builder.point_format = las::point::Format::new(8).unwrap();
+        let mut writer = las::Writer::from_path(&from, builder.into_header().unwrap()).unwrap();
+        writer
+            .write_point(las::Point {
+                return_number: 1,
+                number_of_returns: 1,
+                gps_time: Some(1.0),
+                color: Some(las::Color::new(1, 2, 3)),
+                nir: Some(0),
+                ..las::Point::default()
+            })
+            .unwrap();
+        writer.close().unwrap();
+        convert(&from, &dir.path().join("a-1.laz"), |p| p).unwrap();
     }
 
     #[test]
