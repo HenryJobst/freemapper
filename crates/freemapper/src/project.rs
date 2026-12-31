@@ -5207,8 +5207,11 @@ mod tests {
         derive_project(dir.path(), &cache, &mut |_| {}).unwrap();
         let map = export_starter_project(dir.path(), false).unwrap();
         let attribution = std::fs::read_to_string(dir.path().join("ATTRIBUTION.txt")).unwrap();
+        let year = chrono::Local::now().year();
         assert!(
-            attribution.contains("© GeoBasis-DE / LVermGeo ST 2026, dl-de/by-2-0, Daten geändert"),
+            attribution.contains(&format!(
+                "© GeoBasis-DE / LVermGeo ST {year}, dl-de/by-2-0, Daten geändert"
+            )),
             "{attribution}"
         );
         assert!(
@@ -5471,10 +5474,11 @@ mod tests {
         derive_project(dir.path(), &cache, &mut |_| {}).unwrap();
         export_starter_project(dir.path(), false).unwrap();
         let attribution = std::fs::read_to_string(dir.path().join("ATTRIBUTION.txt")).unwrap();
+        let year = chrono::Local::now().year();
         assert!(
-            attribution.contains(
-                "Freie und Hansestadt Hamburg, Landesbetrieb Geoinformation und Vermessung (LGV) 2026, dl-de/by-2-0, Daten geändert"
-            ),
+            attribution.contains(&format!(
+                "Freie und Hansestadt Hamburg, Landesbetrieb Geoinformation und Vermessung (LGV) {year}, dl-de/by-2-0, Daten geändert"
+            )),
             "{attribution}"
         );
         assert!(
