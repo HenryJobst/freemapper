@@ -133,33 +133,59 @@ fn read_ways(
     })
 }
 
+/// The positions of nodes by id, as a sorted table. A map of a country's multipolygons holds
+/// millions of nodes: the table takes 24 bytes each, where a hash map built from the list of
+/// what was found took that list and up to twice its own size while it grew.
+#[derive(Debug, Default)]
+struct Coords(Vec<(i64, LatLon)>);
+
+impl Coords {
+    fn get(&self, id: &i64) -> Option<&LatLon> {
+        let at = self.0.binary_search_by_key(id, |(node, _)| *node).ok()?;
+        Some(&self.0[at].1)
+    }
+}
+
 /// The positions of the nodes of `ways`, also those outside the area.
 fn read_coords(
     path: &Path,
     blobs: &[BlobIndex],
     ways: &[(i64, Tags, Vec<i64>)],
-) -> Result<std::collections::HashMap<i64, LatLon>, OsmError> {
+) -> Result<Coords, OsmError> {
     use osmpbf::Element;
-    let needed: std::collections::BTreeSet<i64> = ways
+    let mut needed: Vec<i64> = ways
         .iter()
         .flat_map(|(_, _, refs)| refs.iter().copied())
         .collect();
+    needed.sort_unstable();
+    needed.dedup();
     let offsets = blobs
         .iter()
         .filter(|b| {
-            b.node_ids
-                .is_some_and(|(low, high)| needed.range(low..=high).next().is_some())
+            b.node_ids.is_some_and(|(low, high)| {
+                needed
+                    .get(needed.partition_point(|&id| id < low))
+                    .is_some_and(|&id| id <= high)
+            })
         })
         .map(|b| b.offset)
         .collect();
-    let at =
-        |id: i64, lat: f64, lon: f64| needed.contains(&id).then_some((id, LatLon { lat, lon }));
-    let found = read_blobs(path, offsets, |element| match element {
+    let at = |id: i64, lat: f64, lon: f64| {
+        needed
+            .binary_search(&id)
+            .is_ok()
+            .then_some((id, LatLon { lat, lon }))
+    };
+    let mut found = read_blobs(path, offsets, |element| match element {
         Element::Node(n) => at(n.id(), n.lat(), n.lon()),
         Element::DenseNode(n) => at(n.id(), n.lat(), n.lon()),
         _ => None,
     })?;
-    Ok(found.into_iter().collect())
+    // A node an extract holds twice counts once, as in a map by id.
+    found.sort_unstable_by_key(|(id, _)| *id);
+    found.dedup_by_key(|(id, _)| *id);
+    found.shrink_to_fit();
+    Ok(Coords(found))
 }
 
 /// The area with the margin in which a node makes its way a candidate to read.
@@ -1235,14 +1261,19 @@ mod tests {
         let wanted: std::collections::HashSet<i64> = ways[0].2.iter().copied().collect();
         assert_eq!(
             coords
-                .keys()
-                .copied()
+                .0
+                .iter()
+                .map(|(id, _)| *id)
                 .collect::<std::collections::HashSet<_>>(),
             wanted
         );
+        // Every node is found by its id, and no other id is.
+        assert!(wanted.iter().all(|id| coords.get(id).is_some()));
+        assert!(coords.get(&(wanted.iter().max().unwrap() + 1)).is_none());
         assert!(
             read_coords(Path::new(FIXTURE_PBF), &fixture_blobs(), &[])
                 .unwrap()
+                .0
                 .is_empty()
         );
     }

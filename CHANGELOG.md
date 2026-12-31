@@ -23,6 +23,9 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 - In der Ansicht „Ohne Wege“ der Trainingskarte bleibt kein weißer Streifen mehr, wo eine Straße durch Wiese, Park oder andere Bewuchsflächen führte: Die Fläche daneben schließt ihn (#276).
 - Intern: Der nächtliche Dienstecheck schließt sein Ausfall-Issue auch dann, wenn die ausgefallene Adresse nicht mehr in den Adaptern steht (ADR 0186).
+- Der Export einer Stadtkarte an der Grenze von 4 km × 4 km ist schneller. Eine Sprintkarte von Erfurt (3,74 km im Quadrat) mit Trainingskarte brauchte auf einem Apple M1 237,6 s und braucht jetzt 54,3 s; die Grundkarte allein 110 s und jetzt 16,5 s. Zwei Schritte der Grundkarte verglichen jede Linie mit den Flächen der ganzen Karte und nehmen jetzt die Flächen in ihrer Nähe. Die Trainingskarte zeichnet beim Abstandhalten nur neu, was sich geändert hat. Die Trainingskarte ist dieselbe Datei. In der Grundkarte kann das Ende einer Randlinie einer befestigten Fläche um 1 bis 2 Tausendstel Millimeter auf dem Papier anders liegen (ADR 0318).
+- Das Ableiten einer Karte dieser Größe braucht weniger Speicher: an der Spitze 2,5 GB statt 4,2 GB. Die nDOM-Vorlage entsteht Band für Band, vorher hielt der Schritt die Höhen der ganzen Karte, ihre Farben und die PNG-Bytes zugleich. `templates/ndsm.png` hat dieselben Pixel; die Bytes der Datei sind andere. Die Glättung für Höhenlinien, Geländeformen und Relief braucht 20 statt 48 Bytes je Zelle, mit demselben Ergebnis.
+- Das Lesen des OpenStreetMap-Extrakts eines großen Landes braucht weniger Speicher: für eine Schulhofkarte in den Niederlanden (Extrakt von 1,35 GB) etwa 630 MiB statt 879 MiB.
 
 ### Behoben
 

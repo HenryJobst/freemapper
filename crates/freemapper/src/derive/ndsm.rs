@@ -2,7 +2,8 @@
 
 //! nDSM template: LGB nDOM point clouds rasterized to heights above ground, where none is
 //! published the bDOM surface model minus the DGM1, as a coloured PNG; and the tree cover read
-//! from it.
+//! from it. Both are made band by band ([`write_ndsm`]): the cells of the whole map are never
+//! held at once.
 
 use std::path::{Path, PathBuf};
 
@@ -20,43 +21,50 @@ const TREE_COVER_CELL_M: f64 = 1.0;
 /// ground of an open area from a runner; hedges and bushes stay below it.
 const TREE_HEIGHT_M: f32 = 3.0;
 
-/// Heights above ground over `bbox`: the highest point per 0.2 m cell, `NaN` where no point lies.
-pub fn rasterize(tiles: &[PathBuf], bbox: &BoundingBox) -> Result<Raster<f32>, DeriveError> {
-    let grid = template_grid(bbox, NDSM_PIXEL_M)?;
-    let mut raster = Raster::filled(grid, f32::NAN);
-    let las_error =
-        |path: &Path, e: las::Error| DeriveError::Image(format!("{}: {e}", path.display()));
-    for path in tiles {
-        let mut reader = las::Reader::from_path(path).map_err(|e| las_error(path, e))?;
-        let mut points = las::PointDataBuilder::new()
-            .for_header(reader.header())
-            .build();
-        while reader
-            .fill_points(CHUNK_POINTS, &mut points)
-            .map_err(|e| las_error(path, e))?
-            > 0
-        {
-            for point in points.points() {
-                let point = point.map_err(|e| las_error(path, e))?;
-                let col = ((point.x - grid.west) / grid.pixel_size).floor();
-                let row = ((grid.north - point.y) / grid.pixel_size).floor();
-                if col < 0.0
-                    || row < 0.0
-                    || col >= f64::from(grid.width)
-                    || row >= f64::from(grid.height)
-                {
-                    continue;
-                }
-                let (x, y) = (col as u32, row as u32);
-                let z = point.z as f32;
-                let current = raster.get(x, y);
-                if current.is_nan() || z > current {
-                    raster.set(x, y, z);
-                }
+/// Raises the cells of `raster`, which holds the rows `rows` of `grid`, to the highest point of
+/// the tile in them: heights above ground, one point per 0.2 m cell. `false` and nothing more read when a point on the map lies outside the
+/// rows `claimed` for the tile.
+fn add_tile_points(
+    path: &Path,
+    grid: &crate::raster::GridSpec,
+    rows: (u32, u32),
+    claimed: Option<(u32, u32)>,
+    raster: &mut Raster<f32>,
+) -> Result<bool, DeriveError> {
+    let las_error = |e: las::Error| DeriveError::Image(format!("{}: {e}", path.display()));
+    let mut reader = las::Reader::from_path(path).map_err(las_error)?;
+    let mut points = las::PointDataBuilder::new()
+        .for_header(reader.header())
+        .build();
+    let chunk = chunk_points(u64::from(reader.header().point_format().len()));
+    while reader.fill_points(chunk, &mut points).map_err(las_error)? > 0 {
+        for point in points.points() {
+            let point = point.map_err(las_error)?;
+            let col = ((point.x - grid.west) / grid.pixel_size).floor();
+            let row = ((grid.north - point.y) / grid.pixel_size).floor();
+            if col < 0.0
+                || row < 0.0
+                || col >= f64::from(grid.width)
+                || row >= f64::from(grid.height)
+            {
+                continue;
+            }
+            let (x, y) = (col as u32, row as u32);
+            if claimed.is_some_and(|(first, end)| y < first || y >= end) {
+                return Ok(false);
+            }
+            if y < rows.0 || y >= rows.1 {
+                continue;
+            }
+            let y = y - rows.0;
+            let z = point.z as f32;
+            let current = raster.get(x, y);
+            if current.is_nan() || z > current {
+                raster.set(x, y, z);
             }
         }
     }
-    Ok(raster)
+    Ok(true)
 }
 
 /// Colour of a height above ground: transparent below 0.3 m, then low features, hedges and
@@ -71,22 +79,25 @@ pub fn colour(height: f32) -> [u8; 4] {
     }
 }
 
-/// Fills the empty cells of `ndsm` with the surface model minus the terrain (bilinear), clamped
-/// at 0; cells where either is missing stay empty.
-pub fn fill_from_dsm(ndsm: &mut Raster<f32>, dsm: &Raster<f32>, dtm: &Raster<f32>) {
-    let grid = ndsm.grid;
-    for y in 0..grid.height {
-        let n = grid.north - (f64::from(y) + 0.5) * grid.pixel_size;
-        for x in 0..grid.width {
-            if !ndsm.get(x, y).is_nan() {
-                continue;
-            }
-            let e = grid.west + (f64::from(x) + 0.5) * grid.pixel_size;
-            let (Some(surface), Some(ground)) = (nearest(dsm, e, n), bilinear(dtm, e, n)) else {
-                continue;
-            };
-            ndsm.set(x, y, (surface - ground).max(0.0));
+/// Fills the empty cells of the row `y` of `grid` with the surface model minus the terrain
+/// (bilinear), clamped at 0; cells where either is missing stay empty.
+fn fill_row_from_dsm(
+    row: &mut [f32],
+    grid: &crate::raster::GridSpec,
+    y: u32,
+    dsm: &Raster<f32>,
+    dtm: &Raster<f32>,
+) {
+    let n = grid.north - (f64::from(y) + 0.5) * grid.pixel_size;
+    for (x, cell) in (0..grid.width).zip(row) {
+        if !cell.is_nan() {
+            continue;
         }
+        let e = grid.west + (f64::from(x) + 0.5) * grid.pixel_size;
+        let (Some(surface), Some(ground)) = (nearest(dsm, e, n), bilinear(dtm, e, n)) else {
+            continue;
+        };
+        *cell = (surface - ground).max(0.0);
     }
 }
 
@@ -170,19 +181,21 @@ pub fn fill_holes(heights: &Raster<f32>) -> Raster<f32> {
     filled
 }
 
-/// Fills the empty cells of `ndsm` with the heights read from the point clouds.
-pub fn fill_from_heights(ndsm: &mut Raster<f32>, heights: &Raster<f32>) {
-    let grid = ndsm.grid;
-    for y in 0..grid.height {
-        let n = grid.north - (f64::from(y) + 0.5) * grid.pixel_size;
-        for x in 0..grid.width {
-            if !ndsm.get(x, y).is_nan() {
-                continue;
-            }
-            let e = grid.west + (f64::from(x) + 0.5) * grid.pixel_size;
-            if let Some(height) = nearest(heights, e, n) {
-                ndsm.set(x, y, height);
-            }
+/// Fills the empty cells of the row `y` of `grid` with the heights read from the point clouds.
+fn fill_row_from_heights(
+    row: &mut [f32],
+    grid: &crate::raster::GridSpec,
+    y: u32,
+    heights: &Raster<f32>,
+) {
+    let n = grid.north - (f64::from(y) + 0.5) * grid.pixel_size;
+    for (x, cell) in (0..grid.width).zip(row) {
+        if !cell.is_nan() {
+            continue;
+        }
+        let e = grid.west + (f64::from(x) + 0.5) * grid.pixel_size;
+        if let Some(height) = nearest(heights, e, n) {
+            *cell = height;
         }
     }
 }
@@ -232,13 +245,7 @@ pub(crate) fn bilinear(r: &Raster<f32>, e: f64, n: f64) -> Option<f32> {
 /// but also a pavilion, a shelter or another structure.
 pub fn tree_cover(ndsm: &Raster<f32>) -> Raster<f32> {
     let grid = ndsm.grid;
-    let k = (TREE_COVER_CELL_M / grid.pixel_size).round().max(1.0) as u32;
-    let cover_grid = crate::raster::GridSpec {
-        pixel_size: grid.pixel_size * f64::from(k),
-        width: grid.width.div_ceil(k),
-        height: grid.height.div_ceil(k),
-        ..grid
-    };
+    let (cover_grid, k) = cover_grid(&grid);
     let mut cover = Raster::filled(cover_grid, f32::NAN);
     for cy in 0..cover_grid.height {
         for cx in 0..cover_grid.width {
@@ -260,21 +267,324 @@ pub fn tree_cover(ndsm: &Raster<f32>) -> Raster<f32> {
     cover
 }
 
-/// Writes the coloured nDSM as RGBA PNG with its world file (`.pgw`).
-pub fn write_ndsm_png(r: &Raster<f32>, root: &Path, out: &Path) -> Result<(), DeriveError> {
-    let pixels: Vec<u8> = r.data.iter().flat_map(|h| colour(*h)).collect();
-    let image = image::RgbaImage::from_raw(r.grid.width, r.grid.height, pixels)
-        .expect("buffer matches the grid");
-    let mut png = std::io::Cursor::new(Vec::new());
-    image
-        .write_to(&mut png, image::ImageFormat::Png)
-        .map_err(|e| DeriveError::Image(e.to_string()))?;
-    write_image_with_world_file(root, out, png.get_ref(), "pgw", &r.grid.world_file())
+/// The grid of the [`tree_cover`] of an nDSM on `grid` and the nDSM cells per side of one of
+/// its cells.
+fn cover_grid(grid: &crate::raster::GridSpec) -> (crate::raster::GridSpec, u32) {
+    let k = (TREE_COVER_CELL_M / grid.pixel_size).round().max(1.0) as u32;
+    let cover = crate::raster::GridSpec {
+        pixel_size: grid.pixel_size * f64::from(k),
+        width: grid.width.div_ceil(k),
+        height: grid.height.div_ceil(k),
+        ..*grid
+    };
+    (cover, k)
+}
+
+/// What the nDSM is read from. A cell takes the highest point of the `tiles` in it; where none
+/// lies, the surface model minus the terrain; where that is missing, the height read from the
+/// point clouds.
+pub struct NdsmSources<'a> {
+    /// LGB nDOM tiles.
+    pub tiles: &'a [PathBuf],
+    /// The surface model and the terrain model.
+    pub surface: Option<(&'a Raster<f32>, &'a Raster<f32>)>,
+    /// Heights above ground read from classified point clouds.
+    pub heights: Option<&'a Raster<f32>>,
+}
+
+/// The heights and colours of one band of rows take at most this much memory.
+const BAND_BYTES: u64 = 64 << 20;
+/// The point raster of one stripe of rows takes at most this much memory.
+const STRIPE_BYTES: u64 = 512 << 20;
+
+/// Writes the coloured nDSM over `bbox` as RGBA PNG with its world file and returns its
+/// [`tree_cover`].
+pub fn write_ndsm(
+    sources: &NdsmSources,
+    bbox: &BoundingBox,
+    root: &Path,
+    out: &Path,
+) -> Result<Raster<f32>, DeriveError> {
+    write_ndsm_within(sources, bbox, root, out, BAND_BYTES, STRIPE_BYTES)
+}
+
+/// [`write_ndsm`] with the bytes of a band and of a stripe given.
+///
+/// The map is never held whole (GitLab issue 36: 400 million cells for a town of 4 km x 4 km).
+/// The rows are made band by band: heights, colours, PNG rows and tree cover of a band, then
+/// the next. The points of the tiles are sorted into a raster of one stripe of rows at a time.
+fn write_ndsm_within(
+    sources: &NdsmSources,
+    bbox: &BoundingBox,
+    root: &Path,
+    out: &Path,
+    band_bytes: u64,
+    stripe_bytes: u64,
+) -> Result<Raster<f32>, DeriveError> {
+    let grid = template_grid(bbox, NDSM_PIXEL_M)?;
+    let mut claims = sources
+        .tiles
+        .iter()
+        .map(|tile| claimed_rows(tile, &grid))
+        .collect::<Result<Vec<_>, _>>()?;
+    loop {
+        match encode(sources, &grid, &claims, band_bytes, stripe_bytes) {
+            Ok((png, cover)) => {
+                write_image_with_world_file(root, out, &png, "pgw", &grid.world_file())?;
+                return Ok(cover);
+            }
+            // A point of this tile lies outside the bounds its header gives: the tile is read
+            // for every stripe, which loses none. Each tile comes here once at most.
+            Err(Stop::Misclaimed(tile)) => claims[tile] = None,
+            Err(Stop::Failed(e)) => return Err(e),
+        }
+    }
+}
+
+/// Why an attempt to make the nDSM ended.
+enum Stop {
+    /// The points of this tile leave the rows its header claims.
+    Misclaimed(usize),
+    Failed(DeriveError),
+}
+
+impl From<DeriveError> for Stop {
+    fn from(e: DeriveError) -> Self {
+        Self::Failed(e)
+    }
+}
+
+/// The rows of `grid` the header of the tile claims, with a quarter cell to spare; `None` for
+/// a header without usable bounds: the tile then counts for every row.
+fn claimed_rows(
+    tile: &Path,
+    grid: &crate::raster::GridSpec,
+) -> Result<Option<(u32, u32)>, DeriveError> {
+    let reader = las::Reader::from_path(tile)
+        .map_err(|e| DeriveError::Image(format!("{}: {e}", tile.display())))?;
+    let bounds = reader.header().bounds();
+    let spare = grid.pixel_size / 4.0;
+    let row = |y: f64| ((grid.north - y) / grid.pixel_size).floor();
+    let (first, last) = (row(bounds.max.y + spare), row(bounds.min.y - spare));
+    if !first.is_finite() || !last.is_finite() || first > last {
+        return Ok(None);
+    }
+    let height = f64::from(grid.height);
+    Ok(Some((
+        first.clamp(0.0, height) as u32,
+        (last + 1.0).clamp(0.0, height) as u32,
+    )))
+}
+
+/// The PNG bytes of the nDSM and its tree cover.
+fn encode(
+    sources: &NdsmSources,
+    grid: &crate::raster::GridSpec,
+    claims: &[Option<(u32, u32)>],
+    band_bytes: u64,
+    stripe_bytes: u64,
+) -> Result<(Vec<u8>, Raster<f32>), Stop> {
+    use rayon::prelude::*;
+    use std::io::Write as _;
+    let png_error = |e: png::EncodingError| Stop::Failed(DeriveError::Image(e.to_string()));
+    let width = grid.width.max(1) as usize;
+    let (cover_grid, k) = cover_grid(grid);
+    let mut cover = Raster::filled(cover_grid, f32::NAN);
+    let all = (0, grid.height);
+    let tile_rows: Vec<(u32, u32)> = claims.iter().map(|claim| claim.unwrap_or(all)).collect();
+    let stripe_rows = u32::try_from(stripe_bytes / (width as u64 * 4))
+        .unwrap_or(u32::MAX)
+        .max(1);
+    let mut points = PointRows {
+        tiles: sources.tiles,
+        claims,
+        tile_rows: &tile_rows,
+        grid: *grid,
+        stripes: stripes(grid.height, &tile_rows, stripe_rows),
+        loaded: None,
+    };
+    // As `image` encodes an RGBA image: fast compression, the filter chosen per row.
+    let mut png = Vec::new();
+    let mut encoder = png::Encoder::new(&mut png, grid.width, grid.height);
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder.set_compression(png::Compression::Fast);
+    encoder.set_filter(png::Filter::Adaptive);
+    let mut writer = encoder.write_header().map_err(png_error)?;
+    let mut stream = writer.stream_writer().map_err(png_error)?;
+    let band_rows = band_rows(grid.width, k, band_bytes);
+    let mut first = 0;
+    while first < grid.height {
+        let rows = band_rows.min(grid.height - first);
+        let mut band = Raster::filled(
+            crate::raster::GridSpec {
+                north: grid.north - f64::from(first) * grid.pixel_size,
+                height: rows,
+                ..*grid
+            },
+            f32::NAN,
+        );
+        points.copy_rows(first, rows, &mut band.data)?;
+        // The rows take their coordinates from the grid of the map, not of the band, so each
+        // cell is the one the whole raster would hold.
+        band.data
+            .par_chunks_mut(width)
+            .enumerate()
+            .for_each(|(i, row)| {
+                let y = first + i as u32;
+                if let Some((dsm, dtm)) = sources.surface {
+                    fill_row_from_dsm(row, grid, y, dsm, dtm);
+                }
+                if let Some(heights) = sources.heights {
+                    fill_row_from_heights(row, grid, y, heights);
+                }
+            });
+        let pixels: Vec<u8> = band.data.iter().flat_map(|h| colour(*h)).collect();
+        stream
+            .write_all(&pixels)
+            .map_err(|e| DeriveError::Image(e.to_string()))?;
+        // A band begins at a whole cell of the tree cover, so its cover is that of the map.
+        let part = tree_cover(&band);
+        let at = (first / k) as usize * cover_grid.width as usize;
+        cover.data[at..at + part.data.len()].copy_from_slice(&part.data);
+        first += rows;
+    }
+    stream.finish().map_err(png_error)?;
+    writer.finish().map_err(png_error)?;
+    Ok((png, cover))
+}
+
+/// The highest point per cell, read from the tiles one stripe of rows at a time.
+struct PointRows<'a> {
+    tiles: &'a [PathBuf],
+    claims: &'a [Option<(u32, u32)>],
+    /// The rows each tile is read for.
+    tile_rows: &'a [(u32, u32)],
+    grid: crate::raster::GridSpec,
+    stripes: Vec<(u32, u32)>,
+    /// The stripe at hand and its raster; none when no tile has rows in it.
+    loaded: Option<(usize, Option<Raster<f32>>)>,
+}
+
+impl PointRows<'_> {
+    /// Copies the rows `first..first + rows` to `out`; cells without a point are left as
+    /// they are.
+    fn copy_rows(&mut self, first: u32, rows: u32, out: &mut [f32]) -> Result<(), Stop> {
+        let width = self.grid.width.max(1) as usize;
+        for (y, row) in (first..first + rows).zip(out.chunks_mut(width)) {
+            let stripe = self.stripes.partition_point(|&(_, end)| end <= y);
+            if self.loaded.as_ref().map(|(i, _)| *i) != Some(stripe) {
+                // The stripe before is freed first: only one is held.
+                self.loaded = None;
+                self.loaded = Some((stripe, self.load(stripe)?));
+            }
+            if let Some((_, Some(raster))) = &self.loaded {
+                let at = (y - self.stripes[stripe].0) as usize * width;
+                row.copy_from_slice(&raster.data[at..at + width]);
+            }
+        }
+        Ok(())
+    }
+
+    /// The raster of the stripe `i`, read from the tiles with rows in it.
+    fn load(&self, i: usize) -> Result<Option<Raster<f32>>, Stop> {
+        let (first, end) = self.stripes[i];
+        let mut raster = None;
+        for (tile, &(from, to)) in self.tile_rows.iter().enumerate() {
+            if from >= end || to <= first {
+                continue;
+            }
+            let raster = raster.get_or_insert_with(|| {
+                Raster::filled(
+                    crate::raster::GridSpec {
+                        north: self.grid.north - f64::from(first) * self.grid.pixel_size,
+                        height: end - first,
+                        ..self.grid
+                    },
+                    f32::NAN,
+                )
+            });
+            let kept = add_tile_points(
+                &self.tiles[tile],
+                &self.grid,
+                (first, end),
+                self.claims[tile],
+                raster,
+            )?;
+            if !kept {
+                return Err(Stop::Misclaimed(tile));
+            }
+        }
+        Ok(raster)
+    }
+}
+
+/// The rows of a band of `width` cells that fit into `bytes`: whole cells of the tree cover
+/// (`cover_rows` rows each), at least one.
+fn band_rows(width: u32, cover_rows: u32, bytes: u64) -> u32 {
+    // Per cell 4 bytes of height and 4 of colour.
+    let rows = bytes / (u64::from(width.max(1)) * 8);
+    let cells = (rows / u64::from(cover_rows)).max(1);
+    u32::try_from(cells * u64::from(cover_rows)).unwrap_or(u32::MAX - u32::MAX % cover_rows)
+}
+
+/// The rows `0..height` in stripes of at most `max_rows`, cut where the rows of a tile begin
+/// and end, so that a tile lies in one stripe where it fits.
+fn stripes(height: u32, tile_rows: &[(u32, u32)], max_rows: u32) -> Vec<(u32, u32)> {
+    let mut cuts: Vec<u32> = tile_rows
+        .iter()
+        .flat_map(|&(first, end)| [first, end])
+        .chain([0, height])
+        .filter(|&row| row <= height)
+        .collect();
+    cuts.sort_unstable();
+    cuts.dedup();
+    let mut stripes = Vec::new();
+    for pair in cuts.windows(2) {
+        let (first, end) = (u64::from(pair[0]), u64::from(pair[1]));
+        let parts = (end - first).div_ceil(u64::from(max_rows.max(1)));
+        let cut = |i: u64| (first + ((end - first) * i).div_ceil(parts)) as u32;
+        stripes.extend((0..parts).map(|i| (cut(i), cut(i + 1))));
+    }
+    stripes
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The nDSM of the whole map in one raster, as the bands hold it piece by piece: the highest
+    /// point per 0.2 m cell, `NaN` where no point lies.
+    fn rasterize(tiles: &[PathBuf], bbox: &BoundingBox) -> Result<Raster<f32>, DeriveError> {
+        let grid = template_grid(bbox, NDSM_PIXEL_M)?;
+        let mut raster = Raster::filled(grid, f32::NAN);
+        for path in tiles {
+            add_tile_points(path, &grid, (0, grid.height), None, &mut raster)?;
+        }
+        Ok(raster)
+    }
+
+    /// [`fill_row_from_dsm`] for every row of `ndsm`.
+    fn fill_from_dsm(ndsm: &mut Raster<f32>, dsm: &Raster<f32>, dtm: &Raster<f32>) {
+        let grid = ndsm.grid;
+        for (y, row) in (0..grid.height).zip(ndsm.data.chunks_mut(grid.width as usize)) {
+            fill_row_from_dsm(row, &grid, y, dsm, dtm);
+        }
+    }
+
+    /// [`fill_row_from_heights`] for every row of `ndsm`.
+    fn fill_from_heights(ndsm: &mut Raster<f32>, heights: &Raster<f32>) {
+        let grid = ndsm.grid;
+        for (y, row) in (0..grid.height).zip(ndsm.data.chunks_mut(grid.width as usize)) {
+            fill_row_from_heights(row, &grid, y, heights);
+        }
+    }
+
+    const NO_SOURCES: NdsmSources = NdsmSources {
+        tiles: &[],
+        surface: None,
+        heights: None,
+    };
 
     /// A LAZ file with the given points (x, y, z in EPSG:25833 / metres above ground).
     fn laz(dir: &Path, name: &str, points: &[(f64, f64, f64)]) -> PathBuf {
@@ -358,6 +668,156 @@ mod tests {
         assert!((r.get(5, 2) - 4.0).abs() < 0.01);
     }
 
+    /// GitLab issue 36: a town of 4 km x 4 km has 400 million nDSM cells. Raster, colours and
+    /// PNG bytes of the whole map took 3.2 GB; written in bands, the file holds the same
+    /// pixels and the tree cover is the same.
+    #[test]
+    fn the_ndsm_written_in_bands_is_the_one_of_the_whole_raster() {
+        let dir = tempfile::tempdir().unwrap();
+        // 12.6 m x 9.4 m: no whole number of tree-cover cells in either direction.
+        let bbox = BoundingBox {
+            min_e: 421_000.0,
+            min_n: 5_821_000.0,
+            max_e: 421_012.6,
+            max_n: 5_821_009.4,
+        };
+        // Two tiles, the north and the south half, points at cell centres.
+        let points = |south: f64, rows: u32| -> Vec<(f64, f64, f64)> {
+            (0..rows)
+                .flat_map(|row| (0..63u32).map(move |col| (row, col)))
+                .filter(|(row, col)| (row * 7 + col * 3) % 5 != 0)
+                .map(|(row, col)| {
+                    (
+                        421_000.1 + f64::from(col) * 0.2,
+                        south + 0.1 + f64::from(row) * 0.2,
+                        f64::from((row * 13 + col * 29) % 900) / 100.0,
+                    )
+                })
+                .collect()
+        };
+        let tiles = [
+            laz(dir.path(), "south.laz", &points(5_821_000.0, 20)),
+            laz(dir.path(), "north.laz", &points(5_821_005.0, 15)),
+        ];
+        let ground = surface(&bbox, 1.0, |e, n| {
+            (50.0 + (e - 421_000.0) * 0.1 + (n - 5_821_000.0) * 0.05) as f32
+        });
+        let top = surface(&bbox, 1.0, |e, n| {
+            if (e as i64 + n as i64) % 3 == 0 {
+                f32::NAN
+            } else {
+                (50.0 + ((e - 421_000.0) * 0.9) % 12.0) as f32
+            }
+        });
+        let heights = surface(
+            &bbox,
+            1.0,
+            |e, _| {
+                if e < 421_006.0 { 4.0 } else { f32::NAN }
+            },
+        );
+
+        let mut whole = rasterize(&tiles, &bbox).unwrap();
+        fill_from_dsm(&mut whole, &top, &ground);
+        fill_from_heights(&mut whole, &heights);
+        let cover = tree_cover(&whole);
+        let (width, height) = (whole.grid.width, whole.grid.height);
+        assert_eq!((width, height), (63, 47));
+
+        // Bands of 5 rows and stripes of 11: every seam between them is crossed.
+        let sources = NdsmSources {
+            tiles: &tiles,
+            surface: Some((&top, &ground)),
+            heights: Some(&heights),
+        };
+        let out = dir.path().join("ndsm.png");
+        let got =
+            write_ndsm_within(&sources, &bbox, dir.path(), &out, 63 * 8 * 7, 63 * 4 * 11).unwrap();
+        let png = image::open(&out).unwrap().to_rgba8();
+        assert_eq!((png.width(), png.height()), (width, height));
+        let mut colours = std::collections::BTreeSet::new();
+        for y in 0..height {
+            for x in 0..width {
+                assert_eq!(png.get_pixel(x, y).0, colour(whole.get(x, y)), "{x} {y}");
+                colours.insert(png.get_pixel(x, y).0);
+            }
+        }
+        assert_eq!(colours.len(), 5, "every class of height is on the map");
+        let bits = |r: &Raster<f32>| r.data.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+        assert_eq!(got.grid, cover.grid);
+        assert_eq!(bits(&got), bits(&cover));
+        let world = std::fs::read_to_string(dir.path().join("ndsm.pgw")).unwrap();
+        assert_eq!(world, whole.grid.world_file());
+    }
+
+    #[test]
+    fn a_band_holds_whole_cells_of_the_tree_cover_within_its_bytes() {
+        // 4 km at 0.2 m: 20 250 cells a row, 8 bytes a cell (height and colour).
+        let rows = band_rows(20_250, 5, BAND_BYTES);
+        assert_eq!(rows, 410);
+        assert!(u64::from(rows) * 20_250 * 8 <= BAND_BYTES);
+        // A row wider than the bytes still makes a band.
+        assert_eq!(band_rows(20_250, 5, 1), 5);
+    }
+
+    #[test]
+    fn the_stripes_follow_the_tiles() {
+        // Two tiles of 5000 rows under a map of 10 000 rows: each is read once.
+        assert_eq!(
+            stripes(10_000, &[(0, 5_000), (5_000, 10_000)], 6_000),
+            [(0, 5_000), (5_000, 10_000)]
+        );
+        // A tile over more rows than a stripe holds is read in parts.
+        assert_eq!(
+            stripes(10_000, &[(0, 10_000)], 6_000),
+            [(0, 5_000), (5_000, 10_000)]
+        );
+        // Rows without a tile are stripes too: the other sources fill them.
+        assert_eq!(
+            stripes(100, &[(20, 40)], 6_000),
+            [(0, 20), (20, 40), (40, 100)]
+        );
+        assert_eq!(stripes(25, &[], 10), [(0, 9), (9, 17), (17, 25)]);
+        assert!(stripes(0, &[], 10).is_empty());
+    }
+
+    /// A tile whose header gives bounds that its points leave is read for every stripe: no
+    /// point is lost.
+    #[test]
+    fn a_tile_with_wrong_bounds_in_its_header_still_gives_all_its_points() {
+        use std::io::{Seek, SeekFrom, Write};
+        let dir = tempfile::tempdir().unwrap();
+        let bbox = BoundingBox {
+            min_e: 421_000.0,
+            min_n: 5_821_000.0,
+            max_e: 421_002.0,
+            max_n: 5_821_008.0,
+        };
+        let tile = laz(
+            dir.path(),
+            "a.laz",
+            &[(421_000.1, 5_821_007.9, 5.0), (421_000.1, 5_821_000.1, 9.0)],
+        );
+        // Maximum and minimum of y in a LAS header: the tile claims the top metre only.
+        let mut file = std::fs::OpenOptions::new().write(true).open(&tile).unwrap();
+        file.seek(SeekFrom::Start(203)).unwrap();
+        file.write_all(&5_821_007.1_f64.to_le_bytes()).unwrap();
+        drop(file);
+        let tiles = [tile];
+        let whole = rasterize(&tiles, &bbox).unwrap();
+        assert_eq!(colour(whole.get(0, 39)), colour(9.0));
+
+        let sources = NdsmSources {
+            tiles: &tiles,
+            ..NO_SOURCES
+        };
+        let out = dir.path().join("ndsm.png");
+        write_ndsm_within(&sources, &bbox, dir.path(), &out, 10 * 8 * 5, 10 * 4 * 10).unwrap();
+        let png = image::open(&out).unwrap().to_rgba8();
+        assert_eq!(png.get_pixel(0, 0).0, colour(5.0));
+        assert_eq!(png.get_pixel(0, 39).0, colour(9.0));
+    }
+
     #[test]
     fn colour_ramp() {
         assert_eq!(colour(f32::NAN)[3], 0);
@@ -371,10 +831,13 @@ mod tests {
     #[test]
     fn png_has_world_file() {
         let dir = tempfile::tempdir().unwrap();
-        let tile = laz(dir.path(), "a.laz", &[(421_000.1, 5_821_000.9, 1.5)]);
-        let r = rasterize(&[tile], &bbox()).unwrap();
+        let tiles = [laz(dir.path(), "a.laz", &[(421_000.1, 5_821_000.9, 1.5)])];
         let out = dir.path().join("ndsm.png");
-        write_ndsm_png(&r, out.parent().unwrap(), &out).unwrap();
+        let sources = NdsmSources {
+            tiles: &tiles,
+            ..NO_SOURCES
+        };
+        write_ndsm(&sources, &bbox(), out.parent().unwrap(), &out).unwrap();
         let img = image::open(&out).unwrap().to_rgba8();
         assert_eq!(img.get_pixel(0, 0).0, [0xf0, 0x8a, 0x24, 255]);
         assert_eq!(img.get_pixel(4, 4).0[3], 0);

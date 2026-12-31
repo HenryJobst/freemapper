@@ -20,6 +20,7 @@ use geo::{
     Length as _,
 };
 use geo_types::{Coord, Line, LineString, MultiLineString, MultiPolygon, Point, Polygon, Rect};
+use rayon::prelude::*;
 
 use crate::build::barriers::BARRIER_SYMBOLS;
 use crate::build::content::PATH_CODES;
@@ -262,8 +263,10 @@ impl Footprints {
     /// As [`of`](Self::of), with the symbols and classes of the set already read: for a caller
     /// that measures many small sets of objects.
     pub fn with(objects: &[&MapObject], symbols: &RenderSymbols, classes: &Classes) -> Self {
+        // Each outline is drawn from its object alone, so they are drawn side by side; the
+        // order of the result is the order of the objects.
         let items = objects
-            .iter()
+            .par_iter()
             .map(|object| Arc::new(footprint(object, symbols, classes)))
             .collect();
         Self {
@@ -288,7 +291,7 @@ impl Footprints {
             bounds: None,
         });
         let items = objects
-            .iter()
+            .par_iter()
             .map(|object| {
                 if only.contains(&classes.class(object.symbol_id)) {
                     Arc::new(footprint(object, &symbols, &classes))
@@ -335,6 +338,13 @@ impl Footprints {
     ) -> usize {
         self.items
             .push(Arc::new(footprint(object, symbols, classes)));
+        self.items.len() - 1
+    }
+
+    /// Adds the object `j` of `other` at the end, with the footprint it has there: nothing is
+    /// drawn. Returns its index.
+    pub(crate) fn push_from(&mut self, other: &Footprints, j: usize) -> usize {
+        self.items.push(Arc::clone(&other.items[j]));
         self.items.len() - 1
     }
 
@@ -562,9 +572,13 @@ pub fn conflicts_where(
 ) -> Vec<Conflict> {
     let gap = footprints.gap(kind, scale_denominator).0;
     let items = &footprints.items;
-    pairs(items, gap)
+    // The verdict on a pair is a function of its two outlines, so the pairs are measured side
+    // by side; the order of the result is the order of the pairs.
+    let kept: Vec<(usize, usize)> = pairs(items, gap)
         .into_iter()
         .filter(|&(a, b)| keep(relation(items[a].class, items[b].class)))
+        .collect();
+    kept.into_par_iter()
         .filter_map(|(a, b)| pair_conflict(items, a, b, gap))
         .collect()
 }
@@ -637,16 +651,40 @@ impl PairMemo {
     ) -> Vec<Conflict> {
         let gap = footprints.gap(kind, scale_denominator).0;
         let items = &footprints.items;
-        pairs(items, gap)
+        let kept: Vec<(usize, usize)> = pairs(items, gap)
             .into_iter()
             .filter(|&(a, b)| keep(relation(items[a].class, items[b].class)))
-            .filter_map(|(a, b)| {
-                self.verdicts
-                    .entry((a, b))
-                    .or_insert_with(|| pair_conflict(items, a, b, gap))
-                    .clone()
-            })
+            .collect();
+        // The pairs without a verdict are measured side by side.
+        let measured: Vec<((usize, usize), Option<Conflict>)> = kept
+            .par_iter()
+            .filter(|pair| !self.verdicts.contains_key(pair))
+            .map(|&(a, b)| ((a, b), pair_conflict(items, a, b, gap)))
+            .collect();
+        self.verdicts.extend(measured);
+        kept.iter()
+            .filter_map(|pair| self.verdicts[pair].clone())
             .collect()
+    }
+
+    /// The objects have new indices: `places[i]` is the new index of the object that had the
+    /// index `i`, `None` for one that is gone. The objects that stay keep their order. The
+    /// verdicts on the pairs of those that stay are kept; an object that is new at an index
+    /// has none.
+    pub(crate) fn moved(&mut self, places: &[Option<usize>]) {
+        let place = |i: usize| places.get(i).copied().flatten();
+        self.verdicts = std::mem::take(&mut self.verdicts)
+            .into_iter()
+            .filter_map(|((a, b), verdict)| {
+                let (new_a, new_b) = (place(a)?, place(b)?);
+                let verdict = verdict.map(|conflict| Conflict {
+                    loser: if conflict.loser == a { new_a } else { new_b },
+                    winner: if conflict.winner == a { new_a } else { new_b },
+                    ..conflict
+                });
+                Some(((new_a, new_b), verdict))
+            })
+            .collect();
     }
 
     /// The objects `changed` are drawn anew: their pairs are measured again.
@@ -1636,5 +1674,65 @@ mod tests {
             assert_eq!(conflicts_of(&footprints, i, MapKind::Forest, SCALE), all);
         }
         assert!(conflicts_of(&footprints, 2, MapKind::Forest, SCALE).is_empty());
+    }
+
+    /// A step that replaces objects by their pieces shifts every index behind them. The memo
+    /// follows: it answers for the new indices what a fresh measure answers, and measures only
+    /// the pairs of what is new (GitLab issue 36).
+    #[test]
+    fn a_memo_follows_objects_that_got_new_indices() {
+        let set = isom();
+        let symbols = RenderSymbols::from_set(&set);
+        let classes = Classes::of(&set);
+        // Two pairs of paths side by side, and a path between them in the list that goes.
+        let before = [
+            line(&set, "505", &[(0.0, 0.0), (20.0, 0.0)]),
+            line(&set, "505", &[(0.0, 0.4), (20.0, 0.4)]),
+            line(&set, "505", &[(0.0, 60.0), (20.0, 60.0)]),
+            line(&set, "505", &[(0.0, 30.0), (25.0, 30.0)]),
+            line(&set, "505", &[(0.0, 30.4), (25.0, 30.4)]),
+        ];
+        let refs: Vec<&MapObject> = before.iter().collect();
+        let old = Footprints::of(&refs, &set);
+        let mut memo = PairMemo::default();
+        let any = |_: Relation| true;
+        let first = memo.conflicts_where(&old, MapKind::Forest, SCALE, any);
+        assert_eq!(first.len(), 2, "{first:?}");
+        let measured = memo.verdicts.len();
+
+        // The object 2 gives way to two pieces, which lie beside nothing.
+        let pieces = [
+            line(&set, "505", &[(0.0, 60.0), (8.0, 60.0)]),
+            line(&set, "505", &[(12.0, 60.0), (20.0, 60.0)]),
+        ];
+        let mut new = old.pick(&[]);
+        let mut places = Vec::new();
+        for i in 0..before.len() {
+            if i == 2 {
+                places.push(None);
+                for piece in &pieces {
+                    new.push(piece, &symbols, &classes);
+                }
+            } else {
+                places.push(Some(new.push_from(&old, i)));
+            }
+        }
+        assert_eq!(places, [Some(0), Some(1), None, Some(4), Some(5)]);
+        memo.moved(&places);
+        // The verdicts on the pairs of the four that stay are kept under their new indices.
+        assert!(
+            memo.verdicts.contains_key(&(4, 5)),
+            "{:?}",
+            memo.verdicts.keys()
+        );
+        assert!(memo.verdicts.keys().all(|&(a, b)| a != 2 && b != 3));
+        let fresh = conflicts_where(&new, MapKind::Forest, SCALE, any);
+        assert_eq!(fresh.len(), 2);
+        assert_eq!(fresh[1].loser.max(fresh[1].winner), 5);
+        assert_eq!(
+            memo.conflicts_where(&new, MapKind::Forest, SCALE, any),
+            fresh
+        );
+        assert!(memo.verdicts.len() >= measured);
     }
 }

@@ -15,6 +15,7 @@ use geo::{BooleanOps as _, Buffer as _, unary_union};
 use geo_types::{LineString, MultiPolygon, Polygon, Rect};
 
 use crate::build::geometry::object_polygon;
+use crate::build::near_area::NearArea;
 use crate::build::points::{GENERALIZATION_SOURCE, boundary_lines, line_coords, projected};
 use crate::crs::BoundingBox;
 use crate::georef::Georeferencing;
@@ -103,8 +104,9 @@ pub fn border_paved_areas(
     for list in lists.iter_mut() {
         let union = unary_union(&areas(list));
         let mut lines: Vec<LineString<f64>> = Vec::new();
+        let near_known = NearArea::new(&known);
         for polygon in &union.0 {
-            lines.extend(boundary_lines(polygon, &known, min_length, SIMPLIFY_M));
+            lines.extend(boundary_lines(polygon, &near_known, min_length, SIMPLIFY_M));
         }
         let borders: Vec<MapObject> = lines
             .iter()

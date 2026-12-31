@@ -52,8 +52,8 @@ use geo_types::{Coord, MultiPolygon, Point, Polygon, Rect};
 
 use crate::build::candidates::MIN_LINE_MM;
 use crate::build::conflicts::{
-    Class, Classes, Conflict, Footprints, Grade, Relation, TOLERANCE_MM, conflicts,
-    conflicts_where, gap_for, length_in_zones, meeting_points, rank, relation,
+    Class, Classes, Conflict, Footprints, Grade, PairMemo, Relation, TOLERANCE_MM, conflicts,
+    gap_for, length_in_zones, meeting_points, rank, relation,
 };
 use crate::build::dedup::tag_holds;
 use crate::build::geometry::{distance_to_segment, object_polygon, xy};
@@ -73,6 +73,7 @@ use crate::omap::{MapObject, MapObjectKind, SymbolSet};
 use crate::project::MapKind;
 use crate::raster::{GridSpec, Raster};
 use crate::render::geometry::{length, parts};
+use crate::render::symbols::RenderSymbols;
 use carriageway::draw_carriageways;
 use junctions::Junctions;
 use merge::merge;
@@ -706,12 +707,20 @@ fn give_way(
     let gap = gap_for(symbol_set, kind, scale_denominator).0;
     let (mut dropped, mut cut) = (0, 0);
     let mut cut_for: BTreeMap<junctions::Key, BTreeSet<junctions::Key>> = BTreeMap::new();
+    // Every round measures the map as it stands. The outlines are drawn once and the verdicts
+    // on the pairs kept: a round draws only the pieces of what gave way in the round before
+    // and measures only their pairs (GitLab issue 36). The result is the one of drawing and
+    // measuring everything in every round.
+    let symbols = RenderSymbols::from_set(symbol_set);
+    let drawn_classes = Classes::of(symbol_set);
+    let refs: Vec<&MapObject> = objects.iter().collect();
+    let mut footprints = Footprints::with(&refs, &symbols, &drawn_classes);
+    let mut memo = PairMemo::default();
     for _ in 0..MAX_ROUNDS {
-        let refs: Vec<&MapObject> = objects.iter().collect();
-        let footprints = Footprints::of(&refs, symbol_set);
-        let found: Vec<Conflict> = conflicts_where(&footprints, kind, scale_denominator, |r| {
-            r == Relation::Apart
-        });
+        let found: Vec<Conflict> =
+            memo.conflicts_where(&footprints, kind, scale_denominator, |r| {
+                r == Relation::Apart
+            });
         if found.is_empty() {
             break;
         }
@@ -804,13 +813,27 @@ fn give_way(
             }
             replaced.insert(loser, pieces);
         }
+        // The pieces take the place of their object, so every index behind them shifts.
         let before = std::mem::take(objects);
+        let mut next = footprints.pick(&[]);
+        let mut places: Vec<Option<usize>> = Vec::with_capacity(before.len());
         for (i, object) in before.into_iter().enumerate() {
             match replaced.remove(&i) {
-                Some(pieces) => objects.extend(pieces),
-                None => objects.push(object),
+                Some(pieces) => {
+                    places.push(None);
+                    for piece in pieces {
+                        next.push(&piece, &symbols, &drawn_classes);
+                        objects.push(piece);
+                    }
+                }
+                None => {
+                    places.push(Some(next.push_from(&footprints, i)));
+                    objects.push(object);
+                }
             }
         }
+        memo.moved(&places);
+        footprints = next;
     }
     (dropped, cut, cut_for)
 }

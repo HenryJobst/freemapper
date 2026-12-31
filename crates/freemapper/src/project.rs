@@ -35,10 +35,7 @@ use crate::derive::landforms::{
     knolls_and_depressions, landforms_from_geojson, landforms_to_geojson, rock_faces,
     steep_gradient,
 };
-use crate::derive::ndsm::{
-    POINT_CELL_M, add_point_heights, fill_from_dsm, fill_from_heights, fill_holes, rasterize,
-    tree_cover, write_ndsm_png,
-};
+use crate::derive::ndsm::{NdsmSources, POINT_CELL_M, add_point_heights, fill_holes, write_ndsm};
 use crate::derive::orthophoto::{build_orthophoto, build_orthophoto_from_image};
 use crate::derive::photo_model::{PhotoModel, photo_cover};
 use crate::derive::relief::{RELIEF_SPAN_M, local_relief, relief_shade};
@@ -3794,21 +3791,26 @@ pub fn derive_project_cancellable(
     } else {
         progress(note!("progress-writing", path = NDSM_RELPATH));
         stop_if(cancelled)?;
-        let mut ndsm = rasterize(&ndsm_files, &bbox)?;
-        // Consumed here: the 0.2 m surface model is as large as the nDSM itself.
-        if let Some(dsm) = dsm {
-            fill_from_dsm(&mut ndsm, &dsm, &dtm);
-        }
-        if let Some(heights) = heights {
-            fill_from_heights(&mut ndsm, &heights);
-        }
-        write_ndsm_png(&ndsm, dir, &ndsm_path)?;
+        // Written band by band: the 0.2 m cells of the whole map are never held (a town of
+        // 4 km x 4 km has 400 million).
+        let cover = write_ndsm(
+            &NdsmSources {
+                tiles: &ndsm_files,
+                surface: dsm.as_ref().map(|dsm| (dsm, &dtm)),
+                heights: heights.as_ref(),
+            },
+            &bbox,
+            dir,
+            &ndsm_path,
+        )?;
+        // The surface model can be as large as the nDSM: freed before the next step.
+        drop((dsm, heights));
         written.push(ndsm_path);
         // Where trees hide the ground, for the open land of parks on the training map.
         progress(note!("progress-writing", path = TREE_COVER_RELPATH));
         stop_if(cancelled)?;
         freemapper_sources::float_tiff::write_float_raster(
-            &tree_cover(&ndsm),
+            &cover,
             dir,
             &tree_cover_path,
             TREE_COVER_RELPATH,
@@ -20123,9 +20125,18 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .to_string(),
         );
         refused(
-            write_ndsm_png(&Raster::filled(grid, 1.0), dir, &dir.join(NDSM_RELPATH))
-                .unwrap_err()
-                .to_string(),
+            write_ndsm(
+                &NdsmSources {
+                    tiles: &[],
+                    surface: None,
+                    heights: None,
+                },
+                &grid.bounds(),
+                dir,
+                &dir.join(NDSM_RELPATH),
+            )
+            .unwrap_err()
+            .to_string(),
         );
         refused(
             write_inside(dir, &dir.join(BUILDINGS_RELPATH), b"{}")
