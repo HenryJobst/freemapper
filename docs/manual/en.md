@@ -482,7 +482,9 @@ screenshot shows the German page for a sprint map, with the choice
 second run, from the terminal, from an AI assistant or from a second browser window, stops with the message
 "another freemapper run is using this folder (since …, started by …)". Wait until the first one is done, or
 cancel it. After a crash the lock counts as abandoned after 60 seconds; the next start then waits about
-5 seconds to see whether the first run still answers. If a run of another project is going
+5 seconds to see whether the first run still answers. Ctrl+C, a `kill` (SIGTERM) and a closed terminal free
+the lock at once. Ctrl+C in the terminal of `freemapper select` also cancels a run of the page: it stops at
+its next step, the program ends after 5 seconds at most, and what is downloaded stays in the cache. If a run of another project is going
 on, the new one does not start, because the projects share the cache.
 
 **Defaults** are set when the page starts: `freemapper select my-schoolyard --pdf --ocad` ticks the two
