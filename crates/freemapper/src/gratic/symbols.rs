@@ -62,6 +62,7 @@ impl Set {
                 && (ROUTES.contains(&code) || code.starts_with("825") || code == "826")
     }
 
+    #[cfg(test)]
     pub(crate) const ALL: [Self; 6] = [
         Self::Issprom,
         Self::Isom,

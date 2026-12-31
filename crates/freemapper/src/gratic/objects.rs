@@ -63,7 +63,7 @@ fn turned(mut object: Value, rotation_rad: f64) -> Value {
     object
 }
 
-fn georeferencing(map: &MapDocument) -> Option<Georeferencing> {
+pub(super) fn georeferencing(map: &MapDocument) -> Option<Georeferencing> {
     let spec = map.georef.crs_spec.as_deref()?;
     let number = |after: &str| -> Option<u32> {
         let rest = &spec[spec.find(after)? + after.len()..];
