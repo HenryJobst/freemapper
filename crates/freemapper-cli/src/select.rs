@@ -570,7 +570,7 @@ async fn project(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Resp
     let mut answer = match saved {
         Some(project) => json!({
             "exists": true,
-            "dir": state.dir,
+            "dir": state.dir.to_string_lossy(),
             "kind": kind_name(project.map_kind),
             "sport": project.sport.name(),
             "scale": project.scale_denominator,
@@ -591,7 +591,7 @@ async fn project(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Resp
         }),
         None => json!({
             "exists": false,
-            "dir": state.dir,
+            "dir": state.dir.to_string_lossy(),
             "kind": kind_name(state.defaults.kind),
             "sport": state.defaults.sport.name(),
             "scale": state.defaults.scale.unwrap_or_else(|| state.defaults.sport.default_scale(state.defaults.kind)),
@@ -1114,7 +1114,7 @@ fn saved_json(
         // template templates/paper-frame.omap; a newly written map lists it, a kept map is
         // not changed.
         "paper_frames_saved": paper_frames_saved,
-        "dir": dir,
+        "dir": dir.to_string_lossy(),
         "has_map": map_path(dir).exists(),
         // The page compares it with the revision it reads next: another one means that
         // another window or program wrote the file in between.
@@ -1672,6 +1672,40 @@ pub(crate) mod tests {
             assert_eq!(status, 403, "{origin}");
         }
         assert!(selector.is_running());
+    }
+
+    /// A project folder whose name is no UTF-8 (an old encoding on Linux) ended every request
+    /// for the project in a panic (GitLab issue 34).
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_page_answers_for_a_folder_whose_name_is_no_utf_8() {
+        use std::os::unix::ffi::OsStringExt as _;
+        let dir = tempfile::tempdir().unwrap();
+        let mut name = dir.path().join("caf").into_os_string().into_vec();
+        name.push(0xe9);
+        let project = PathBuf::from(std::ffi::OsString::from_vec(name));
+        let defaults = Defaults {
+            kind: MapKind::Schoolyard,
+            sport: Sport::Foot,
+            scale: None,
+            title: None,
+            from_agent: false,
+            run: RunOptions::default(),
+        };
+        let cache = Cache::new(dir.path().join("cache"));
+        let selector = Selector::start(project.clone(), defaults, cache, 0, None)
+            .await
+            .unwrap();
+        let (status, _, body) =
+            request(&selector.url, "GET", "api/project", vec![], String::new()).await;
+        assert_eq!(status, 200, "{body}");
+        let answer: Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(answer["exists"], false);
+        let shown = answer["dir"].as_str().unwrap();
+        assert!(shown.ends_with("caf\u{fffd}"), "{shown}");
+        // The answer to a save names the folder the same way.
+        let saved = saved_json(&project, true, false, false, false);
+        assert!(saved["dir"].as_str().unwrap().ends_with("caf\u{fffd}"));
     }
 
     #[tokio::test(flavor = "multi_thread")]

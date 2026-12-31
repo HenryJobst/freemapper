@@ -365,6 +365,92 @@ fn init_school(project: &std::path::Path) {
     );
 }
 
+/// `init` checked the content only after it had made the project: a wrong `--content` or
+/// `--content-set` printed "Created project", then the error, and left a folder that refused
+/// the corrected command with "already exists" (GitLab issue 34).
+#[test]
+fn init_with_a_wrong_content_setting_makes_no_project() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("p");
+    for wrong in [["--content-set", "wals=map"], ["--content", "everything"]] {
+        let output = freemapper()
+            .args(["init", project.to_str().unwrap(), "--geojson", FIXTURE])
+            .args(wrong)
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(1), "{wrong:?}: {stderr}");
+        assert!(stderr.starts_with("error: "), "{wrong:?}: {stderr}");
+        assert_eq!(stdout, "", "{wrong:?}");
+        assert!(!project.exists(), "{wrong:?}: a project was left behind");
+    }
+    // The corrected command goes through.
+    let output = freemapper()
+        .args(["init", project.to_str().unwrap(), "--geojson", FIXTURE])
+        .args(["--content-set", "walls=map"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+}
+
+/// `run`, `derive` and `export` saved their settings one by one, so a wrong one after a right
+/// one left the right one in the project (GitLab issue 34). Now all are checked first.
+#[test]
+fn a_command_with_one_wrong_setting_saves_none() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("p");
+    init_school(&project);
+    let cache = dir.path().join("cache");
+    let file = project.join("freemapper.toml");
+    let before = std::fs::read_to_string(&file).unwrap();
+    let cases: [&[&str]; 4] = [
+        &[
+            "run",
+            "--offline",
+            "--contour-interval",
+            "5",
+            "--steep-slope",
+            "999",
+        ],
+        &[
+            "run",
+            "--offline",
+            "--content",
+            "full",
+            "--face-slope",
+            "999",
+        ],
+        &[
+            "run",
+            "--offline",
+            "--steep-slope",
+            "55",
+            "--green-thresholds",
+            "50,35,20",
+        ],
+        &["derive", "--contour-interval", "5", "--face-slope", "999"],
+    ];
+    for case in cases {
+        let output = freemapper()
+            .arg(case[0])
+            .arg(&project)
+            .args(&case[1..])
+            .args(["--cache-dir", cache.to_str().unwrap()])
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(1), "{case:?}: {stderr}");
+        assert_eq!(stdout, "", "{case:?}: a setting was reported as saved");
+        assert_eq!(
+            std::fs::read_to_string(&file).unwrap(),
+            before,
+            "{case:?}: a setting was saved"
+        );
+    }
+}
+
 #[test]
 fn derive_before_fetch_explains_next_step() {
     let dir = tempfile::tempdir().unwrap();

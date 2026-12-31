@@ -579,7 +579,7 @@ pub(crate) async fn open_folder(
     match opened {
         Ok((dir, result)) => Json(json!({
             "opened": result.is_ok(),
-            "dir": dir,
+            "dir": dir.to_string_lossy(),
             "message": result.err(),
         }))
         .into_response(),
