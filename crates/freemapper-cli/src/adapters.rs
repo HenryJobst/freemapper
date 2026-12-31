@@ -730,6 +730,55 @@ land_use_type = "ave:NutzungFlurstueck"
         assert_eq!(assemble(None, None).registry.len(), 33);
     }
 
+    /// A folder that replaces a built-in state changes what its manifest declares and keeps
+    /// what is code of the state: the cadastre of Berlin, Baden-Württemberg, Bremen and
+    /// Bavaria, Berlin's registers and K5, the permit sources, the point clouds. The
+    /// replacement was the manifest alone, so a map of Bavaria had no buildings of the
+    /// cadastre after `sources set bayern …` (GitLab issue 35).
+    #[test]
+    fn a_folder_that_replaces_a_state_keeps_the_code_of_the_state() {
+        let built = assemble(None, None);
+        for id in [
+            "brandenburg",
+            "berlin",
+            "saxony",
+            "saxonyanhalt",
+            "hamburg",
+            "hessen",
+            "schleswigholstein",
+            "mecklenburgvorpommern",
+            "nordrheinwestfalen",
+            "niedersachsen",
+            "rheinlandpfalz",
+            "saarland",
+            "badenwuerttemberg",
+            "bremen",
+            "bayern",
+            "thueringen",
+        ] {
+            let user = tempfile::tempdir().unwrap();
+            let files = freemapper::adapters::export_files(id).unwrap();
+            write_export(&user.path().join(id), &files).unwrap();
+            let replaced = assemble(Some(user.path()), None);
+            assert!(replaces_built_in(&replaced, id), "{id}");
+            let parts = |assembled: &Assembled| {
+                let adapter = assembled.registry.get(id).unwrap();
+                (
+                    adapter.alkis().is_some(),
+                    adapter.rasters().is_some(),
+                    adapter.extras().len(),
+                    adapter.templates().len(),
+                    adapter.permit_sources().len(),
+                    adapter.point_cloud().is_some(),
+                    adapter.nas_services().len(),
+                    adapter.tree_datasets().len(),
+                )
+            };
+            assert_eq!(parts(&replaced), parts(&built), "{id}");
+            assert!(parts(&replaced).0, "{id}: a state has a cadastre");
+        }
+    }
+
     #[test]
     fn a_folder_with_the_id_of_a_built_in_state_replaces_it_and_a_broken_one_is_left_out() {
         let user = tempfile::tempdir().unwrap();

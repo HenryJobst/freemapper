@@ -551,6 +551,18 @@ pub fn builtin_raster_config(state: State) -> RasterConfig {
     }
 }
 
+/// The addresses the `[orthophoto]` of `manifest` states for the raster backend of `state`,
+/// and for the keys it leaves out those of the built-in manifest of the state.
+fn raster_config(state: State, manifest: &freemapper_manifest::Manifest) -> RasterConfig {
+    let built_in = builtin_raster_config(state);
+    match &manifest.orthophoto {
+        Some(freemapper_manifest::model::Orthophoto::Backend { config, .. }) => {
+            config.or(&built_in)
+        }
+        _ => built_in,
+    }
+}
+
 /// The WMS of the orthophoto of `state` in the CRS `crs`: the addresses `config` states, and for
 /// the keys it leaves out those of the built-in manifest of the state.
 fn wms_of(
@@ -584,7 +596,11 @@ fn raster_factory(agency: Agency, state: State, crs: Crs) -> RasterFactory {
             rasters::backend_without_wms(agency, &merged)?
         }
         .ok_or_else(|| format!("{agency:?} takes no addresses"))?;
-        Ok(Arc::new(Estimating { inner, agency }) as Arc<dyn RasterBackend>)
+        Ok(Arc::new(Estimating {
+            inner,
+            agency,
+            config: merged,
+        }) as Arc<dyn RasterBackend>)
     })
 }
 
@@ -594,6 +610,8 @@ fn raster_factory(agency: Agency, state: State, crs: Crs) -> RasterFactory {
 struct Estimating {
     inner: Box<dyn RasterBackend>,
     agency: Agency,
+    /// The addresses the backend asks: where it caches a tile can depend on them.
+    config: RasterConfig,
 }
 
 impl RasterBackend for Estimating {
@@ -619,7 +637,7 @@ impl RasterBackend for Estimating {
     }
 
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        estimate::raster_items(self.agency, area, env)
+        estimate::raster_items(self.agency, &self.config, area, env)
     }
 
     fn derive_inputs(
@@ -656,6 +674,12 @@ pub struct StateAdapter {
     permits: Vec<Box<dyn PermitSource>>,
     /// The point-cloud backend of the state, made of the addresses of its `[point_cloud]`.
     point_cloud: Option<Box<dyn PointCloudBackend>>,
+    /// The manifest is that of a folder of the person, which took the place of the built-in
+    /// one (ADR 0317): the boundary is the one that folder declares.
+    replaced: bool,
+    /// The addresses of the raster backend, as the manifest names them: the cadastre of
+    /// Bavaria and the download estimate ask them too.
+    raster_config: RasterConfig,
 }
 
 /// The `[point_cloud]` of the manifest of `state`, parsed again: for the tests of the backends,
@@ -706,23 +730,38 @@ impl StateAdapter {
             .unwrap_or_else(|findings| broken(findings));
         // A state asks the hosts of its manifest and no other, redirects included (ADR 0106):
         // what the manifest declares, and what is code here.
-        let mut manifest =
+        let manifest =
             ManifestAdapter::new(manifest, &StateFiles(state), Parse::OnFirstUse, backends)
                 .unwrap_or_else(|findings| broken(findings))
                 .held_to_its_hosts(Remedy::AllowHost, extra);
+        let adapter = Self::around(state, manifest, false);
+        assert!(
+            adapter.alkis().is_some(),
+            "{}: no [alkis] and no code source",
+            state.id()
+        );
+        adapter
+    }
+
+    /// The code of `state` around `manifest`, which is bound to its hosts: the built-in
+    /// manifest, or with `replaced` the manifest of a folder that took its place (ADR 0317).
+    fn around(state: State, mut manifest: ManifestAdapter, replaced: bool) -> Self {
         // The permit sources the manifest declares (issue #273) come after those of the code.
         let declared_permits = manifest.take_permit_sources();
+        let raster_config = raster_config(state, manifest.manifest());
         let policy = manifest
             .policy()
-            .expect("the manifest was just bound to its hosts")
+            .expect("the manifest is bound to its hosts")
             .clone();
+        // A folder that declares no cadastre where the state has none in code has none.
         let alkis = match manifest.alkis() {
             Some(_) => None,
-            None => Some(Box::new(GuardedAlkis {
-                inner: alkis::source(state)
-                    .unwrap_or_else(|| panic!("{}: no [alkis] and no code source", state.id())),
-                policy: Arc::new(policy),
-            }) as Box<dyn AlkisSource>),
+            None => alkis::source(state, &raster_config).map(|inner| {
+                Box::new(GuardedAlkis {
+                    inner,
+                    policy: Arc::new(policy),
+                }) as Box<dyn AlkisSource>
+            }),
         };
         let extras: Vec<Box<dyn ExtraSet>> = match state {
             State::Berlin => vec![Box::new(crate::berlin::Registers)],
@@ -784,6 +823,8 @@ impl StateAdapter {
             templates,
             permits,
             manifest,
+            replaced,
+            raster_config,
         }
     }
 
@@ -808,7 +849,18 @@ impl RegionAdapter for StateAdapter {
     }
 
     fn boundary(&self) -> &MultiPolygon<f64> {
+        if self.replaced {
+            return self.manifest.boundary();
+        }
         Outline::boundary(self.outline())
+    }
+
+    fn rebuilt_around(
+        &self,
+        declared: Box<dyn std::any::Any + Send + Sync>,
+    ) -> Result<Arc<dyn RegionAdapter>, Box<dyn std::any::Any + Send + Sync>> {
+        let manifest = declared.downcast::<ManifestAdapter>()?;
+        Ok(Arc::new(Self::around(self.state, *manifest, true)))
     }
 
     fn alkis(&self) -> Option<&dyn AlkisSource> {
@@ -841,7 +893,11 @@ impl RegionAdapter for StateAdapter {
 
     fn attribution(&self, used: &UsedSources<'_>) -> Vec<CreditLine> {
         match self.state {
-            State::Brandenburg | State::Berlin | State::Saxony => credit::lines(self.state, used),
+            // The credit of a folder that replaced the manifest is the one that folder
+            // declares: its author answers for it (ADR 0188).
+            State::Brandenburg | State::Berlin | State::Saxony if !self.replaced => {
+                credit::lines(self.state, used)
+            }
             _ => self.manifest.attribution(used),
         }
     }
@@ -851,7 +907,7 @@ impl RegionAdapter for StateAdapter {
     }
 
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        estimate::items(self.state, area, env)
+        estimate::items(self.state, &self.raster_config, area, env)
     }
 
     fn extract_boundary(&self, index: usize) -> Option<&MultiPolygon<f64>> {
@@ -867,6 +923,9 @@ impl RegionAdapter for StateAdapter {
     }
 
     fn bounds(&self) -> BoundingBox {
+        if self.replaced {
+            return self.manifest.bounds();
+        }
         Outline::bounds(self.outline())
     }
 
@@ -932,6 +991,179 @@ mod tests {
         }
     }
 
+    /// The adapter of `state` around its manifest with `old` replaced by `new`, as a folder
+    /// of a person that corrects an address makes it, and the raster backends.
+    fn with_address(state: State, old: &str, new: &str) -> (StateAdapter, Registry) {
+        let built_in = manifest_text(state);
+        let text = built_in.replace(old, new);
+        assert_ne!(text, built_in, "{old}");
+        let mut backends = Registry::new();
+        register_backends(&mut backends).unwrap();
+        let manifest = freemapper_manifest::parse(&text, Path::new(state.id())).unwrap();
+        let manifest =
+            ManifestAdapter::new(manifest, &StateFiles(state), Parse::OnFirstUse, &backends)
+                .unwrap()
+                .held_to_its_hosts(Remedy::AllowHost, &[]);
+        (StateAdapter::around(state, manifest, true), backends)
+    }
+
+    /// The tiles of Hamburg are cached under the release of the archive they came from. The
+    /// estimate looked under the release in the code, so after a correction of
+    /// `orthophoto.endpoints.dgm1` it counted every cached tile as a download (GitLab issue
+    /// 35).
+    #[test]
+    fn the_estimate_of_hamburg_looks_under_the_release_its_manifest_names() {
+        use freemapper_adapter_api::cache::CacheDir;
+        use freemapper_adapter_api::records::Part;
+
+        let old = crate::lgv::Model::Dgm1.archive_url();
+        let moved = old.replace("dgm1_hh_2022-04-30_258334_snap_1", "dgm1_hh_2026-01-15");
+        let (adapter, _) = with_address(State::Hamburg, old, &moved);
+        // 100 m inside the tile 565/5937 of zone 32.
+        let corner = |easting: f64, northing: f64| {
+            Crs::Utm33
+                .reproject(Crs::Utm32, crate::crs::ProjectedPoint { easting, northing })
+                .unwrap()
+        };
+        let (low, high) = (
+            corner(565_400.0, 5_937_400.0),
+            corner(565_500.0, 5_937_500.0),
+        );
+        let area = EstimateArea {
+            bbox_25833: BoundingBox {
+                min_e: low.easting.min(high.easting),
+                min_n: low.northing.min(high.northing),
+                max_e: low.easting.max(high.easting),
+                max_n: low.northing.max(high.northing),
+            },
+            map_bbox: BoundingBox {
+                min_e: 565_400.0,
+                min_n: 5_937_400.0,
+                max_e: 565_500.0,
+                max_n: 5_937_500.0,
+            },
+            today: crate::clock::today(),
+        };
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let env = EstimateEnv { cache: &cache };
+        let terrain = |items: Vec<EstimateItem>| {
+            items
+                .into_iter()
+                .find(|item| item.part == Part::Terrain)
+                .expect("a terrain item")
+                .cached
+        };
+        assert!(!terrain(adapter.estimate(&area, &env)));
+        // The tile as a fetch from the corrected address caches it.
+        let file = cache
+            .provider_dir("lgv")
+            .join("dgm1")
+            .join("dgm1_hh_2026-01-15")
+            .join("dgm1_32_565_5937_.tif");
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, b"tile").unwrap();
+        assert!(terrain(adapter.estimate(&area, &env)), "the state");
+        assert!(
+            terrain(adapter.rasters().unwrap().estimate(&area, &env)),
+            "its raster backend"
+        );
+    }
+
+    /// The buildings and the land use of Bavaria are files on the server of the height tiles.
+    /// The cadastre asked the address in the code, so after a correction of
+    /// `orthophoto.endpoints.files` the heights moved and the cadastre did not (GitLab issue
+    /// 35).
+    #[test]
+    fn the_cadastre_of_bavaria_asks_the_file_server_its_manifest_names() {
+        use crate::fetch::{FetchError, FetchMode, Fetcher};
+        use freemapper_adapter_api::alkis::FetchArea;
+        use freemapper_adapter_api::cache::CacheDir;
+        use freemapper_adapter_api::env::AdapterEnv;
+
+        /// A server that has nothing and keeps what it was asked for, whichever way.
+        #[derive(Default)]
+        struct Asked(std::cell::RefCell<Vec<String>>);
+
+        impl Asked {
+            fn nothing<T>(&self, url: &str) -> Result<T, FetchError> {
+                self.0.borrow_mut().push(url.to_string());
+                Err(FetchError::NotFound(url.to_string()))
+            }
+        }
+
+        impl Fetcher for Asked {
+            fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+                self.nothing(url)
+            }
+
+            fn last_modified(&self, url: &str) -> Result<Option<chrono::NaiveDate>, FetchError> {
+                self.nothing(url)
+            }
+
+            fn download_to(
+                &self,
+                url: &str,
+                _path: &Path,
+                _max_bytes: u64,
+                _progress: &mut dyn FnMut(freemapper_adapter_api::note::Note),
+            ) -> Result<(), FetchError> {
+                self.nothing(url)
+            }
+        }
+
+        let moved = "https://download1.bayernwolke.de/b";
+        let (adapter, backends) = with_address(
+            State::Bayern,
+            &format!("files = \"{}\"", crate::ldbv::FILES),
+            &format!("files = \"{moved}\""),
+        );
+        // The centre of Munich. Nothing answers: the requests show where the cadastre asks.
+        let corner = |easting: f64, northing: f64| {
+            // From zone 32 into zone 33, in which an area is given.
+            Crs::Utm33
+                .reproject(Crs::Utm32, crate::crs::ProjectedPoint { easting, northing })
+                .unwrap()
+        };
+        let (low, high) = (
+            corner(691_300.0, 5_335_200.0),
+            corner(691_500.0, 5_335_400.0),
+        );
+        let area = FetchArea::new(
+            BoundingBox {
+                min_e: low.easting,
+                min_n: low.northing,
+                max_e: high.easting,
+                max_n: high.northing,
+            },
+            Crs::Utm32,
+        );
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let fetcher = Asked::default();
+        let mut env = AdapterEnv {
+            fetcher: &fetcher,
+            regions: &backends,
+            cache: &cache,
+            mode: FetchMode::Online,
+            today: crate::clock::today(),
+            skip_surface: false,
+            progress: &mut |_| {},
+        };
+        let source = adapter.alkis().expect("Bavaria has a cadastre");
+        let _ = source.buildings(&mut env, &area);
+        let _ = source.land_use(&mut env, &area);
+        let asked = fetcher.0.borrow().clone();
+        assert!(
+            asked.iter().any(|url| url.contains("/lod2/citygml/"))
+                && asked.iter().any(|url| url.contains("/tn/lkr/")),
+            "{asked:?}"
+        );
+        for url in &asked {
+            assert!(url.starts_with(moved), "{url}");
+        }
+    }
+
     /// The estimating wrapper asks the backend it wraps whether the region has a terrain model.
     #[test]
     fn an_estimating_backend_forwards_whether_its_region_has_a_terrain_model() {
@@ -945,6 +1177,7 @@ mod tests {
             let estimating = Estimating {
                 inner: Box::new(Heights(terrain, info)),
                 agency: Agency::Tlbg,
+                config: RasterConfig::default(),
             };
             assert_eq!(estimating.has_terrain(), terrain);
         }
@@ -1539,10 +1772,11 @@ mod tests {
                 today: chrono::NaiveDate::from_ymd_opt(2026, 11, 14).unwrap(),
             };
             let of_backend = backend.estimate(&area, &env);
-            let rasters: Vec<_> = estimate::items(state, &area, &env)
-                .into_iter()
-                .filter(|i| matches!(i.part, Part::Orthophoto | Part::Terrain | Part::Surface))
-                .collect();
+            let rasters: Vec<_> =
+                estimate::items(state, &builtin_raster_config(state), &area, &env)
+                    .into_iter()
+                    .filter(|i| matches!(i.part, Part::Orthophoto | Part::Terrain | Part::Surface))
+                    .collect();
             assert_eq!(of_backend, rasters, "{}", state.id());
             assert!(
                 of_backend.iter().any(|i| i.part == Part::Orthophoto),

@@ -3139,8 +3139,12 @@ Start (`adapter.replacement-outdated`); exportieren Sie dann neu und übernehmen
 in einem Projekt (`--adapters-from-project`) ersetzt nie einen eingebauten Adapter, und die Gebietsseite und der
 KI-Assistent über MCP lesen nur Ihren eigenen Ordner.
 
-Was ein Ordner nicht ersetzen kann: Im Export steht nur, was das Manifest beschreibt. Adressen, die noch im Code
-eines Bundeslands stehen, bleiben, wie sie sind: die Schichten Berlins, die das Programm mit Code abruft, und die Quellen der Genehmigungshinweise, die keine Manifesttabelle beschreibt. Der
+Was ein Ordner nicht ersetzen kann: Im Export steht nur, was das Manifest beschreibt. Der Code des Bundeslands
+gilt neben Ihrem Ordner weiter: das Kataster von Berlin, Baden-Württemberg, Bremen und Bayern, die
+Laserpunktwolken, die Registerschichten und die Quellen der Genehmigungshinweise. Adressen, die in diesem Code
+stehen, bleiben, wie sie sind: die Dienste Berlins, die das Programm mit Code abruft, das Kataster von Bremen,
+die Feinkartierung Hamburgs, die Kachelübersicht des Orthofotos in Schleswig-Holstein, die Kacheladressen
+Sachsens und die Quellen der Genehmigungshinweise, die keine Manifesttabelle beschreibt. Der
 Adapter Polens ist Code und hat kein Manifest zum Exportieren. Ist der umgezogene Dienst einer davon, melden
 Sie ihn (Kapitel 17) und helfen Sie sich bis zur nächsten Version mit `allow-host`.
 

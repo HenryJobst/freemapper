@@ -3007,8 +3007,12 @@ built-in state does not reach a region whose folder replaces it: when the built-
 export again and carry your changes over. A folder in a project (`--adapters-from-project`) never replaces a
 built-in adapter, and the area page and the AI assistant through MCP read only your own folder.
 
-What a folder cannot replace: only what the manifest declares is in the export. Addresses that still sit in the
-code of a state stay as they are: the layers of Berlin that the program fetches by code and the permit sources that no manifest table describes. Poland's adapter is code and has no
+What a folder cannot replace: only what the manifest declares is in the export. The code of the state stays in
+force beside your folder: the cadastre of Berlin, Baden-Württemberg, Bremen and Bavaria, the laser point clouds,
+the register layers and the permit sources. Addresses that sit in that code stay as they are: the services of
+Berlin that the program fetches by code, the cadastre of Bremen, the Feinkartierung of Hamburg, the tile overview
+of the orthophoto of Schleswig-Holstein, the tile addresses of Saxony and the permit sources that no manifest
+table describes. Poland's adapter is code and has no
 manifest to export. If the moved service is one of those, report it (chapter 17) and use `allow-host` until the
 next release.
 

@@ -18,7 +18,7 @@ use freemapper_adapter_api::registry::Registry;
 use crate::adapter::{AdapterFiles, ManifestAdapter, Parse};
 use crate::boundary::MAX_BOUNDARY_BYTES;
 use crate::error::ManifestError;
-use crate::model::{Manifest, Orthophoto, Version};
+use crate::model::{HeightModel, Manifest, Orthophoto, Version};
 use crate::{MANIFEST_FILE, MAX_MANIFEST_BYTES};
 
 /// The most files the folder of an adapter may hold.
@@ -196,6 +196,19 @@ pub fn load_folder(
     origin: Origin,
     running: Version,
 ) -> Result<(Loaded, Vec<ManifestError>), Vec<ManifestError>> {
+    load_folder_beside(registry, folder, origin, running, None)
+}
+
+/// [`load_folder`] for a registry that does not hold the adapters of the program (the check
+/// of one folder): `built_in` holds them, and the adapter is made as it would be beside
+/// them, with the code of the built-in adapter whose id it has (ADR 0317).
+pub fn load_folder_beside(
+    registry: &mut Registry,
+    folder: &Path,
+    origin: Origin,
+    running: Version,
+    built_in: Option<&Registry>,
+) -> Result<(Loaded, Vec<ManifestError>), Vec<ManifestError>> {
     let one = |code, message: String| vec![finding(code, folder, message)];
     let kind =
         std::fs::symlink_metadata(folder).map_err(|e| one("adapter.folder", e.to_string()))?;
@@ -265,12 +278,33 @@ pub fn load_folder(
                     if let Some(name) = found.path.file_name() {
                         found.path = folder.join(name);
                     }
+                    // The adapter is built from the manifest as data, which has no lines.
+                    if found.line == 0 && found.path == path {
+                        found.line = line_of_key(&text, &found.key);
+                    }
                     found
                 })
                 .collect::<Vec<_>>()
         })?
         .asking_declared_hosts_only();
-    let adapter: Arc<dyn RegionAdapter> = Arc::new(adapter);
+    // The folder of a person changes what the manifest declares. What is code of the built-in
+    // adapter it replaces stays: that adapter builds itself again around the new manifest.
+    let replaced = match built_in {
+        Some(built_in) if origin == Origin::User => built_in.get(&entry.id),
+        _ if entry.replaces_built_in => registry.get(&entry.id),
+        _ => None,
+    };
+    let adapter: Arc<dyn RegionAdapter> = match replaced {
+        Some(replaced) => match replaced.rebuilt_around(Box::new(adapter)) {
+            Ok(rebuilt) => rebuilt,
+            Err(given) => Arc::new(
+                *given
+                    .downcast::<ManifestAdapter>()
+                    .expect("an adapter hands back what it was given"),
+            ),
+        },
+        None => Arc::new(adapter),
+    };
     entry.overlaps = sharing_ground(registry, adapter.as_ref());
     let mut notes = Vec::new();
     if entry.replaces_built_in {
@@ -354,6 +388,40 @@ pub fn sharing_ground(registry: &Registry, adapter: &dyn RegionAdapter) -> Vec<S
         .collect()
 }
 
+/// The line (from 1) of the key `key` (`orthophoto.backend`) in the manifest `text`: the line
+/// that sets it, else the line of the header of its table, else 0. Tables written inline are
+/// not looked into.
+pub(crate) fn line_of_key(text: &str, key: &str) -> usize {
+    let (table, name) = key.rsplit_once('.').unwrap_or((key, ""));
+    // The key may be a table itself (`permits.wfs`).
+    let is_header = |line: &str, table: &str| {
+        let line = line.trim();
+        line == format!("[{table}]") || line == format!("[[{table}]]")
+    };
+    let mut header = 0;
+    let mut inside = false;
+    for (index, line) in text.lines().enumerate() {
+        if is_header(line, key) {
+            return index + 1;
+        }
+        if line.trim_start().starts_with('[') {
+            inside = is_header(line, table);
+            if inside && header == 0 {
+                header = index + 1;
+            }
+        } else if inside
+            && !name.is_empty()
+            && line
+                .trim_start()
+                .strip_prefix(name)
+                .is_some_and(|rest| rest.trim_start().starts_with('='))
+        {
+            return index + 1;
+        }
+    }
+    header
+}
+
 /// `[adapter] min_freemapper` of a manifest, read without the schema; `None` when the text is
 /// no TOML or has no such version.
 fn min_freemapper_of(text: &str) -> Option<Version> {
@@ -414,26 +482,38 @@ fn check_fit(
             ),
         )]);
     }
-    // Two adapters with one provider share its cache folder and its record in the project
-    // file. That is right for a backend they both name, and wrong for services of its own.
+    match provider_shared(registry, manifest, path) {
+        Some(shared) => Err(vec![shared]),
+        None => Ok(()),
+    }
+}
+
+/// The finding `adapter.provider-shared` when `manifest` declares its rasters as services under
+/// the provider of an adapter of `registry`. Two adapters with one provider share its cache
+/// folder and its record in the project file. That is right for a backend they both name, and
+/// wrong for services of its own.
+pub(crate) fn provider_shared(
+    registry: &Registry,
+    manifest: &Manifest,
+    path: &Path,
+) -> Option<ManifestError> {
     let declares_services = matches!(
         manifest.orthophoto,
         Some(Orthophoto::Wms { .. } | Orthophoto::Wcs { .. })
-    );
+    ) || matches!(manifest.terrain, Some(HeightModel::Wcs { .. }));
     let provider = &manifest.adapter.provider;
-    if declares_services
+    (declares_services
         && registry
             .adapters()
-            .any(|other| other.info().provider.as_str() == provider)
-    {
-        return Err(vec![finding(
+            .any(|other| other.info().provider.as_str() == provider))
+    .then(|| {
+        finding(
             "adapter.provider-shared",
             path,
             format!(
                 "the provider {provider} belongs to another adapter; an adapter that declares its \
                  rasters as services is its own provider"
             ),
-        )]);
-    }
-    Ok(())
+        )
+    })
 }

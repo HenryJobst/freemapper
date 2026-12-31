@@ -16,6 +16,30 @@ pub fn decode_float_tiff(bytes: &[u8]) -> Result<Raster<f32>, String> {
     decode_float_tiff_from(std::io::Cursor::new(bytes))
 }
 
+/// [`decode_float_tiff`] for an answer of a service nobody looked at before: besides −9999,
+/// the value the file declares in the tag GDAL_NODATA (42113) and `nodata`, if given, become
+/// `NaN` too. GeoServer marks cells without data with the largest float, others with 0.
+pub fn decode_float_tiff_nodata(bytes: &[u8], nodata: Option<f32>) -> Result<Raster<f32>, String> {
+    let declared = tiff::decoder::Decoder::new(std::io::Cursor::new(bytes))
+        .ok()
+        .and_then(|mut decoder| {
+            decoder
+                .get_tag_ascii_string(tiff::tags::Tag::GdalNodata)
+                .ok()
+        })
+        .and_then(|text| text.trim().trim_end_matches('\0').parse::<f64>().ok())
+        .map(|value| value as f32);
+    let mut raster = decode_float_tiff(bytes)?;
+    for value in [declared, nodata].into_iter().flatten() {
+        for z in &mut raster.data {
+            if *z == value {
+                *z = f32::NAN;
+            }
+        }
+    }
+    Ok(raster)
+}
+
 /// [`decode_float_tiff`] from a reader, so a large file is never held as bytes besides its
 /// pixels.
 pub fn decode_float_tiff_from(

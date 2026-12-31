@@ -205,6 +205,7 @@ fn the_raster_tables_build_the_services_of_the_readers() {
         multipart: true,
         envelope,
         max_m: 4000.0,
+        nodata: None,
     };
     assert_eq!(
         height_service(st.terrain.as_ref().unwrap()),
@@ -614,6 +615,165 @@ fn the_adapter_fetches_what_its_manifest_declares() {
         adapter
             .estimate(&area, &EstimateEnv { cache: &cache })
             .is_empty()
+    );
+}
+
+/// `[terrain] kind = "wcs"` without `[orthophoto]` passed the check and was never used: the
+/// adapter had no rasters (GitLab issue 35). Now the terrain is fetched, and `derive` is told
+/// that the region has no orthophoto.
+#[test]
+fn a_wcs_terrain_alone_is_fetched_and_says_that_there_is_no_orthophoto() {
+    use freemapper_adapter_api::rasters::{DeriveEnv, OrthophotoInput, RasterArea, StoredRasters};
+    let text = repo("crates/freemapper-manifest/tests/valid/saxonyanhalt.toml");
+    let (cut, end) = (
+        text.find("[orthophoto]").unwrap(),
+        text.find("[terrain]").unwrap(),
+    );
+    let manifest = parse(
+        &format!("{}{}", &text[..cut], &text[end..]),
+        Path::new("saxonyanhalt"),
+    )
+    .unwrap_or_else(|findings| panic!("{findings:?}"));
+    assert!(manifest.orthophoto.is_none());
+    let registry = Registry::new();
+    let adapter = ManifestAdapter::new(manifest, &Square, Parse::Now, &registry).unwrap();
+    let rasters = adapter
+        .rasters()
+        .expect("a terrain model that passes the check is fetched");
+    let dir = tempfile::tempdir().unwrap();
+    let fetcher = MapFetcher::default();
+    serve(&fetcher);
+    let mut project = TestProject::new(dir.path());
+    // An orthophoto of an earlier adapter of the folder is no longer that of the project.
+    project.orthophoto = Some(WmsRecord {
+        flight: None,
+        flight_label: None,
+        fetched: today(),
+        bbox: [0.0; 4],
+    });
+    fetch(rasters, &fetcher, &mut project, FetchMode::Online, false).unwrap();
+    assert!(project.terrain.is_some() && project.surface.is_some());
+    assert!(project.orthophoto.is_none());
+    assert!(!fetcher.log.borrow().iter().any(|url| url.starts_with(WMS)));
+    assert!(dir.path().join("data/dgm1.tif").is_file());
+    let cache = CacheDir::new("no-cache".into());
+    let inputs = rasters.derive_inputs(
+        &DeriveEnv {
+            regions: &registry,
+            cache: &cache,
+        },
+        &StoredRasters {
+            tiles: &[],
+            ndsm_tiles: &[],
+            orthophoto: None,
+            terrain: project.terrain.as_ref(),
+            surface: project.surface.as_ref(),
+        },
+        &RasterArea {
+            bbox: SAMPLE,
+            region_bbox: SAMPLE,
+        },
+    );
+    assert!(matches!(inputs.orthophoto, Ok(OrthophotoInput::Absent)));
+    let area = EstimateArea {
+        bbox_25833: SAMPLE,
+        map_bbox: SAMPLE,
+        today: today(),
+    };
+    let items = adapter.estimate(&area, &EstimateEnv { cache: &cache });
+    let seen: Vec<&str> = items.iter().map(|item| item.what.as_str()).collect();
+    assert_eq!(
+        seen,
+        [
+            "terrain model (LVermGeo DGM1)",
+            "surface model (LVermGeo DOM1)"
+        ]
+    );
+}
+
+/// The sample manifest of Saxony-Anhalt, whose terrain table also has `line`.
+fn with_terrain_line(line: &str) -> freemapper_manifest::Manifest {
+    let text = repo("crates/freemapper-manifest/tests/valid/saxonyanhalt.toml");
+    let at = text.find("[terrain]\n").unwrap() + "[terrain]\n".len();
+    parse(
+        &format!("{}{line}{}", &text[..at], &text[at..]),
+        Path::new("saxonyanhalt"),
+    )
+    .unwrap_or_else(|findings| panic!("{findings:?}"))
+}
+
+/// What the services answer when the terrain model is `terrain` and the rest is as usual.
+fn serve_terrain(fetcher: &MapFetcher, terrain: Vec<u8>) {
+    serve(fetcher);
+    let mut answer = b"--wcs\nContent-Type: image/tiff\nContent-ID: 1.tif\n\n".to_vec();
+    answer.extend_from_slice(&terrain);
+    answer.extend_from_slice(b"\n--wcs--\n");
+    fetcher.insert_prefix(DGM, answer);
+}
+
+/// A terrain model whose cells are all "no data" was stored and recorded as fetched, with the
+/// nodata value as heights when it was not −9999 (GitLab issue 35). Now it is an error, by the
+/// tag GDAL_NODATA of the answer or by the key `nodata` of the table.
+#[test]
+fn a_wcs_terrain_of_nodata_only_is_an_error_and_is_not_recorded() {
+    use freemapper_sources::testing::{geotiff, geotiff_with_nodata};
+    let grid = GridSpec::covering(&SAMPLE, 1.0);
+    let cells = (grid.width * grid.height) as usize;
+    let cases = [
+        // The answer says what its nodata is.
+        (
+            "",
+            geotiff_with_nodata(&grid, &vec![f32::MAX; cells], "3.4028234663852886e+38"),
+        ),
+        // The answer says nothing; the manifest does.
+        ("nodata = 0\n", geotiff(&grid, &vec![0.0; cells])),
+        // The usual −9999.
+        ("", geotiff(&grid, &vec![-9999.0; cells])),
+    ];
+    for (line, answer) in cases {
+        let backend = DeclaredRasters::new(&with_terrain_line(line)).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let fetcher = MapFetcher::default();
+        serve_terrain(&fetcher, answer);
+        let mut project = TestProject::new(dir.path());
+        let error = fetch(&backend, &fetcher, &mut project, FetchMode::Online, false)
+            .expect_err("a terrain model without a height is none")
+            .to_string();
+        assert!(error.contains(DGM), "{line:?}: {error}");
+        assert!(project.terrain.is_none(), "{line:?}");
+        assert!(!dir.path().join("data/dgm1.tif").exists(), "{line:?}");
+    }
+}
+
+/// `nodata` is a key of a height model that is a WCS, and a number.
+#[test]
+fn nodata_is_a_number_of_a_wcs_height_model() {
+    let Some(freemapper_manifest::model::HeightModel::Wcs { nodata, .. }) =
+        with_terrain_line("nodata = 3.4028234663852886e+38\n").terrain
+    else {
+        panic!("a WCS terrain");
+    };
+    assert_eq!(nodata, Some(f32::MAX));
+    let text = repo("crates/freemapper-manifest/tests/valid/saxonyanhalt.toml");
+    let refused = |table: &str, line: &str| {
+        let at = text.find(table).unwrap() + table.len();
+        let findings = parse(
+            &format!("{}{line}{}", &text[..at], &text[at..]),
+            Path::new("saxonyanhalt"),
+        )
+        .unwrap_err();
+        findings
+            .iter()
+            .map(|finding| (finding.code, finding.key.clone()))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        refused("[terrain]\n", "nodata = nan\n"),
+        [("manifest.value", "terrain.nodata".to_string())]
+    );
+    assert_eq!(
+        refused("[orthophoto]\n", "nodata = 0\n"),
+        [("manifest.unknown-key", "orthophoto.nodata".to_string())]
     );
 }
 

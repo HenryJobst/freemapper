@@ -30,8 +30,9 @@ Folder adapters are read by freemapper 0.14.0 and later.
   `localhost` and a name with one label are refused. A manifest holds at most 64 URLs.
 - A **CRS** is an EPSG number. A map is in 25832 or 25833, and so is every service table. A boundary file is in
   4326 or 25833.
-- A **layer**, a **coverage**: 1 to 100 letters, digits and `_.:-`. A **feature type**: a name, or
-  `prefix:name`. A **field**: starts with a letter or `_`, then letters, digits and `_.-`, at most 60.
+- A **layer**, a **coverage**: 1 to 100 letters, digits and `_.:-`. A **field**: starts with a letter or `_`,
+  then letters, digits, `_.-` and single spaces inside (the header of a CSV file may have them), at most 60.
+  A **feature type**: a name, or `prefix:name`; each part is like a field, without a space.
 - The validator goes on after a finding, so one run names all of them, each with the file, the line, the key
   and a code.
 
@@ -202,10 +203,15 @@ own folder; the download estimate still looks in the one of the built-in address
 | `envelope` | list of four numbers | yes | The extent of the coverage in the CRS of the adapter: `[min_e, min_n, max_e, max_n]`. |
 | `max_m` | number | yes | The longest side of one request in metres, above 99 up to 20000. |
 | `multipart` | true or false | no | `true` when the TIFF comes inside a `multipart/related` answer. Default `false`. |
+| `nodata` | number | no | The value the service writes where it has no height, such as `-9999` or `0`. Needed only when the GeoTIFF does not name the value itself. |
 | `label` | text | no | Default: `terrain model (<names.en> WCS)` or `surface model (…)`. |
 | `params` | table | no | More GetCoverage parameters, see below. |
 | `date` | table | no | Where the date of the model is asked. |
 | `source_label` | text | no | `[terrain]` only: the name of the model in the `freemapper:source` tag of the contours: 2 to 40 lower-case letters, digits and hyphens. |
+
+A cell with the value of `nodata`, or with the value the GeoTIFF names in its `GDAL_NODATA` tag, has no height.
+It is a gap in the model and no height of `-9999` m. An answer in which no cell of the map area has a height
+fails the fetch with `the <label> has no height in the map area`, and the model is not recorded.
 
 ### `params`
 
@@ -442,7 +448,7 @@ warning does not.
 | `adapter.duplicate` | The id is taken. A folder replaces a built-in adapter, once, and no other. |
 | `adapter.replaces-built-in` | A note, the adapter loads: it takes the place of the built-in adapter with its id. |
 | `adapter.replacement-outdated` | A note, the adapter loads: the built-in adapter it replaces has a higher `revision`. |
-| `adapter.provider-shared` | Services of its own under the provider of another adapter. |
+| `adapter.provider-shared` | Services of its own under the provider of another adapter. `adapters check` reports it too. |
 | `boundary.too-large` | A boundary file over 2 MiB or with more than a million vertices. |
 | `boundary.format` | Not GeoJSON with one polygon feature. |
 | `boundary.crs` | Positions that cannot be of the stated CRS. |

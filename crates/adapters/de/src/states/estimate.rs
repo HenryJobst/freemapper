@@ -7,6 +7,7 @@ use freemapper_adapter_api::cache::CacheDir;
 use freemapper_adapter_api::estimate::{
     EstimateArea, EstimateEnv, ORTHOPHOTO_MB_PER_KM2, WCS_MB_PER_KM2, per_km2_item,
 };
+use freemapper_adapter_api::rasters::RasterConfig;
 use freemapper_adapter_api::records::{EstimateItem, Part, Store};
 
 use crate::boundaries::{
@@ -40,8 +41,15 @@ const RP_DGM1_TILE_MB: f64 = 1.5;
 const RP_DOM1_TILE_MB: f64 = 3.0;
 
 /// The raster downloads of a map of `area` whose rasters come from `region`.
-pub fn items(state: State, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-    agency_items(state.agency(), area, env)
+///
+/// `config` holds the addresses of the raster backend of the state, as its manifest names them.
+pub fn items(
+    state: State,
+    config: &RasterConfig,
+    area: &EstimateArea,
+    env: &EstimateEnv<'_>,
+) -> Vec<EstimateItem> {
+    agency_items(state.agency(), config, area, env)
 }
 
 /// The raster parts of `agency_items`: what a raster backend of `agency` downloads, for an
@@ -50,17 +58,23 @@ pub fn items(state: State, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<Es
 /// stay out.
 pub fn raster_items(
     agency: Agency,
+    config: &RasterConfig,
     area: &EstimateArea,
     env: &EstimateEnv<'_>,
 ) -> Vec<EstimateItem> {
-    agency_items(agency, area, env)
+    agency_items(agency, config, area, env)
         .into_iter()
         .filter(|item| matches!(item.part, Part::Orthophoto | Part::Terrain | Part::Surface))
         .collect()
 }
 
-/// The downloads of a map of `area` from `agency`.
-fn agency_items(agency: Agency, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
+/// The downloads of a map of `area` from `agency`, whose backend asks the addresses of `config`.
+fn agency_items(
+    agency: Agency,
+    config: &RasterConfig,
+    area: &EstimateArea,
+    env: &EstimateEnv<'_>,
+) -> Vec<EstimateItem> {
     let (bbox, cache) = (&area.bbox_25833, env.cache);
     // The tiles of a tile provider's grid (LGB 1 km, GeoSN 2 km) that touch its states.
     match agency {
@@ -71,7 +85,7 @@ fn agency_items(agency: Agency, area: &EstimateArea, env: &EstimateEnv<'_>) -> V
             cache,
         ),
         Agency::LvermGeo => lvermgeo_items(bbox),
-        Agency::Lgv => lgv_items(bbox, cache),
+        Agency::Lgv => lgv_items(bbox, cache, config),
         Agency::Hvbg => hvbg_items(bbox, cache),
         Agency::LvermGeoSh => schleswig_holstein_items(bbox, cache),
         Agency::LaivMv => laiv_mv_items(bbox),
@@ -386,7 +400,10 @@ fn ldbv_items(bbox: &BoundingBox, map_bbox: &BoundingBox, cache: &CacheDir) -> V
 
 /// LGV: the WMS orthophoto and the height model tiles of the area, read out of the statewide
 /// archives (≈2 MB DGM1 and ≈4 MB bDOM per 1 km tile touched, those already cached left out).
-fn lgv_items(bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
+/// A tile is cached under the release of its archive, so the archives are those `config` names
+/// (`dgm1`, `bdom`): after a correction the tiles of the old release are no longer the ones a
+/// fetch reads.
+fn lgv_items(bbox: &BoundingBox, cache: &CacheDir, config: &RasterConfig) -> Vec<EstimateItem> {
     use crate::sources::lgv::Model;
     // Only tiles that can exist: every square that touches Hamburg has a (clipped) tile.
     let tiles: Vec<TileId> = zone_32_tiles(bbox)
@@ -394,9 +411,14 @@ fn lgv_items(bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
         .filter(|t| tile_touches(*t, HAMBURG))
         .collect();
     let model_item = |model: Model, mb_per_tile: f64, part: Part| {
+        let name = match model {
+            Model::Dgm1 => "dgm1",
+            Model::Bdom => "bdom",
+        };
+        let archive = config.endpoint(name).unwrap_or(model.archive_url());
         let open = tiles
             .iter()
-            .filter(|t| !model.tile_cache_file(cache, **t).exists())
+            .filter(|t| !model.tile_cache_file(cache, **t, archive).exists())
             .count();
         EstimateItem {
             what: model.label().to_string(),

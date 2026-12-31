@@ -164,6 +164,7 @@ pub(crate) struct RawRaster {
     pub multipart: Option<Spanned<bool>>,
     pub envelope: Option<Spanned<Vec<f64>>>,
     pub max_m: Option<Spanned<f64>>,
+    pub nodata: Option<Spanned<f64>>,
     pub date: Option<Spanned<RawDate>>,
     pub source_label: Option<Text>,
 }

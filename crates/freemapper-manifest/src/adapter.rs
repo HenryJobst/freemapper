@@ -238,11 +238,12 @@ impl ManifestAdapter {
                 (None, Some(crate::model::HeightModel::Backend { name, config })) => {
                     backend_of(name, config, "terrain")
                 }
-                (None, _) => None,
+                (None, None) => None,
                 (Some(Orthophoto::Backend { name, config }), _) => {
                     backend_of(name, config, "orthophoto")
                 }
-                (Some(_), _) => DeclaredRasters::new(&manifest)
+                // Services, with or without an orthophoto.
+                (_, _) => DeclaredRasters::new(&manifest)
                     .map(|declared| Arc::new(declared) as Arc<dyn RasterBackend>),
             };
         let mut permits: Vec<Box<dyn PermitSource>> = Vec::new();

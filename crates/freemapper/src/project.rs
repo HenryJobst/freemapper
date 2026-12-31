@@ -11415,7 +11415,11 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
             let (before, _) = fetch(dir.path(), &fetcher, &cache);
             let stored = before.surface.clone().expect("a surface model");
             // The bDOM tiles are no longer cached, so the next fetch would read them again.
-            let bdom = Model::Bdom.tile_cache_file(&cache, TileId::parse("33000-5000").unwrap());
+            let bdom = Model::Bdom.tile_cache_file(
+                &cache,
+                TileId::parse("33000-5000").unwrap(),
+                Model::Bdom.archive_url(),
+            );
             let bdom_dir = bdom.parent().unwrap();
             std::fs::remove_dir_all(bdom_dir).unwrap();
             let cache = cache_short_of(dir.path(), &cache, 1);

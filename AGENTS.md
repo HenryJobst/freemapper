@@ -294,7 +294,9 @@ gardens were painted where OpenStreetMap has no residential land. After turning 
 kept training map does not get the areas (see the [manual](docs/manual/en.md#vegetation-from-the-orthophoto)).
 
 `adapters check <dir>` checks the folder of one adapter and asks no server: exit code 0 when it would load
-(warnings or not), 1 with findings, 2 when the check cannot run. `--json` prints `passed`, `adapter`, `findings`
+(warnings or not), 1 with findings, 2 when the check cannot run. It holds the folder to the rules of the start,
+so a folder with services of its own under the `provider` of a built-in adapter fails with
+`adapter.provider-shared`. `--json` prints `passed`, `adapter`, `findings`
 (each with `severity`, `code`, `file`, `line`, `key`, `message`), `live` and `live_warnings`. `--live --bbox
 minLon,minLat,maxLon,maxLat` also fetches for that box from the servers the manifest names; run it only when the
 person asks for it.
@@ -309,9 +311,17 @@ expected, every other finding is to be fixed; the person puts the folder into th
 (`adapters list --json` names it as `user_dir`), and from the next start it replaces the built-in adapter with
 the warning `adapter.replaces-built-in`; `adapters list --json` then says `replaces_built_in: true`. Deleting the
 folder takes the built-in adapter back. The replacement asks only the hosts of its own manifest and keeps its own
-credit and licence, so do not change those without the person's say. Only what a manifest declares can be
-changed: addresses that sit in the code of a state (the tile addresses of Saxony, whose share tokens the code reads
-from the tile index, Berlin's layers fetched by code) cannot; the orthophoto WMS of ten states can
+credit and licence, so do not change those without the person's say. The code of the state stays in force
+beside the folder (a cadastre in code, the laser point clouds, register layers, permit sources, the download
+estimate) and asks the addresses the folder names: in Bavaria the buildings and the land use follow
+`orthophoto.endpoints.files`. Only what a manifest declares can be
+changed. Addresses that sit in the code of a state cannot: the tile addresses of Saxony (the code reads their
+share tokens from the tile index), the services of Berlin on `gdi.berlin.de` (cadastre, trees, street survey,
+lighting, fountains, building heights, K5), the cadastre WFS of Bremen, the Feinkartierung of Hamburg
+(`api.hamburg.de/datasets/v1`), the metadata WMS of the orthophoto tiles of Schleswig-Holstein
+(`service.gdi-sh.de/WMS_SH_MD_DOP`) and the permit sources in code (the water protection areas of the BfG, the
+nature services of Lower Saxony, the monument list of Schleswig-Holstein). When one of those moves to another
+host, `allow-host` helps; when its path changes, only a release does. The orthophoto WMS of ten states can
 (`[orthophoto]` with `url`, `layer`, `max_px`: Saxony, Hesse, Rhineland-Palatinate, Baden-Württemberg,
 Schleswig-Holstein, Saarland, North Rhine-Westphalia, Bavaria, Lower Saxony, Hamburg), and so can the other services
 of Hamburg, North Rhine-Westphalia, Lower Saxony, Mecklenburg-Vorpommern, Bremen, Brandenburg and Berlin (`[orthophoto.endpoints]`, names

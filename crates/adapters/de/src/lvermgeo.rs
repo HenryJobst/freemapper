@@ -51,6 +51,7 @@ impl Model {
             multipart: true,
             envelope: COVERAGE,
             max_m: WCS_MAX_M,
+            nodata: None,
         }
     }
 
@@ -196,6 +197,7 @@ mod tests {
                     multipart: true,
                     envelope: COVERAGE,
                     max_m: 4000.0,
+                    nodata: None,
                 }
             );
             let url = format!(
