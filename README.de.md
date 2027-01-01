@@ -15,8 +15,7 @@
 [![KI-Aufwand (Claude API): 5.802 $](https://img.shields.io/badge/KI--Aufwand%20%28Claude%20API%29-5.802%20%24-8A2BE2)](docs/ai-cost/history.csv)
 <!-- claude-cost:end -->
 
-[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/HenryJobst)
-[![Ko-fi](https://img.shields.io/badge/Ko--fi-freemapper-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/freemapper)
+[![Unterstützen über GitHub Sponsors oder Ko-fi](https://img.shields.io/badge/Unterst%C3%BCtzen-GitHub%20Sponsors%20%C2%B7%20Ko--fi-EA4AAA?logo=githubsponsors&logoColor=white)](#projekt-unterstützen)
 
 <p align="center"><a href="examples/berlin-viktoriapark/preview.webp"><img src="examples/berlin-viktoriapark/preview-medium.webp" alt="Trainingskarte Viktoriapark, Berlin-Kreuzberg, von freemapper erzeugt" width="760"></a><br><sub>Viktoriapark, Berlin-Kreuzberg (Sprint 1:4000), von freemapper aus offenen Daten erzeugt. Das Bild ist die Trainingskarte, die man so drucken und laufen kann; ein Klick zeigt sie in voller Größe, als <a href="examples/berlin-viktoriapark/berlin-viktoriapark-training.pdf">PDF</a> zum Drucken. Der <a href="examples/berlin-viktoriapark/berlin-viktoriapark-candidates.pdf">Prüfausdruck</a> zeigt alle Kandidaten lagetreu; mehr unter <a href="examples/README.de.md">Beispiele</a>.</sub></p>
 
