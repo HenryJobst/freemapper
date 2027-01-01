@@ -567,4 +567,118 @@ mod tests {
             ("access", "yes")
         ])));
     }
+
+    #[test]
+    fn the_open_gate_nodes_are_taken_at_their_map_positions() {
+        let georef = Georeferencing::new(
+            crate::crs::LatLon {
+                lat: 52.58,
+                lon: 13.88,
+            },
+            4000,
+            "2026-11-08".parse().unwrap(),
+        )
+        .unwrap();
+        let place = crate::crs::LatLon {
+            lat: 52.581,
+            lon: 13.882,
+        };
+        let feature = |access: &str, geometry: OsmGeometry| OsmFeature {
+            id: "node/1".to_string(),
+            tags: vec![
+                ("access".to_string(), access.to_string()),
+                ("barrier".to_string(), "gate".to_string()),
+            ],
+            geometry,
+        };
+        let gates = open_gate_maps(
+            &[
+                feature("private", OsmGeometry::Point(place)),
+                feature("yes", OsmGeometry::Point(place)),
+            ],
+            &georef,
+        )
+        .unwrap();
+        let at = georef.geographic_to_map(place).unwrap();
+        assert!(at.x > 10_000 && at.y < -10_000, "{at:?}");
+        assert_eq!(gates, [(f64::from(at.x), f64::from(at.y))]);
+    }
+
+    #[test]
+    fn a_fence_of_exactly_three_millimetres_stays_a_fence() {
+        let set = crate::omap::SymbolSet::issprom_2019();
+        let scale = SymbolScale::new(crate::map_kind::MapKind::Sprint, 4000);
+        let (fence_id, wall_id) = (
+            set.id_for_code("518").unwrap(),
+            set.id_for_code("515").unwrap(),
+        );
+        let shortest = FENCE_MIN_MM.map_units(scale);
+        assert_eq!(shortest.fract(), 0.0);
+        let length = shortest as i32;
+        let mut objects = [
+            fence(fence_id, &[(0, 0), (length, 0)]),
+            fence(fence_id, &[(0, 0), (length - 1, 0)]),
+        ];
+        walls_for_short_fences(&mut objects, &set, scale);
+        assert_eq!(objects[0].symbol_id, fence_id);
+        assert_eq!(objects[1].symbol_id, wall_id);
+    }
+
+    #[test]
+    fn the_distance_to_a_slanted_line_is_the_one_to_its_foot_point() {
+        // The segment runs 6 to the right and 8 up; the point lies 5 to the side of its middle.
+        let line = [(3.0, 5.0), (9.0, 13.0)];
+        let distance = distance_to_line(&line, (2.0, 12.0));
+        assert!((distance - 5.0).abs() < 1e-12, "{distance}");
+    }
+
+    #[test]
+    fn a_gate_on_the_first_leg_is_not_taken_at_the_corner() {
+        let fence = line(&[(0, 0), (10_000, 0), (10_000, 10_000)]);
+        let pieces = cut_at_gates(&fence, &[(5_000.0, 0.0)], 1_000.0);
+        assert_eq!(
+            ends(&pieces),
+            vec![((0, 0), (4_500, 0)), ((5_500, 0), (10_000, 10_000))]
+        );
+    }
+
+    #[test]
+    fn a_doubled_first_vertex_does_not_keep_the_gate_shut() {
+        let fence = line(&[(1_000, 2_000), (1_000, 2_000), (11_000, 2_000)]);
+        let pieces = cut_at_gates(&fence, &[(6_000.0, 2_000.0)], 1_000.0);
+        assert_eq!(
+            ends(&pieces),
+            vec![
+                ((1_000, 2_000), (5_500, 2_000)),
+                ((6_500, 2_000), (11_000, 2_000))
+            ]
+        );
+    }
+
+    #[test]
+    fn two_gates_far_apart_make_two_openings() {
+        let fence = line(&[(0, 0), (10_000, 0)]);
+        let pieces = cut_at_gates(&fence, &[(3_000.0, 0.0), (7_000.0, 0.0)], 1_000.0);
+        assert_eq!(
+            ends(&pieces),
+            vec![
+                ((0, 0), (2_500, 0)),
+                ((3_500, 0), (6_500, 0)),
+                ((7_500, 0), (10_000, 0))
+            ]
+        );
+    }
+
+    #[test]
+    fn an_end_a_rounding_error_past_the_line_is_on_its_last_segment() {
+        let fence = line(&[(0, 0), (1_000, 0)]);
+        let piece = stretch(
+            &fence,
+            &[0.0, 1_000.0],
+            &[(0.0, 0.0), (1_000.0, 0.0)],
+            500.0,
+            1_000.000_001,
+        );
+        assert_eq!(piece, line(&[(500, 0), (1_000, 0)]));
+    }
 }

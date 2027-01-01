@@ -2791,4 +2791,60 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn paving_is_read_at_two_rings_round_the_tree() {
+        let f = fixture(MapKind::Sprint);
+        let centre = f.georef.map_to_projected(MapCoord::new(0, 0));
+        // A crown of 20 m: the samples are the centre, 6 points 5 m and 12 points 8.5 m out.
+        let spot = Spot {
+            on_map: false,
+            index: 0,
+            xy: (0.0, 0.0),
+            size: 0.0,
+            code: "418",
+            crown: 20.0,
+            crown_measured: true,
+            weak: false,
+            rank: None,
+            name: String::new(),
+            currency: None,
+        };
+        // Paved is the rectangle from `west`/`south` to `east`/`north` m round the tree.
+        let on = |(west, south): (f64, f64), (east, north): (f64, f64)| {
+            let paved = Rect::new(
+                Coord {
+                    x: centre.easting + west,
+                    y: centre.northing + south,
+                },
+                Coord {
+                    x: centre.easting + east,
+                    y: centre.northing + north,
+                },
+            )
+            .to_polygon();
+            let empty = || Indexed::new(Vec::new(), GRID_CELL_M);
+            let context = GroupContext {
+                obstacles: empty(),
+                paved: Indexed::new(vec![paved.clone()], GRID_CELL_M),
+                ways: empty(),
+                white_base: false,
+                open_land: empty(),
+                clip: paved,
+                kind: f.kind,
+                georef: &f.georef,
+                symbol_set: &f.set,
+            };
+            stands_on_paving(&spot, &context)
+        };
+        // 7 of the 19 samples, then 15.
+        assert!(!on((-6.0, -6.0), (6.0, 6.0)));
+        assert!(on((-8.0, -8.0), (8.0, 8.0)));
+        // West of a line 1 m east of the tree: 11.
+        assert!(on((-20.0, -20.0), (1.0, 20.0)));
+        // A strip 5.1 m to either side of the tree: 13.
+        assert!(on((-5.1, -20.0), (5.1, 20.0)));
+        // A band of 2 m from west to east: 5.
+        assert!(!on((-20.0, -1.0), (20.0, 1.0)));
+    }
 }

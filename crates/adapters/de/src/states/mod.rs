@@ -997,6 +997,30 @@ mod tests {
         (StateAdapter::around(state, manifest, true), backends)
     }
 
+    /// The built-in Berlin keeps the credit lines of the code, which know its templates and
+    /// layers; a folder that replaced the manifest answers with the credit it declares
+    /// (ADR 0188).
+    #[test]
+    fn only_the_built_in_manifest_takes_the_credit_of_the_code() {
+        let used = UsedSources {
+            extra_templates: vec![crate::berlin::K5_KEY],
+            ..UsedSources::default()
+        };
+        let mut backends = Registry::new();
+        register_backends(&mut backends).unwrap();
+        let built_in = StateAdapter::new(State::Berlin, &backends);
+        assert_eq!(
+            built_in.attribution(&used),
+            [CreditLine::new(credit::BERLIN_K5_ATTRIBUTION)]
+        );
+        let (replaced, _) = with_address(
+            State::Berlin,
+            "https://gdi.berlin.de/services/wfs/gruenanlagen",
+            "https://gdi.berlin.de/services/wfs/moved",
+        );
+        assert_eq!(replaced.attribution(&used), []);
+    }
+
     /// The tiles of Hamburg are cached under the release of the archive they came from. The
     /// estimate looked under the release in the code, so after a correction of
     /// `orthophoto.endpoints.dgm1` it counted every cached tile as a download (GitLab issue

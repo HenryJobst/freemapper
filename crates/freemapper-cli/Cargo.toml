@@ -60,6 +60,8 @@ freemapper-web = { workspace = true, features = ["page-rules"] }
 # Writes the class raster of the photo model that a test of `export` reads.
 freemapper-sources.workspace = true
 minisign-verify.workspace = true
+# A paused clock, for the limit of `stop_runs`.
+tokio = { workspace = true, features = ["test-util"] }
 
 [lints]
 workspace = true

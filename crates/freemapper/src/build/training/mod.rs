@@ -2980,4 +2980,38 @@ pub(crate) mod tests {
         assert_eq!(report.merged, 1, "{report:?}");
         assert!(report.gap_left + report.overlap_left > 0.0, "{report:?}");
     }
+
+    #[test]
+    fn an_end_cut_back_by_the_reach_and_the_tolerance_is_still_followed() {
+        // A fence and a path start at one point. A road runs beside the fence further on and
+        // comes back with its end near that point, so give way cuts the fence there too: by
+        // `y` + 0.671 mm. A repair reaches 0.725 mm (the shift and the gap) and 0.002 mm of
+        // tolerance.
+        let set = isom();
+        let first_end = |y: f64| {
+            let fence = line(&set, "518", &[(0.0, 0.0), (0.0, 30.0)]);
+            let path = line(&set, "505", &[(0.0, 0.0), (20.0, 0.0)]);
+            let road = line(
+                &set,
+                "503",
+                &[
+                    (-0.05, 15.0),
+                    (-0.05, 10.0),
+                    (-10.0, 10.0),
+                    (-10.0, y),
+                    (-0.06, y),
+                ],
+            );
+            let (out, report) = run(&set, vec![fence, path, road]);
+            let end = of_code(&set, &out, "518")
+                .iter()
+                .map(|piece| end_mm(piece, false).1)
+                .fold(f64::MAX, f64::min);
+            (end, report.junctions_repaired)
+        };
+        // Cut back by 0.726 mm: followed, and drawn onto the path again.
+        assert_eq!(first_end(0.055), (0.0, 1));
+        // Cut back by 0.731 mm: beyond the reach.
+        assert_eq!(first_end(0.06), (0.731, 0));
+    }
 }

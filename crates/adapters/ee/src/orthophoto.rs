@@ -586,7 +586,14 @@ mod tests {
     fn a_name_that_is_a_path_is_refused_before_anything_is_asked() {
         let dir = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(dir.path().to_path_buf());
-        for file in ["../../x.zip", "a/b.zip", "/x.zip", "...zip", ".zip"] {
+        for file in [
+            "../../x.zip",
+            "a/b.zip",
+            "a/.zip",
+            "/x.zip",
+            "...zip",
+            ".zip",
+        ] {
             let mut planned = planned();
             planned.photo.file = file.into();
             let fetcher = MapFetcher::default();
@@ -689,6 +696,15 @@ mod tests {
         assert!(filled[1] > 200 && filled[0] < 80, "{filled:?}");
     }
 
+    /// An area without any width has no ground that could be missing.
+    #[test]
+    fn an_area_without_width_has_no_gap() {
+        let bytes = fixture_coloured(4.0, 3301, [[0; 3]; 4], AT);
+        let mut area = box_around((AT.0 + 10.0, AT.1 - 10.0), 6.0);
+        area.max_e = area.min_e;
+        assert!(!gap_of(bytes, &area));
+    }
+
     #[test]
     fn a_sheet_with_black_inside_the_map_area_has_a_gap() {
         let dir = tempfile::tempdir().unwrap();
@@ -703,6 +719,211 @@ mod tests {
         let south_east = box_around((AT.0 + 4.8, AT.1 - 4.8), 1.6);
         assert!(has_gap(&path, &north_west).unwrap());
         assert!(!has_gap(&path, &south_east).unwrap());
+    }
+
+    /// An uncompressed sheet of L-EST97 with 0.2 m pixels: one column of tiles of `side`
+    /// (width, height), from the north, with its north-west corner at `origin`. A tile with too
+    /// few bytes cannot be read.
+    fn column_of_tiles(side: (u32, u32), tiles: &[Vec<u8>], origin: (f64, f64)) -> Vec<u8> {
+        let mut file = vec![b'I', b'I', 42, 0, 0, 0, 0, 0];
+        let put = |file: &mut Vec<u8>, bytes: &[u8]| {
+            let at = file.len() as u32;
+            file.extend_from_slice(bytes);
+            if file.len() % 2 == 1 {
+                file.push(0);
+            }
+            at
+        };
+        let longs = |v: &[u32]| v.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<_>>();
+        let doubles = |v: &[f64]| v.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<_>>();
+        let shorts = |v: &[u16]| v.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<_>>();
+        let offsets: Vec<u32> = tiles.iter().map(|t| put(&mut file, t)).collect();
+        let counts: Vec<u32> = tiles.iter().map(|t| t.len() as u32).collect();
+        // A single value of four bytes stands in the entry itself.
+        let mut list = |v: &[u32]| match v {
+            [one] => *one,
+            many => put(&mut file, &longs(many)),
+        };
+        let (offsets_at, counts_at) = (list(&offsets), list(&counts));
+        let bits_at = put(&mut file, &shorts(&[8, 8, 8]));
+        let scale_at = put(&mut file, &doubles(&[0.2, 0.2, 0.0]));
+        let tie_at = put(
+            &mut file,
+            &doubles(&[0.0, 0.0, 0.0, origin.0, origin.1, 0.0]),
+        );
+        let keys_at = put(&mut file, &shorts(&[1, 1, 0, 1, 3072, 0, 1, 3301]));
+        let count = tiles.len() as u32;
+        // (tag, type, count, value or offset); types: 3 SHORT, 4 LONG, 12 DOUBLE.
+        let entries: [(u16, u16, u32, u32); 13] = [
+            (256, 4, 1, side.0),
+            (257, 4, 1, side.1 * count),
+            (258, 3, 3, bits_at),
+            (259, 3, 1, 1),
+            (262, 3, 1, 2),
+            (277, 3, 1, 3),
+            (322, 4, 1, side.0),
+            (323, 4, 1, side.1),
+            (324, 4, count, offsets_at),
+            (325, 4, count, counts_at),
+            (33550, 12, 3, scale_at),
+            (33922, 12, 6, tie_at),
+            (34735, 3, 8, keys_at),
+        ];
+        let directory = file.len() as u32;
+        file.extend_from_slice(&(entries.len() as u16).to_le_bytes());
+        for (tag, kind, count, value) in entries {
+            file.extend_from_slice(&tag.to_le_bytes());
+            file.extend_from_slice(&kind.to_le_bytes());
+            file.extend_from_slice(&count.to_le_bytes());
+            file.extend_from_slice(&value.to_le_bytes());
+        }
+        file.extend_from_slice(&[0; 4]);
+        file[4..8].copy_from_slice(&directory.to_le_bytes());
+        file
+    }
+
+    fn flat(side: (u32, u32), colour: [u8; 3]) -> Vec<u8> {
+        colour.repeat(side.0 as usize * side.1 as usize)
+    }
+
+    /// The whole of a sheet of `width` by `height` pixels at `AT`.
+    fn whole_sheet(width: u32, height: u32) -> BoundingBox {
+        BoundingBox {
+            min_e: AT.0,
+            min_n: AT.1 - f64::from(height) * 0.2,
+            max_e: AT.0 + f64::from(width) * 0.2,
+            max_n: AT.1,
+        }
+    }
+
+    fn gap_of(bytes: Vec<u8>, area: &BoundingBox) -> bool {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.tif");
+        std::fs::write(&path, bytes).unwrap();
+        has_gap(&path, area).unwrap()
+    }
+
+    /// The sheet is read from the south in windows of 1000 pixels (200 m).
+    #[test]
+    fn a_gap_in_the_north_of_a_large_sheet_is_found() {
+        let side = (16, 1200);
+        let tiles = [flat(side, NOT_FLOWN), flat(side, [90; 3])];
+        let bytes = column_of_tiles(side, &tiles, AT);
+        assert!(gap_of(bytes, &whole_sheet(16, 2400)));
+    }
+
+    /// A gap found ends the search: the tile further north, which cannot be read, is left
+    /// alone.
+    #[test]
+    fn a_gap_in_the_first_200_m_ends_the_search() {
+        let side = (16, 1200);
+        let tiles = [vec![0; 3], flat(side, NOT_FLOWN)];
+        let bytes = column_of_tiles(side, &tiles, AT);
+        assert!(gap_of(bytes, &whole_sheet(16, 2400)));
+    }
+
+    /// An area of exactly one window has no second, empty window beside it, which would read
+    /// its eastern column of pixels once more and count it twice.
+    #[test]
+    fn the_eastern_edge_of_a_window_is_counted_once() {
+        let side = (1104, 160);
+        let mut tile = flat(side, [90; 3]);
+        // 150 pixels of black in the column 1000: 6 m², less than a gap.
+        for row in 0..150 {
+            let at = (row * 1104 + 1000) * 3;
+            tile[at..at + 3].copy_from_slice(&NOT_FLOWN);
+        }
+        let bytes = column_of_tiles(side, &[tile], AT);
+        let mut area = whole_sheet(1104, 160);
+        area.min_e = AT.0 + 0.1;
+        area.max_e = area.min_e + 200.0;
+        assert!(!gap_of(bytes, &area));
+    }
+
+    /// The four pixels around a position, weighed by their distance: a quarter of the way
+    /// east and three quarters of the way south.
+    #[test]
+    fn a_colour_is_weighed_from_the_four_pixels_around_the_position() {
+        let grid = GridSpec {
+            west: 0.0,
+            north: 4.0,
+            pixel_size: 1.0,
+            width: 4,
+            height: 4,
+        };
+        let mut source = Raster::filled(grid, [200_u8; 3]);
+        source.set(1, 1, [16, 17, 18]);
+        source.set(2, 1, [32, 33, 34]);
+        source.set(1, 2, [64, 65, 66]);
+        source.set(2, 2, [128, 129, 130]);
+        // The centre of the pixel (1, 1) is at (1.5, 2.5).
+        assert_eq!(colour(&source, 1.75, 1.75), Some([65, 66, 67]));
+    }
+
+    /// The position of the centre of a pixel of `piece` with the largest northing.
+    fn northernmost(piece: &Piece) -> (u32, u32, ProjectedPoint) {
+        let mut all = Vec::new();
+        for y in piece.rows.clone() {
+            for x in piece.columns.clone() {
+                all.push((x, y, piece.at(x, y).unwrap()));
+            }
+        }
+        all.into_iter()
+            .max_by(|a, b| a.2.northing.total_cmp(&b.2.northing))
+            .unwrap()
+    }
+
+    fn piece() -> Piece {
+        let p = Crs::Utm35.forward(lest::inverse(ProjectedPoint {
+            easting: AT.0,
+            northing: AT.1,
+        }));
+        let grid = GridSpec::covering(&box_around((p.easting, p.northing), 1.0), 0.2);
+        Piece {
+            grid,
+            crs: Crs::Utm35,
+            columns: 0..grid.width,
+            rows: 0..grid.height,
+        }
+    }
+
+    /// The colour the sheet `bytes` gives the pixel (`x`, `y`) of the piece, if it has one.
+    fn filled_with(piece: &Piece, bytes: &[u8], x: u32, y: u32) -> Option<[u8; 3]> {
+        let dir = tempfile::tempdir().unwrap();
+        let sheet = open(&dir.path().join("a.tif"), bytes).unwrap();
+        let grid = piece.grid;
+        let mut image = RgbImage::new(grid.width, grid.height);
+        let mut filled = vec![false; (grid.width * grid.height) as usize];
+        piece.fill(&sheet, (&mut image, &mut filled)).unwrap();
+        filled[(y * grid.width + x) as usize].then(|| image.get_pixel(x, y).0)
+    }
+
+    /// A pixel right on the northern edge of a sheet belongs to it.
+    #[test]
+    fn a_pixel_on_the_northern_edge_of_a_sheet_is_filled() {
+        let piece = piece();
+        let (x, y, at) = northernmost(&piece);
+        let bytes = fixture_coloured(0.2, 3301, [[90; 3]; 4], (at.easting - 3.2, at.northing));
+        assert_eq!(filled_with(&piece, &bytes, x, y), Some([90; 3]));
+    }
+
+    /// The window read reaches beyond the northernmost pixel, so that it is weighed with the
+    /// row of the sheet north of it.
+    #[test]
+    fn the_northernmost_pixel_is_weighed_with_the_row_above_it() {
+        let piece = piece();
+        let (x, y, at) = northernmost(&piece);
+        // Red north and blue south of a line 5 cm north of the pixel.
+        let (red, blue) = ([250, 20, 20], [20, 20, 250]);
+        let bytes = fixture_coloured(
+            0.2,
+            3301,
+            [red, red, blue, blue],
+            (at.easting - 3.2, at.northing + 0.05 + 3.2),
+        );
+        let got = filled_with(&piece, &bytes, x, y).unwrap();
+        // A quarter of the red.
+        assert!((70..=85).contains(&got[0]), "{got:?}");
     }
 
     /// The GeoKeys of the sheets of 2016: no code, the system written out (sheet 444678).

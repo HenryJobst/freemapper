@@ -655,6 +655,39 @@ mod tests {
     }
 
     #[test]
+    fn an_orthophoto_without_a_gap_is_not_warned_about() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(dir.path().join("cache"));
+        let fetcher = served();
+        // A built-up sheet of 128 m a side that covers the whole map area.
+        let tiff = fixture_coloured(4.0, 3301, [[90; 3]; 4], (LINE_E - 64.0, MID_N + 64.0));
+        let file = "474659_OF_RGB_GeoTIFF_2024_04_27.zip";
+        fetcher.insert(
+            &file_url(Product::OrthophotoBuiltUp, "474659", file),
+            archive(&[("474659.tif", tiff, true)]),
+        );
+        let registry = Registry::default();
+        let mut project = TestProject::new(&dir.path().join("p"), area());
+        let mut notes = Vec::new();
+        EeRasters::new()
+            .fetch(
+                &mut AdapterEnv {
+                    fetcher: &fetcher,
+                    regions: &registry,
+                    cache: &cache,
+                    mode: FetchMode::Online,
+                    today: NaiveDate::from_ymd_opt(2026, 12, 31).unwrap(),
+                    skip_surface: false,
+                    progress: &mut |n| notes.push(n),
+                },
+                &mut project,
+                &area(),
+            )
+            .unwrap();
+        assert!(notes.iter().all(|n| n.id() != "warning-orthophoto-gaps"));
+    }
+
+    #[test]
     fn a_fetch_stores_the_three_rasters_and_a_second_one_reuses_the_orthophoto() {
         let dir = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(dir.path().join("cache"));
@@ -723,5 +756,22 @@ mod tests {
         }
         let items = EeRasters::new().estimate(&area, &EstimateEnv { cache: &cache });
         assert!(items[2].cached);
+    }
+
+    #[test]
+    fn the_terrain_estimate_grows_with_the_area() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(dir.path().to_path_buf());
+        let mut map_bbox = area();
+        map_bbox.max_e = map_bbox.min_e + 2000.0;
+        map_bbox.max_n = map_bbox.min_n + 1000.0;
+        let area = EstimateArea {
+            bbox_25833: map_bbox,
+            map_bbox,
+            today: NaiveDate::from_ymd_opt(2026, 12, 30).unwrap(),
+        };
+        let items = EeRasters::new().estimate(&area, &EstimateEnv { cache: &cache });
+        // 2 km² at 2.5 MB per km².
+        assert!((items[0].megabytes - 5.0).abs() < 1e-6, "{items:?}");
     }
 }

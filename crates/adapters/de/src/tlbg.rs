@@ -780,6 +780,14 @@ mod tests {
         assert_eq!(last.get(999, 999), 5.0);
     }
 
+    /// A point a hundredth of a metre beside the grid is still on it; the column is compared
+    /// without any rounding in the western-most tile.
+    #[test]
+    fn a_point_a_hundredth_beside_the_grid_is_accepted() {
+        let raster = parse_xyz(b"0.01 999.00 5.00\n", tile(0, 0)).unwrap();
+        assert_eq!(raster.get(0, 0), 5.0);
+    }
+
     #[test]
     fn an_xyz_with_a_wrong_line_is_refused_with_its_number() {
         let t = tile(636, 5621);
@@ -903,6 +911,26 @@ mod tests {
         )
         .unwrap();
         assert_eq!(offline, raster);
+    }
+
+    /// A map wholly on the older survey joins nothing measured apart: no warning.
+    #[test]
+    fn tiles_of_the_older_survey_only_are_no_mix() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(dir.path().join("cache"));
+        let fetcher = MapFetcher::default();
+        serve_older(&fetcher, Model::Dgm1, tile(683, 5647), 300.0);
+        serve_older(&fetcher, Model::Dgm1, tile(684, 5647), 400.0);
+        let (_, found) = mosaic_of(
+            &fetcher,
+            &cache,
+            FetchMode::Online,
+            Model::Dgm1,
+            &strip(),
+            &mut BTreeMap::new(),
+        )
+        .unwrap();
+        assert!(found.warnings.is_empty(), "{:?}", found.warnings);
     }
 
     /// The two surveys keep their files apart in the cache: the name of a tile and of a
@@ -1139,6 +1167,16 @@ mod tests {
         assert_eq!(info.id.as_str(), "tlbg");
         assert_eq!(info.cache_dir.as_deref(), Some("tlbg"));
         assert_eq!(info.terrain_source, "tlbg-dgm1");
+    }
+
+    #[test]
+    fn the_host_of_the_heights_is_the_one_the_config_states() {
+        let config = RasterConfig {
+            endpoints: BTreeMap::from([("files".to_string(), FILES.to_string())]),
+            ..RasterConfig::default()
+        };
+        assert_eq!(TlbgBackend::files_of(&config), Ok(FILES.to_string()));
+        assert!(TlbgBackend::files_of(&RasterConfig::default()).is_err());
     }
 
     /// A project folder with its raster records, which the fetch of this backend writes into.
