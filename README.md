@@ -89,12 +89,14 @@ in OOM oder OCAD.
 | Schweden\* | nutzbar | Daten der Lantmäteriet (kostenloses Geotorget-Konto nötig), Wege aus OpenStreetMap, Genehmigungshinweise zu Schutzgebieten und Denkmälern. [Handbuch](docs/manual/de.md#schweden), [Beispiele](examples/README.md#schweden) |
 | Schweiz | nutzbar | Karten für die ganze Schweiz und Liechtenstein mit offenen Daten der swisstopo (ohne Schlüssel) und Genehmigungshinweisen. Programmtexte auch auf Französisch und Italienisch. [Handbuch](docs/manual/de.md#schweiz), [Beispiele](examples/README.md#schweiz) |
 | Spanien\* | nutzbar | Schulhof-, Sprint- und Waldkarten für das Festland, die Balearen und die Kanarischen Inseln mit Daten des IGN. Das 2-m-Gelände lädt man optional von Hand, sonst gilt ein 5-m-Modell. Noch ohne Genehmigungshinweise. [Handbuch](docs/manual/de.md#spanien), [Beispiele](examples/README.md#spanien) |
+| Trentino\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände und Oberflächenmodell (LiDAR 2014) und Luftbild (2015) der Autonomen Provinz Trient, ohne Schlüssel. Gebäude, Wege und Landnutzung aus OpenStreetMap. Noch ohne Punktwolken und Genehmigungshinweise. [Handbuch](docs/manual/de.md#trentino) |
 | Tschechien | nutzbar | Karten für ganz Tschechien mit Daten des ČÚZK und Genehmigungshinweisen. [Handbuch](docs/manual/de.md#tschechien), [Beispiele](examples/README.md#tschechien) |
 
 \* Einschränkungen:
 
 - Belgien: eine Fläche darf über Regionsgrenzen reichen (Flandern, Brüssel, Wallonien), dann ohne nDOM; in Wallonien hält die erste Karte an, bis das Gelände (GeoTIFF des SPW) von Hand in den Ordner gelegt ist; die erste Karte lädt den OpenStreetMap-Auszug des Landes (0,7 GB).
 - Dänemark: ohne API-Schlüssel von Datafordeler läuft keine Karte; die erste Karte lädt den OpenStreetMap-Auszug des Landes (500 MB).
+- Trentino: Gelände von 2014 und Luftbild von 2015, neuere Gebäude und Rodungen fehlen darin; je km² lädt die erste Karte etwa 64 MB Höhenmodelle. Südtirol wird noch nicht unterstützt.
 - Emilia-Romagna: auf etwa einem Drittel der Fläche Gelände nur mit 5 m; nicht überall ein offenes Luftbild.
 - Estland: außerhalb der Ortschaften lädt die erste Karte ein Luftbildblatt von 5 km (170 bis 350 MB).
 - Finnland: ohne API-Schlüssel des Maanmittauslaitos läuft keine Karte; die erste Karte lädt den OpenStreetMap-Auszug des Landes (780 MB).

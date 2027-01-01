@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- Trentino ist nutzbar: Schulhof-, Sprint- und Waldkarten mit Gelände- und Oberflächenmodell (LiDAR 2014) und Luftbild (2015) der Provinz, ohne Schlüssel (ADR 0325).
+
 ### Geändert
 
 - Die Beispielübersicht ist wie auf der Website gegliedert: alle Länder alphabetisch in [`examples/README.md`](examples/README.md), die 16 Bundesländer und die MTBO-Karten auf der Seite [Beispiele aus Deutschland](examples/deutschland.md). `international.md` verweist nur noch dorthin.

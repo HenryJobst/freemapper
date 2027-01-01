@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Trentino is usable: schoolyard, sprint and forest maps with the terrain and surface model (LiDAR 2014) and the orthophoto (2015) of the province, no key (ADR 0325).
+
 ### Changed
 
 - The examples overview is ordered like the website: all countries alphabetically in [`examples/README.en.md`](examples/README.en.md), the 16 states and the MTBO maps on the page [Examples from Germany](examples/germany.en.md). `international.en.md` only points there.
