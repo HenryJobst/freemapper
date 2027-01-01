@@ -14,6 +14,7 @@ warning-terrain-area-uncovered = { $model } nemá výšky pro { $percent } % úz
 warning-terrain-general-model = { $percent } % území mapy nemá model terénu LiDAR HD; výšky tam pocházejí z obecného výškového modelu IGN, který může být hrubší
 warning-terrain-coarse-source = Model terénu Španělska má buňku 5 m (IGN, z PNOA-LiDAR); vrstevnice, stínování a sklon jsou hrubší než z modelu 1 m a drobné svahy, kupky a jámy se ztrácejí
 warning-terrain-coarse-rer-share = { $percent } % of the map area has no 0.5 m LiDAR terrain model; the heights there come from the 5 m model of the region, so contours, hillshade and slope are coarser there and small banks, knolls and pits are lost
+warning-terrain-coarse-pab-share = { $percent } % of the map area has no 0.5 m LiDAR terrain model; the heights there come from the 2.5 m model of the province, so contours, hillshade and slope are coarser there and small banks, knolls and pits are lost
 warning-orthophoto-rer-share = { $percent } % of the map area has no open orthophoto of Emilia-Romagna; the orthophoto template is white there
 warning-terrain-coarse-osni = výšky Severního Irska pocházejí z OSNI 50 m DTM s jednou výškou každých 50 m; vrstevnice, stínování a sklon ukazují jen hrubý tvar terénu a svahy, kupky, jámy a malé kopce se ztrácejí
 warning-terrain-coarse-osni-share = { $percent } % území mapy nemá LiDAR Severního Irska; výšky tam pocházejí z OSNI 50 m DTM s jednou výškou každých 50 m, takže vrstevnice, stínování a sklon tam ukazují jen hrubý tvar terénu a svahy, kupky, jámy a malé kopce se ztrácejí

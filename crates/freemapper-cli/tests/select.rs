@@ -244,6 +244,7 @@ fn adapters_endpoint_lists_the_states_with_previews() {
                     | "finland"
                     | "emiliaromagna"
                     | "trentino"
+                    | "southtyrol"
                     | "estonia"
             )
         ) {
