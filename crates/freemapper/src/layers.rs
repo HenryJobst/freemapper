@@ -316,7 +316,7 @@ pub fn preview_area(
     today: NaiveDate,
     open_sources_only: bool,
 ) -> AreaPreview {
-    let bbox = RegionBox::utm33(area.projected_bbox().buffered(buffer_m));
+    let bbox = area.region_bbox(buffer_m);
     // The size counts in the map's CRS, where the templates are built.
     let map_bbox = area.projected_bbox_in(map_crs(&bbox)).buffered(buffer_m);
     let check = check_map_area(area, buffer_m).and_then(|()| check_size(&map_bbox));

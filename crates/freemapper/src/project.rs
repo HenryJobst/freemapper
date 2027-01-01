@@ -5,6 +5,7 @@
 use crate::map_kind::scale_range_text;
 use crate::note::{Arg, Note, note};
 pub use freemapper_adapter_api::error::{TERRAIN_TILES_MD, TileToDownload, TilesToDownload};
+use freemapper_adapter_api::geometry::Frame;
 use freemapper_adapter_api::geometry::RegionBox;
 use freemapper_adapter_api::tags;
 use std::collections::BTreeMap;
@@ -680,9 +681,7 @@ impl ProjectFile {
     /// Map area plus buffer in EPSG:25833, where the region boundaries are.
     pub fn region_bbox(&self) -> Result<RegionBox, ProjectError> {
         let area = self.area()?;
-        Ok(RegionBox::utm33(
-            area.projected_bbox().buffered(self.buffer_m),
-        ))
+        Ok(area.region_bbox(self.buffer_m))
     }
 
     /// The area the buildings and the land use are fetched for: the box that decides the regions
@@ -851,7 +850,7 @@ pub fn init_project_for_sport(
         return Err(ProjectError::AlreadyExists(path));
     }
     area.validate()?;
-    let region_bbox = RegionBox::utm33(area.projected_bbox().buffered(map_kind.default_buffer_m()));
+    let region_bbox = area.region_bbox(map_kind.default_buffer_m());
     check_map_area(area, map_kind.default_buffer_m())?;
     let crs = map_crs(&region_bbox);
     let provider = raster_provider(&region_bbox);
@@ -1543,10 +1542,14 @@ pub(crate) fn check_area(
 /// [`check_area`] for a map area and its buffer: the box around it in zone 33 and the ground of
 /// the map, which is its box in the zone the map is drawn in.
 pub(crate) fn check_map_area(area: &MapArea, buffer_m: f64) -> Result<(), ProjectError> {
-    let region_bbox = RegionBox::utm33(area.projected_bbox().buffered(buffer_m));
+    let region_bbox = area.region_bbox(buffer_m);
     let crs = map_crs(&region_bbox);
-    let ground = map_ground(&area.projected_bbox_in(crs).buffered(buffer_m), crs)
-        .unwrap_or_else(|| rectangle(&region_bbox.get()));
+    let ground = map_ground(
+        &area.projected_bbox_in(crs).buffered(buffer_m),
+        crs,
+        region_bbox.frame(),
+    )
+    .unwrap_or_else(|| rectangle(&region_bbox.get()));
     check_area(&region_bbox, &ground)
 }
 
@@ -1554,11 +1557,15 @@ pub(crate) fn check_map_area(area: &MapArea, buffer_m: f64) -> Result<(), Projec
 /// a slight curve in another.
 const GROUND_STEPS: u32 = 8;
 
-/// The ground a map covers, in EPSG:25833: its box in the map's CRS (`map_bbox`, `crs`) turned
-/// into zone 33, where the boundaries are. Far from 15° east this is a turned and stretched
+/// The ground a map covers, in the check frame `frame`: its box in the map's CRS (`map_bbox`,
+/// `crs`) turned into that frame, where the boundaries are. Far from 15° east this is a turned and stretched
 /// rectangle, and the box around it in zone 33 holds corners the map does not cover. `None`
 /// when a point of it has no place in zone 33.
-pub(crate) fn map_ground(map_bbox: &BoundingBox, crs: Crs) -> Option<geo_types::Polygon<f64>> {
+pub(crate) fn map_ground(
+    map_bbox: &BoundingBox,
+    crs: Crs,
+    frame: Frame,
+) -> Option<geo_types::Polygon<f64>> {
     use freemapper_georef::crs::ProjectedPoint;
     let corners = [
         (map_bbox.min_e, map_bbox.min_n),
@@ -1571,7 +1578,7 @@ pub(crate) fn map_ground(map_bbox: &BoundingBox, crs: Crs) -> Option<geo_types::
         let to = corners[(i + 1) % corners.len()];
         for step in 0..GROUND_STEPS {
             let t = f64::from(step) / f64::from(GROUND_STEPS);
-            let point = Crs::Utm33.reproject(
+            let point = frame.crs().reproject(
                 crs,
                 ProjectedPoint {
                     easting: from.0 + (to.0 - from.0) * t,
@@ -1803,7 +1810,8 @@ fn fetch_project_parts(
     check_size(&bbox)?;
     // Part of the area on the ground of a region with OSM only has no terrain model or cadastre
     // either: a map centred next to Poland says so, as one that reaches beyond every region does.
-    let ground = map_ground(&bbox, crs).unwrap_or_else(|| rectangle(&region_bbox.get()));
+    let ground = map_ground(&bbox, crs, region_bbox.frame())
+        .unwrap_or_else(|| rectangle(&region_bbox.get()));
     if beside_another_country(&region_bbox, &ground)
         || ground_reaches_beyond_coverage_in(registry(), &ground)
     {
@@ -15694,7 +15702,12 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let area = square_in_its_zone(38.868, -7.100, 3800.0);
         let region_bbox = area.projected_bbox().buffered(buffer);
         let crs = map_crs(&RegionBox::utm33(region_bbox));
-        let ground = map_ground(&area.projected_bbox_in(crs).buffered(buffer), crs).unwrap();
+        let ground = map_ground(
+            &area.projected_bbox_in(crs).buffered(buffer),
+            crs,
+            Frame::Utm33,
+        )
+        .unwrap();
         let gap = Euclidean.distance(&ground, spain.boundary());
         assert!((250.0..400.0).contains(&gap), "{gap}");
         assert!(overlaps_in(spain, &RegionBox::utm33(region_bbox)));
@@ -15717,14 +15730,14 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             max_e: 403_900.0,
             max_n: 5_803_900.0,
         };
-        let same = map_ground(&bbox, Crs::Utm33).unwrap();
+        let same = map_ground(&bbox, Crs::Utm33, Frame::Utm33).unwrap();
         assert!((same.unsigned_area() - 3900.0 * 3900.0).abs() < 1e-3);
         assert_eq!(same.exterior().0.len(), 4 * GROUND_STEPS as usize + 1);
 
         let area = square_in_its_zone(41.15, -8.61, 3900.0);
         let crs = map_crs(&RegionBox::utm33(area.projected_bbox()));
         assert_eq!(crs, Crs::Utm29);
-        let ground = map_ground(&area.projected_bbox_in(crs), crs).unwrap();
+        let ground = map_ground(&area.projected_bbox_in(crs), crs, Frame::Utm33).unwrap();
         // The box around it in zone 33 is the one the regions are judged by; the ground fills
         // about three fifths of it.
         let around = area.projected_bbox();
@@ -15877,7 +15890,12 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             let area = square_in_its_zone(51.050, lon, 3800.0);
             let region_bbox = area.projected_bbox().buffered(buffer);
             let crs = map_crs(&RegionBox::utm33(region_bbox));
-            let ground = map_ground(&area.projected_bbox_in(crs).buffered(buffer), crs).unwrap();
+            let ground = map_ground(
+                &area.projected_bbox_in(crs).buffered(buffer),
+                crs,
+                Frame::Utm33,
+            )
+            .unwrap();
             (region_bbox, ground)
         };
         let (region_bbox, ground) = placed(6.010);
@@ -20431,7 +20449,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             max_e: 400_800.0,
             max_n: 5_801_600.0,
         };
-        let ground = map_ground(&bbox, Crs::Utm33).unwrap();
+        let ground = map_ground(&bbox, Crs::Utm33, Frame::Utm33).unwrap();
         let ring = &ground.exterior().0;
         for (i, e, n) in [
             (1, 400_100.0, 5_800_000.0),
