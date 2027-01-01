@@ -189,6 +189,7 @@ mod tests {
     use super::*;
     use chrono::NaiveDate;
     use freemapper_adapter_api::cache::CacheDir;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::records::WcsRecord;
     use freemapper_georef::crs::BoundingBox;
 
@@ -353,7 +354,7 @@ mod tests {
             max_n: p.northing + 500.0,
         };
         let area = EstimateArea {
-            bbox_25833: bbox,
+            region_bbox: RegionBox::in_region_crs(bbox),
             map_bbox: bbox,
             today: NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
         };

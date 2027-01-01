@@ -258,8 +258,11 @@ impl RegionAdapter for Spain {
         let mut items = self.rasters.estimate(area, env);
         let b = &area.map_bbox;
         let km2 = (b.max_e - b.min_e) * (b.max_n - b.min_n) / 1.0e6;
-        let b = area.bbox_25833;
-        let rect = geo_types::Rect::new((b.min_e, b.min_n), (b.max_e, b.max_n));
+        let b = area.region_bbox;
+        let rect = geo_types::Rect::new(
+            (b.get().min_e, b.get().min_n),
+            (b.get().max_e, b.get().max_n),
+        );
         let (national, regional) = self.cadastre.services_for(&rect);
         items.extend(
             national
@@ -298,6 +301,7 @@ mod tests {
     use freemapper_adapter_api::adapter::RegionAdapter;
     use freemapper_adapter_api::env::AdapterEnv;
     use freemapper_adapter_api::error::AdapterError;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::info::{Country, Coverage};
     use freemapper_adapter_api::project::RasterProject;
     use freemapper_adapter_api::registry::Registry;
@@ -601,7 +605,7 @@ mod tests {
                 max_n: corner.northing + 100.0,
             };
             let area = FetchArea {
-                region_bbox: bbox,
+                region_bbox: RegionBox::in_region_crs(bbox),
                 crs,
                 bbox,
             };
@@ -688,7 +692,7 @@ mod tests {
             max_n: 1000.0,
         };
         let area = EstimateArea {
-            bbox_25833: bbox,
+            region_bbox: RegionBox::in_region_crs(bbox),
             map_bbox: bbox,
             today: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
         };
@@ -721,7 +725,7 @@ mod tests {
         };
         let small = spain.estimate(
             &EstimateArea {
-                bbox_25833: tiny,
+                region_bbox: RegionBox::in_region_crs(tiny),
                 map_bbox: tiny,
                 today: area.today,
             },
@@ -745,7 +749,7 @@ mod tests {
             max_n: 4_476_000.0,
         };
         let area = EstimateArea {
-            bbox_25833: bbox,
+            region_bbox: RegionBox::in_region_crs(bbox),
             map_bbox: bbox,
             today: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
         };
@@ -783,13 +787,13 @@ mod tests {
         fn dir(&self) -> &std::path::Path {
             &self.dir
         }
-        fn region_bbox(&self) -> BoundingBox {
-            BoundingBox {
+        fn region_bbox(&self) -> RegionBox {
+            RegionBox::in_region_crs(BoundingBox {
                 min_e: 440_000.0,
                 min_n: 4_474_000.0,
                 max_e: 440_040.0,
                 max_n: 4_474_040.0,
-            }
+            })
         }
         fn crs(&self) -> Crs {
             Crs::Utm30
@@ -832,7 +836,7 @@ mod tests {
         let result = spain
             .rasters()
             .unwrap()
-            .fetch(&mut env, &mut project, &bbox);
+            .fetch(&mut env, &mut project, &bbox.get());
         assert!(result.is_err());
         assert!(
             fetcher.log.borrow().iter().any(|u| u.starts_with(WMS_URL)),

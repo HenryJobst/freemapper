@@ -406,6 +406,7 @@ mod tests {
     use chrono::NaiveDate;
     use freemapper_adapter_api::adapter::RegionAdapter;
     use freemapper_adapter_api::cache::CacheDir;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::note::Note;
     use freemapper_adapter_api::project::RasterRecords;
     use freemapper_adapter_api::records::{NdsmRecord, TileRecord, WcsRecord, WmsRecord};
@@ -552,7 +553,7 @@ mod tests {
             max_n: 5_003_000.0,
         };
         let asked = EstimateArea {
-            bbox_25833: bbox,
+            region_bbox: RegionBox::in_region_crs(bbox),
             map_bbox: bbox,
             today: NaiveDate::from_ymd_opt(2026, 12, 4).unwrap(),
         };
@@ -689,8 +690,8 @@ mod tests {
         fn dir(&self) -> &Path {
             &self.dir
         }
-        fn region_bbox(&self) -> BoundingBox {
-            area()
+        fn region_bbox(&self) -> RegionBox {
+            RegionBox::in_region_crs(area())
         }
         fn crs(&self) -> Crs {
             Crs::Utm31

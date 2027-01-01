@@ -230,8 +230,8 @@ impl RasterBackend for DhmRasters {
     /// The area at the sizes the services answer: heights at 1 m as Float32, the orthophoto as
     /// JPEG at 0.2 m. All three are stored in the project folder.
     fn estimate(&self, area: &EstimateArea, _env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        let b = &area.bbox_25833;
-        let km2 = (b.max_e - b.min_e) * (b.max_n - b.min_n) / 1.0e6;
+        let b = &area.region_bbox;
+        let km2 = (b.get().max_e - b.get().min_e) * (b.get().max_n - b.get().min_n) / 1.0e6;
         let item = |what: &str, per_km2: f64, part: Part| EstimateItem {
             what: what.to_string(),
             megabytes: km2 * per_km2,
@@ -262,6 +262,7 @@ impl RasterBackend for DhmRasters {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::project::{RasterProject, RasterRecords};
     use freemapper_adapter_api::records::{NdsmRecord, TileRecord, WcsRecord, WmsRecord};
     use freemapper_sources::float_tiff::encode_float_geotiff;
@@ -318,8 +319,8 @@ pub(crate) mod tests {
             &self.dir
         }
 
-        fn region_bbox(&self) -> BoundingBox {
-            grid(self.side).bounds()
+        fn region_bbox(&self) -> RegionBox {
+            RegionBox::in_region_crs(grid(self.side).bounds())
         }
 
         fn crs(&self) -> Crs {
@@ -582,7 +583,7 @@ pub(crate) mod tests {
         let cache = freemapper_adapter_api::cache::CacheDir::new(scratch.path().join("cache"));
         let items = DhmRasters::new().estimate(
             &EstimateArea {
-                bbox_25833: bbox,
+                region_bbox: RegionBox::in_region_crs(bbox),
                 map_bbox: bbox,
                 today: chrono::NaiveDate::from_ymd_opt(2026, 12, 22).unwrap(),
             },

@@ -356,6 +356,7 @@ mod tests {
     use super::*;
     use crate::rasters::{Territory, utm31};
     use freemapper_adapter_api::adapter::RegionAdapter;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_georef::crs::ProjectedPoint;
     use geo::Contains;
     use geo_types::Point;
@@ -585,12 +586,12 @@ mod tests {
             corners.iter().map(of).fold(start, f)
         };
         FetchArea {
-            region_bbox: BoundingBox {
+            region_bbox: RegionBox::in_region_crs(BoundingBox {
                 min_e: fold(f64::min, f64::INFINITY, |p| p.easting),
                 min_n: fold(f64::min, f64::INFINITY, |p| p.northing),
                 max_e: fold(f64::max, f64::NEG_INFINITY, |p| p.easting),
                 max_n: fold(f64::max, f64::NEG_INFINITY, |p| p.northing),
-            },
+            }),
             crs: Crs::Utm31,
             bbox,
         }

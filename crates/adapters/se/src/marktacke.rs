@@ -127,7 +127,7 @@ fn zips(
         found.sort();
         return Ok(found);
     }
-    let wgs84 = degrees(&area.region_bbox).ok_or_else(|| FetchError::Http {
+    let wgs84 = degrees(&area.region_bbox.get()).ok_or_else(|| FetchError::Http {
         url: source.stac_vektor.clone(),
         message: "the map area lies outside the coordinate system of Sweden".to_string(),
     })?;
@@ -562,6 +562,7 @@ impl AlkisSource for MarktackeSource {
 
 #[cfg(test)]
 mod tests {
+    use freemapper_adapter_api::geometry::RegionBox;
     use std::io::Write as _;
 
     use freemapper_adapter_api::alkis::{AlkisSource, FetchArea};
@@ -630,12 +631,12 @@ mod tests {
     /// The area 385 000 to 385 200 by 6 177 500 to 6 177 700.
     fn area() -> FetchArea {
         FetchArea::new(
-            BoundingBox {
+            RegionBox::in_region_crs(BoundingBox {
                 min_e: 385_000.0,
                 min_n: 6_177_500.0,
                 max_e: 385_200.0,
                 max_n: 6_177_700.0,
-            },
+            }),
             Crs::Utm33,
         )
     }

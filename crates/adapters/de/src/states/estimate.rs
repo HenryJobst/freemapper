@@ -7,6 +7,7 @@ use freemapper_adapter_api::cache::CacheDir;
 use freemapper_adapter_api::estimate::{
     EstimateArea, EstimateEnv, ORTHOPHOTO_MB_PER_KM2, WCS_MB_PER_KM2, per_km2_item,
 };
+use freemapper_adapter_api::geometry::RegionBox;
 use freemapper_adapter_api::rasters::RasterConfig;
 use freemapper_adapter_api::records::{EstimateItem, Part, Store};
 
@@ -75,13 +76,13 @@ fn agency_items(
     area: &EstimateArea,
     env: &EstimateEnv<'_>,
 ) -> Vec<EstimateItem> {
-    let (bbox, cache) = (&area.bbox_25833, env.cache);
+    let (bbox, cache) = (&area.region_bbox, env.cache);
     // The tiles of a tile provider's grid (LGB 1 km, GeoSN 2 km) that touch its states.
     match agency {
         Agency::Lgb => lgb_items(&provider_tiles(bbox, &[BRANDENBURG, BERLIN], 1), cache),
         Agency::GeoSn => geosn_items(
             &provider_tiles(bbox, &[SAXONY], Product::SaxonyDtm.grid_km()),
-            bbox,
+            &bbox.get(),
             cache,
         ),
         Agency::LvermGeo => lvermgeo_items(bbox),
@@ -127,7 +128,8 @@ fn geosn_items(tiles: &[TileId], bbox: &BoundingBox, cache: &CacheDir) -> Vec<Es
 }
 
 /// LVermGeo: the WMS orthophoto and the WCS height models of the area, fetched for every project.
-fn lvermgeo_items(bbox: &BoundingBox) -> Vec<EstimateItem> {
+fn lvermgeo_items(bbox: &RegionBox) -> Vec<EstimateItem> {
+    let bbox = &bbox.get();
     use crate::sources::lvermgeo::Model;
     let km2 = bbox.width() * bbox.height() / 1e6;
     let item = |what: String, mb_per_km2: f64, part: Part| EstimateItem {
@@ -188,7 +190,8 @@ fn zone_32_bbox(bbox: &BoundingBox) -> Option<BoundingBox> {
 
 /// LVGL: the WMS orthophoto and the height model tiles of the area, read out of the district
 /// archives (≈2 MB DGM1 and ≈2.5 MB DOM1 per 1 km tile touched, those already cached left out).
-fn lvgl_items(bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
+fn lvgl_items(bbox: &RegionBox, cache: &CacheDir) -> Vec<EstimateItem> {
+    let bbox = &bbox.get();
     use crate::lvgl::Model;
     let tiles: Vec<TileId> = zone_32_tiles(bbox)
         .into_iter()
@@ -222,7 +225,8 @@ fn lvgl_items(bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
 /// LGL: the WMS orthophoto and the height model tiles of the area, read out of the 2 km
 /// archives (≈3.5 MB per 1 km tile touched for the DGM1 and for the nDOM1, those already cached
 /// left out).
-fn lgl_bw_items(bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
+fn lgl_bw_items(bbox: &RegionBox, cache: &CacheDir) -> Vec<EstimateItem> {
+    let bbox = &bbox.get();
     use crate::lgl_bw::Model;
     let tiles: Vec<TileId> = zone_32_tiles(bbox)
         .into_iter()
@@ -256,7 +260,8 @@ fn lgl_bw_items(bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
 /// TLBG: the WMS orthophoto and the height model tiles of the area, one archive each (the
 /// GeoTIFF member of the newer survey has 2.6 MB, the XYZ member of the older 4.7 MB; those
 /// already cached are left out).
-fn tlbg_items(bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
+fn tlbg_items(bbox: &RegionBox, cache: &CacheDir) -> Vec<EstimateItem> {
+    let bbox = &bbox.get();
     use crate::tlbg::Model;
     let tiles: Vec<TileId> = zone_32_tiles(bbox)
         .into_iter()
@@ -290,7 +295,8 @@ fn tlbg_items(bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
 /// GeoBremen: the WMS orthophoto and the height model tiles of the area, read out of the
 /// archive of their city (≈3.5 MB per 1 km tile touched for the DGM1 and for the DOM1, those
 /// already cached left out).
-fn geobremen_items(bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
+fn geobremen_items(bbox: &RegionBox, cache: &CacheDir) -> Vec<EstimateItem> {
+    let bbox = &bbox.get();
     use crate::geobremen::Model;
     let tiles: Vec<TileId> = zone_32_tiles(bbox)
         .into_iter()
@@ -332,7 +338,8 @@ const LDBV_KREIS_MB: f64 = 8.0;
 /// LDBV: the WMS orthophoto, the height model tiles of the area, and the files of the
 /// cadastre, which Bavaria has instead of a service: the LoD2 tiles of the buildings and the
 /// land use of each Kreis near the area. What is cached already is left out.
-fn ldbv_items(bbox: &BoundingBox, map_bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
+fn ldbv_items(bbox: &RegionBox, map_bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
+    let (region, bbox) = (bbox, &bbox.get());
     use crate::ldbv::Model;
     use crate::ldbv_alkis::{built_in_kreise, lod2_is_cached, tn_is_cached};
     let tiles: Vec<TileId> = zone_32_tiles(bbox)
@@ -361,7 +368,7 @@ fn ldbv_items(bbox: &BoundingBox, map_bbox: &BoundingBox, cache: &CacheDir) -> V
     lod2.dedup();
     let open_lod2 = lod2.iter().filter(|t| !lod2_is_cached(cache, **t)).count();
     let open_kreise = built_in_kreise()
-        .near(bbox)
+        .near(region)
         .iter()
         .filter(|ags| !tn_is_cached(cache, ags))
         .count();
@@ -403,7 +410,8 @@ fn ldbv_items(bbox: &BoundingBox, map_bbox: &BoundingBox, cache: &CacheDir) -> V
 /// A tile is cached under the release of its archive, so the archives are those `config` names
 /// (`dgm1`, `bdom`): after a correction the tiles of the old release are no longer the ones a
 /// fetch reads.
-fn lgv_items(bbox: &BoundingBox, cache: &CacheDir, config: &RasterConfig) -> Vec<EstimateItem> {
+fn lgv_items(bbox: &RegionBox, cache: &CacheDir, config: &RasterConfig) -> Vec<EstimateItem> {
+    let bbox = &bbox.get();
     use crate::sources::lgv::Model;
     // Only tiles that can exist: every square that touches Hamburg has a (clipped) tile.
     let tiles: Vec<TileId> = zone_32_tiles(bbox)
@@ -444,7 +452,8 @@ fn lgv_items(bbox: &BoundingBox, cache: &CacheDir, config: &RasterConfig) -> Vec
 /// and ≈3 MB DOM1 per 1 km tile touched, those already cached left out) and the metadata list
 /// that finds the zips. The list's file name is only known after the product description is
 /// read, so it counts as cached once any list is.
-fn hvbg_items(bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
+fn hvbg_items(bbox: &RegionBox, cache: &CacheDir) -> Vec<EstimateItem> {
+    let bbox = &bbox.get();
     use crate::sources::hvbg::Model;
     let list_cached = std::fs::read_dir(cache.provider_dir("hvbg").join("metadata"))
         .into_iter()
@@ -493,7 +502,8 @@ fn hvbg_items(bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
 
 /// Geobasis NRW: the WMS orthophoto, and the DGM1 (≈2.2 MB) and DOM1 (≈3 MB) per whole 1 km tile
 /// that touches the state, those already cached left out.
-fn nrw_items(bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
+fn nrw_items(bbox: &RegionBox, cache: &CacheDir) -> Vec<EstimateItem> {
+    let bbox = &bbox.get();
     use crate::sources::geobasis_nrw::{Model, cached_tiles};
     let tiles: Vec<TileId> = zone_32_tiles(bbox)
         .into_iter()
@@ -526,7 +536,8 @@ fn nrw_items(bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
 /// the run will download (those the kept tile list of the area names, else those touching the
 /// state; `map_bbox` in EPSG:25832), those already cached left out, and the Metalink of a model
 /// (11 MB) when the kept tile list gives one of the tiles no year.
-fn rp_items(bbox: &BoundingBox, map_bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
+fn rp_items(bbox: &RegionBox, map_bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
+    let bbox = &bbox.get();
     use crate::sources::lvermgeo_rp::{
         METALINK_MB, Model, cached_tiles, metalink_to_fetch, tiles_to_fetch,
     };
@@ -566,7 +577,8 @@ fn rp_items(bbox: &BoundingBox, map_bbox: &BoundingBox, cache: &CacheDir) -> Vec
 /// LVermGeo SH: the WMS orthophoto, the DGM1 (a 1.5 MB GeoTIFF) and the bDOM (a 105 MB full-tile
 /// download, reduced to 1 m after) per whole 1 km tile that can exist inside the state, those
 /// already cached left out.
-fn schleswig_holstein_items(bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
+fn schleswig_holstein_items(bbox: &RegionBox, cache: &CacheDir) -> Vec<EstimateItem> {
+    let bbox = &bbox.get();
     use crate::sources::lvermgeo_sh::{Model, cached_tile_files};
     // Every square that touches the state has a (whole) tile.
     let tiles: Vec<TileId> = zone_32_tiles(bbox)
@@ -612,7 +624,8 @@ fn schleswig_holstein_items(bbox: &BoundingBox, cache: &CacheDir) -> Vec<Estimat
 
 /// LAiV M-V: the orthophoto, DGM1 and DOM1 all come from WCS requests for the area itself, so
 /// nothing is shared between projects or cached.
-fn laiv_mv_items(bbox: &BoundingBox) -> Vec<EstimateItem> {
+fn laiv_mv_items(bbox: &RegionBox) -> Vec<EstimateItem> {
+    let bbox = &bbox.get();
     use crate::sources::laiv_mv::Model;
     vec![
         per_km2_item(
@@ -628,7 +641,8 @@ fn laiv_mv_items(bbox: &BoundingBox) -> Vec<EstimateItem> {
 
 /// LGLN: the WMS orthophoto and the DGM1 and DOM1 from the WCS, all requested for the area
 /// itself (the WCS in pieces of at most 2 km), so nothing is shared between projects or cached.
-fn lgln_items(bbox: &BoundingBox) -> Vec<EstimateItem> {
+fn lgln_items(bbox: &RegionBox) -> Vec<EstimateItem> {
+    let bbox = &bbox.get();
     use crate::sources::lgln::Model;
     vec![
         per_km2_item(
@@ -659,7 +673,7 @@ pub fn lgb_items(tiles: &[TileId], cache: &CacheDir) -> Vec<EstimateItem> {
             });
         }
         // LGB publishes no nDOM inside Berlin; the bDOM stands in for it.
-        let inside_berlin = states_touching(&tile.bounds()) == [BERLIN];
+        let inside_berlin = states_touching(&RegionBox::in_region_crs(tile.bounds())) == [BERLIN];
         items.push(if inside_berlin {
             EstimateItem {
                 what: format!("nDSM tile {} ({})", tile.name(), Product::ImageDsm),
@@ -686,6 +700,7 @@ mod tests {
     use super::*;
     use crate::crs::{Crs, ProjectedPoint};
     use crate::lvgl::Model;
+    use freemapper_adapter_api::geometry::RegionBox;
 
     /// Saarland: the orthophoto by the area, and 2 MB (DGM1) and 2.5 MB (DOM1) per 1 km tile
     /// of the area that is not in the cache yet.
@@ -715,7 +730,7 @@ mod tests {
                 .map(|item| (item.what.clone(), item.megabytes, item.cached))
                 .collect()
         };
-        let items = lvgl_items(&bbox, &cache);
+        let items = lvgl_items(&RegionBox::in_region_crs(bbox), &cache);
         assert_eq!(
             items.iter().map(|item| item.part).collect::<Vec<_>>(),
             [Part::Orthophoto, Part::Terrain, Part::Surface]
@@ -739,7 +754,7 @@ mod tests {
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(&file, b"tile").unwrap();
         assert_eq!(
-            sizes(&lvgl_items(&bbox, &cache))[1..],
+            sizes(&lvgl_items(&RegionBox::in_region_crs(bbox), &cache))[1..],
             [
                 ("terrain model (LVGL DGM1 2025)".to_string(), 0.0, true),
                 ("surface model (LVGL DOM1 2025)".to_string(), 2.5, false),
@@ -777,7 +792,7 @@ mod tests {
                 .map(|item| (item.what.clone(), item.megabytes, item.cached, item.part))
                 .collect()
         };
-        let items = lgl_bw_items(&bbox, &cache);
+        let items = lgl_bw_items(&RegionBox::in_region_crs(bbox), &cache);
         assert_eq!(items[0].what, "orthophoto (LGL WMS)");
         assert_eq!(items[0].part, Part::Orthophoto);
         assert_eq!(
@@ -810,7 +825,7 @@ mod tests {
         std::fs::write(folder.join("dgm1_32_511_5403_06e2076b.tif"), b"tile").unwrap();
         assert!(Model::Dgm1.is_cached(&cache, tile));
         assert!(!Model::Ndom1.is_cached(&cache, tile));
-        let items = lgl_bw_items(&bbox, &cache);
+        let items = lgl_bw_items(&RegionBox::in_region_crs(bbox), &cache);
         assert_eq!(
             (items[1].megabytes, items[1].cached, items[2].megabytes),
             (0.0, true, 3.5)
@@ -838,7 +853,7 @@ mod tests {
         };
         let dir = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(dir.path().to_path_buf());
-        let items = geobremen_items(&bbox, &cache);
+        let items = geobremen_items(&RegionBox::in_region_crs(bbox), &cache);
         let sizes: Vec<(&str, f64, bool, Part)> = items
             .iter()
             .map(|item| (item.what.as_str(), item.megabytes, item.cached, item.part))
@@ -855,7 +870,7 @@ mod tests {
         let folder = dir.path().join("geobremen").join("dom1");
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(folder.join("dom1_32_487_5881_06e2076b.tif"), b"tile").unwrap();
-        let items = geobremen_items(&bbox, &cache);
+        let items = geobremen_items(&RegionBox::in_region_crs(bbox), &cache);
         assert_eq!(
             (items[1].megabytes, items[2].megabytes, items[2].cached),
             (3.5, 0.0, true)
@@ -905,7 +920,11 @@ mod tests {
                 })
                 .collect()
         };
-        let items = sizes(&ldbv_items(&bbox, &map_box, &cache));
+        let items = sizes(&ldbv_items(
+            &RegionBox::in_region_crs(bbox),
+            &map_box,
+            &cache,
+        ));
         assert_eq!(items[0].0, "orthophoto (LDBV WMS)");
         assert_eq!(items[0].3, Part::Orthophoto);
         let row = |what: &str, megabytes: f64, cached: bool, part: Part| {
@@ -934,7 +953,9 @@ mod tests {
             max_e: 691_100.0,
             max_n: 5_335_000.0,
         };
-        let surface_of = |map: &BoundingBox| ldbv_items(&bbox, map, &cache)[2].megabytes;
+        let surface_of = |map: &BoundingBox| {
+            ldbv_items(&RegionBox::in_region_crs(bbox), map, &cache)[2].megabytes
+        };
         assert!((surface_of(&corner) - 4.0 * 45.0 / 400.0).abs() < 1e-9);
         for (folder, file) in [
             ("dgm1", "691_5334-20260115.tif"),
@@ -962,7 +983,11 @@ mod tests {
             };
             std::fs::write(folder_path.join(file), kept).unwrap();
         }
-        let items = sizes(&ldbv_items(&bbox, &map_box, &cache));
+        let items = sizes(&ldbv_items(
+            &RegionBox::in_region_crs(bbox),
+            &map_box,
+            &cache,
+        ));
         assert_eq!(
             items[1..],
             [
@@ -1002,7 +1027,7 @@ mod tests {
                 .map(|item| (item.what.clone(), item.megabytes, item.cached))
                 .collect()
         };
-        let items = tlbg_items(&bbox, &cache);
+        let items = tlbg_items(&RegionBox::in_region_crs(bbox), &cache);
         assert_eq!(
             items.iter().map(|item| item.part).collect::<Vec<_>>(),
             [Part::Orthophoto, Part::Terrain, Part::Surface]
@@ -1019,7 +1044,7 @@ mod tests {
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(folder.join("dgm1_683_5647_2020_abc.tif"), b"x").unwrap();
         assert_eq!(
-            heights(&tlbg_items(&bbox, &cache)),
+            heights(&tlbg_items(&RegionBox::in_region_crs(bbox), &cache)),
             [
                 ("terrain model (TLBG DGM1)".to_string(), 5.0, false),
                 ("surface model (TLBG DOM1)".to_string(), 10.0, false),
@@ -1027,7 +1052,7 @@ mod tests {
         );
         std::fs::write(folder.join("dgm1_684_5647_2014_abc.tif"), b"x").unwrap();
         assert_eq!(
-            heights(&tlbg_items(&bbox, &cache))[0],
+            heights(&tlbg_items(&RegionBox::in_region_crs(bbox), &cache))[0],
             ("terrain model (TLBG DGM1)".to_string(), 0.0, true)
         );
     }

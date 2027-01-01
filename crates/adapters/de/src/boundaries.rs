@@ -4,6 +4,7 @@
 //! is asked of. Each is the boundary file of the state's manifest (`manifests/<id>/boundary.geojson`),
 //! embedded GeoJSON in EPSG:25833, simplified to 25 m, parsed on first use.
 
+use freemapper_adapter_api::geometry::RegionBox;
 use std::sync::OnceLock;
 
 use freemapper_adapter_api::geometry::{
@@ -195,13 +196,13 @@ pub fn tile_touches(tile: TileId, id: &str) -> bool {
 
 /// Whether the boundary of the state `id` lies within the region margin of `bbox` (EPSG:25833):
 /// the rule by which an area needs the state.
-pub fn touches(id: &str, bbox: &BoundingBox) -> bool {
+pub fn touches(id: &str, bbox: &RegionBox) -> bool {
     touches_region_in(own(id), bbox)
 }
 
 /// The states whose boundary lies within the region margin of `bbox` (EPSG:25833), in their
 /// order.
-pub fn states_touching(bbox: &BoundingBox) -> Vec<&'static str> {
+pub fn states_touching(bbox: &RegionBox) -> Vec<&'static str> {
     STATES
         .iter()
         .map(|(id, _)| *id)
@@ -211,7 +212,7 @@ pub fn states_touching(bbox: &BoundingBox) -> Vec<&'static str> {
 
 /// The tiles of a `km` grid over `bbox` (EPSG:25833) that touch one of the `states`: those the
 /// provider of these states publishes.
-pub fn provider_tiles(bbox: &BoundingBox, states: &[&str], km: u32) -> Vec<TileId> {
+pub fn provider_tiles(bbox: &RegionBox, states: &[&str], km: u32) -> Vec<TileId> {
     let outlines: Vec<&StateOutline> = states.iter().map(|id| own(id)).collect();
     tiles_touching(&outlines, bbox, km)
 }

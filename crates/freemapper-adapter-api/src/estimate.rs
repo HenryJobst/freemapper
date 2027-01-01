@@ -2,6 +2,7 @@
 
 //! The download estimate: what an adapter is asked and the sizes most regions share.
 
+use crate::geometry::RegionBox;
 use chrono::NaiveDate;
 use freemapper_georef::crs::BoundingBox;
 
@@ -12,7 +13,7 @@ use crate::records::{EstimateItem, Part, Store};
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct EstimateArea {
     /// The map area plus buffer in EPSG:25833, where the boundaries are.
-    pub bbox_25833: BoundingBox,
+    pub region_bbox: RegionBox,
     /// The same in the CRS of the map.
     pub map_bbox: BoundingBox,
     /// The day of the estimate, from the clock of the program.

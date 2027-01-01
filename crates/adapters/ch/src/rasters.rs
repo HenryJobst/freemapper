@@ -497,6 +497,7 @@ impl RasterBackend for SwisstopoRasters {
 /// Synthetic tiles, services and projects for the tests of this crate.
 #[cfg(test)]
 pub(crate) mod testing {
+    use freemapper_adapter_api::geometry::RegionBox;
     use std::path::{Path, PathBuf};
 
     use freemapper_adapter_api::error::AdapterError;
@@ -678,8 +679,8 @@ pub(crate) mod testing {
             &self.dir
         }
 
-        fn region_bbox(&self) -> BoundingBox {
-            area()
+        fn region_bbox(&self) -> RegionBox {
+            RegionBox::in_region_crs(area())
         }
 
         fn crs(&self) -> Crs {
@@ -692,6 +693,7 @@ pub(crate) mod testing {
 mod tests {
     use chrono::NaiveDate;
     use freemapper_adapter_api::cache::CacheDir;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::registry::Registry;
     use freemapper_adapter_api::testing::MapFetcher;
     use freemapper_georef::crs::LatLon;
@@ -1267,7 +1269,7 @@ mod tests {
             rasters.estimate(
                 &EstimateArea {
                     // The map's own grid decides, not the grid of the boundaries.
-                    bbox_25833: lv95_box(1.0, 1.0),
+                    region_bbox: RegionBox::in_region_crs(lv95_box(1.0, 1.0)),
                     map_bbox: bbox,
                     today: NaiveDate::from_ymd_opt(2026, 11, 29).unwrap(),
                 },

@@ -3,10 +3,10 @@
 //! Full ALKIS from a NAS service. The reader moved to `freemapper-sources` as `nas` (ADR 0082);
 //! this module keeps the old paths working and holds what picks a service by state.
 
+use freemapper_adapter_api::geometry::RegionBox;
 pub use freemapper_sources::nas::*;
 
 use crate::adapters::{Registry, registry};
-use crate::crs::BoundingBox;
 use crate::fetch::Fetcher;
 use crate::map_kind::MapKind;
 use crate::sources::alkis::FetchArea;
@@ -19,7 +19,7 @@ pub fn nas_layers(kind: MapKind) -> impl Iterator<Item = &'static NasLayer> {
 }
 
 /// The NAS services of the states `region_bbox` (EPSG:25833) touches.
-pub fn nas_services_for(region_bbox: &BoundingBox) -> Vec<&'static NasService> {
+pub fn nas_services_for(region_bbox: &RegionBox) -> Vec<&'static NasService> {
     regions_for_in(registry(), region_bbox)
         .into_iter()
         .flat_map(|adapter| adapter.nas_services())
@@ -71,6 +71,8 @@ fn fetch_nas_layers_in(
 
 #[cfg(test)]
 mod tests {
+    use crate::crs::BoundingBox;
+    use freemapper_adapter_api::geometry::RegionBox;
     use std::path::PathBuf;
 
     use super::test_support::*;
@@ -90,7 +92,7 @@ mod tests {
             let scratch = tempfile::tempdir().unwrap();
             let part_path = scratch.path().join("answer.gml.part");
             let part = || -> Result<PathBuf, FetchError> { Ok(part_path.clone()) };
-            let area = FetchArea::new(bbox, Crs::Utm33);
+            let area = FetchArea::new(RegionBox::in_region_crs(bbox), Crs::Utm33);
             let fetched = fetch_nas_layers(&fetcher, &area, kind, &part);
             let files: Vec<&str> = fetched
                 .iter()
@@ -142,7 +144,10 @@ mod tests {
             max_e: 393_500.0,
             max_n: 5_821_000.0,
         };
-        assert_eq!(regions_for(&mitte), [regions::BERLIN]);
+        assert_eq!(
+            regions_for(&RegionBox::in_region_crs(mitte)),
+            [regions::BERLIN]
+        );
         let dresden = BoundingBox {
             min_e: 415_800.0,
             min_n: 5_655_600.0,
@@ -167,12 +172,12 @@ mod tests {
             ..LGB_NAS
         };
         let area = FetchArea::new(
-            BoundingBox {
+            RegionBox::in_region_crs(BoundingBox {
                 min_e: 4_000.0,
                 min_n: 4_000.0,
                 max_e: 5_000.0,
                 max_n: 5_000.0,
-            },
+            }),
             Crs::Utm33,
         );
         let scratch = tempfile::tempdir().unwrap();

@@ -16,12 +16,13 @@ use freemapper_adapter_api::extras::{
     ExtraSetInfo, FetchedExtra, PointDedup, SetDrawing, SetRank,
 };
 use freemapper_adapter_api::fetch::Fetcher;
+use freemapper_adapter_api::geometry::RegionBox;
 use freemapper_adapter_api::tags;
 use freemapper_contract::MapKind;
 use freemapper_sources::ogc_api::{collection_features_in, invalid};
 use serde_json::Value;
 
-use crate::crs::{BoundingBox, Crs};
+use crate::crs::Crs;
 
 /// The datasets of the Feinkartierung on the OGC API of the LGV.
 const BASE: &str = "https://api.hamburg.de/datasets/v1";
@@ -216,7 +217,7 @@ impl ExtraSet for Feinkartierung {
     fn fetch(
         &self,
         fetcher: &dyn Fetcher,
-        region_bbox: &BoundingBox,
+        region_bbox: &RegionBox,
         kind: MapKind,
     ) -> Vec<FetchedExtra> {
         if !takes(kind) {
@@ -290,7 +291,9 @@ fn fed_by(collection: &str) -> &'static [&'static str] {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::testing::MapFetcher;
+    use freemapper_georef::crs::BoundingBox;
     use freemapper_sources::ogc_api::collection_url_in;
     use serde_json::json;
 
@@ -372,7 +375,7 @@ mod tests {
             max_e: 553_646.0 - 400_000.0,
             max_n: 5_935_057.0,
         };
-        let bbox = FetchArea::new(region, Crs::Utm32).bbox;
+        let bbox = FetchArea::new(RegionBox::in_region_crs(region), Crs::Utm32).bbox;
         let fetcher = MapFetcher::default();
         let page = |features: Vec<Value>| {
             json!({"type": "FeatureCollection", "features": features, "links": []})
@@ -413,7 +416,8 @@ mod tests {
         serve("feinkartierung_gruen", "linienobjekte", vec![]);
         serve("feinkartierung_gruen", "punktobjekte", vec![]);
         // The green areas fail: their two layers fail, the others are fetched.
-        let fetched = Feinkartierung.fetch(&fetcher, &region, MapKind::Sprint);
+        let fetched =
+            Feinkartierung.fetch(&fetcher, &RegionBox::in_region_crs(region), MapKind::Sprint);
         let counts: Vec<(&str, Option<usize>)> = fetched
             .iter()
             .map(|f| (f.key, f.features.as_ref().ok().map(Vec::len)))
@@ -439,7 +443,7 @@ mod tests {
         // A forest map takes none of it.
         assert!(
             Feinkartierung
-                .fetch(&fetcher, &region, MapKind::Forest)
+                .fetch(&fetcher, &RegionBox::in_region_crs(region), MapKind::Forest)
                 .is_empty()
         );
     }

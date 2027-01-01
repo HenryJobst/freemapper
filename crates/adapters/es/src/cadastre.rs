@@ -726,6 +726,7 @@ mod tests {
     use super::*;
     use freemapper_adapter_api::cache::CacheDir;
     use freemapper_adapter_api::fetch::FetchMode;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::note::Note;
     use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
     use freemapper_adapter_api::registry::Registry;
@@ -985,7 +986,7 @@ mod tests {
             progress: &mut progress,
         };
         let area = FetchArea {
-            region_bbox: tenerife,
+            region_bbox: RegionBox::in_region_crs(tenerife),
             crs: Crs::Utm28,
             bbox: tenerife,
         };
@@ -1312,7 +1313,7 @@ mod tests {
     fn the_source_asks_the_tiles_of_the_area_in_its_zone_and_gives_no_land_use() {
         let fetcher = MapFetcher::default();
         let area = FetchArea {
-            region_bbox: bbox(600.0, 300.0),
+            region_bbox: RegionBox::in_region_crs(bbox(600.0, 300.0)),
             crs: Crs::Utm30,
             bbox: bbox(600.0, 300.0),
         };

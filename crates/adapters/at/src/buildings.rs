@@ -19,6 +19,7 @@ use freemapper_adapter_api::alkis::{AlkisPart, AlkisSource, FetchArea};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::{get_with_retries, one_line};
+use freemapper_adapter_api::geometry::RegionBox;
 use freemapper_georef::crs::BoundingBox;
 use freemapper_sources::pages::whole_below_cap;
 use geo::{Contains, Coord, LineString, MultiPolygon, Polygon, Rect};
@@ -122,9 +123,9 @@ pub const CREDIT_WIEN: &str = "Datenquelle: Stadt Wien – data.wien.gv.at (CC B
 pub fn service_in(
     tirol: &MultiPolygon<f64>,
     wien: &MultiPolygon<f64>,
-    window: &BoundingBox,
+    window: &RegionBox,
 ) -> Option<Service> {
-    service_within(tirol, wien, window, BORDER_MARGIN_M)
+    service_within(tirol, wien, &window.get(), BORDER_MARGIN_M)
 }
 
 /// [`service_in`] with a margin of `margin` metres.
@@ -334,7 +335,7 @@ pub struct StateBuildings {
 
 impl StateBuildings {
     /// The service that has the buildings of `window` (EPSG:25833), if one has.
-    pub fn service_in(&self, window: &BoundingBox) -> Option<Service> {
+    pub fn service_in(&self, window: &RegionBox) -> Option<Service> {
         service_in(&self.tirol, &self.wien, window)
     }
 
@@ -344,7 +345,7 @@ impl StateBuildings {
     }
 
     /// The service that has the buildings of `window` (EPSG:25833): the state's, else the BEV's.
-    pub fn service_for(&self, window: &BoundingBox) -> Service {
+    pub fn service_for(&self, window: &RegionBox) -> Service {
         self.service_in(window).unwrap_or(Service::Bev)
     }
 }
@@ -405,6 +406,7 @@ impl AlkisSource for StateBuildings {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper_adapter_api::geometry::RegionBox;
     use geo::Area;
 
     fn square(x: f64, y: f64, side: f64) -> Polygon<f64> {
@@ -447,7 +449,7 @@ mod tests {
     fn a_map_wholly_inside_a_state_with_a_service_is_its_service() {
         let tirol = state(0.0, 0.0, 100_000.0);
         let wien = state(500_000.0, 0.0, 20_000.0);
-        let inside = |w: &BoundingBox| service_in(&tirol, &wien, w);
+        let inside = |w: &BoundingBox| service_in(&tirol, &wien, &RegionBox::in_region_crs(*w));
         assert_eq!(
             inside(&window(40_000.0, 40_000.0, 2_000.0)),
             Some(Service::Tirol)
@@ -468,32 +470,60 @@ mod tests {
         // The map is inside, the margin of 1 km reaches over the edge by 1 m: no service. The
         // same map 1 m further in has one.
         assert_eq!(
-            service_in(&tirol, &wien, &window(999.0, 40_000.0, 2_000.0)),
+            service_in(
+                &tirol,
+                &wien,
+                &RegionBox::in_region_crs(window(999.0, 40_000.0, 2_000.0))
+            ),
             None
         );
         assert_eq!(
-            service_in(&tirol, &wien, &window(1_001.0, 40_000.0, 2_000.0)),
+            service_in(
+                &tirol,
+                &wien,
+                &RegionBox::in_region_crs(window(1_001.0, 40_000.0, 2_000.0))
+            ),
             Some(Service::Tirol)
         );
         assert_eq!(
-            service_in(&tirol, &wien, &window(40_000.0, 97_001.0, 2_000.0)),
+            service_in(
+                &tirol,
+                &wien,
+                &RegionBox::in_region_crs(window(40_000.0, 97_001.0, 2_000.0))
+            ),
             None
         );
         // The same at the south and east edges.
         assert_eq!(
-            service_in(&tirol, &wien, &window(40_000.0, 999.0, 2_000.0)),
+            service_in(
+                &tirol,
+                &wien,
+                &RegionBox::in_region_crs(window(40_000.0, 999.0, 2_000.0))
+            ),
             None
         );
         assert_eq!(
-            service_in(&tirol, &wien, &window(40_000.0, 1_001.0, 2_000.0)),
+            service_in(
+                &tirol,
+                &wien,
+                &RegionBox::in_region_crs(window(40_000.0, 1_001.0, 2_000.0))
+            ),
             Some(Service::Tirol)
         );
         assert_eq!(
-            service_in(&tirol, &wien, &window(97_001.0, 40_000.0, 2_000.0)),
+            service_in(
+                &tirol,
+                &wien,
+                &RegionBox::in_region_crs(window(97_001.0, 40_000.0, 2_000.0))
+            ),
             None
         );
         assert_eq!(
-            service_in(&tirol, &wien, &window(40_000.0, 96_999.0, 2_000.0)),
+            service_in(
+                &tirol,
+                &wien,
+                &RegionBox::in_region_crs(window(40_000.0, 96_999.0, 2_000.0))
+            ),
             Some(Service::Tirol)
         );
     }
@@ -662,7 +692,7 @@ mod tests {
                 max_e: c.easting + half,
                 max_n: c.northing + half,
             };
-            let area = FetchArea::new(region, crs);
+            let area = FetchArea::new(RegionBox::in_region_crs(region), crs);
             let cache = CacheDir::new("no-cache".into());
             let regions = Registry::new();
             let mut progress = |_| {};

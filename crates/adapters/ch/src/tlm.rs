@@ -661,6 +661,7 @@ impl AlkisSource for TlmLandCover {
 
 #[cfg(test)]
 mod tests {
+    use freemapper_adapter_api::geometry::RegionBox;
     use std::cell::Cell;
     use std::collections::BTreeMap;
 
@@ -1060,7 +1061,7 @@ mod tests {
 
     fn fetch_area() -> FetchArea {
         FetchArea {
-            region_bbox: area(),
+            region_bbox: RegionBox::in_region_crs(area()),
             crs: Crs::Utm32,
             bbox: area(),
         }

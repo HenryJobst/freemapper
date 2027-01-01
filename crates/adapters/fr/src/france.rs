@@ -231,6 +231,7 @@ mod tests {
     use freemapper_adapter_api::cache::CacheDir;
     use freemapper_adapter_api::credit::AlkisUse;
     use freemapper_adapter_api::env::AdapterEnv;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::pointcloud::PointCloudRecord;
     use freemapper_adapter_api::records::WcsRecord;
     use freemapper_adapter_api::registry::Registry;
@@ -433,7 +434,7 @@ mod tests {
         let clouds = france.point_cloud_in(Crs::Utm31).unwrap();
         assert!(clouds.fetch(&mut env, &bbox).unwrap().is_empty());
         let area = EstimateArea {
-            bbox_25833: BoundingBox {
+            region_bbox: RegionBox::in_region_crs(BoundingBox {
                 min_e: Crs::Utm33
                     .forward(LatLon {
                         lat: 48.857,
@@ -460,7 +461,7 @@ mod tests {
                     })
                     .northing
                     + 10.0,
-            },
+            }),
             map_bbox: bbox,
             today: chrono::NaiveDate::from_ymd_opt(2026, 12, 4).unwrap(),
         };

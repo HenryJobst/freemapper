@@ -247,6 +247,7 @@ pub fn register(registry: &mut Registry) -> Result<(), DuplicateAdapter> {
 mod tests {
     use super::*;
     use freemapper_adapter_api::fetch::FetchMode;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::records::AdapterId;
     use freemapper_adapter_api::testing::{self, MapFetcher};
     use geo::Contains;
@@ -434,7 +435,7 @@ mod tests {
         // The estimate is that of the rasters.
         let items = dk.estimate(
             &EstimateArea {
-                bbox_25833: bbox,
+                region_bbox: RegionBox::in_region_crs(bbox),
                 map_bbox: bbox,
                 today: chrono::NaiveDate::from_ymd_opt(2026, 12, 22).unwrap(),
             },
@@ -475,12 +476,12 @@ mod tests {
         let regions = Registry::default();
         let cache = CacheDir::new(scratch.path().join("cache"));
         let area = FetchArea::new(
-            BoundingBox {
+            RegionBox::in_region_crs(BoundingBox {
                 min_e: 40_000.0,
                 min_n: 6_176_000.0,
                 max_e: 40_200.0,
                 max_n: 6_176_200.0,
-            },
+            }),
             Crs::Utm32,
         );
         let ask = |fetcher: &MapFetcher, key: Option<&str>, buildings: bool| {

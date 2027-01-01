@@ -958,6 +958,7 @@ pub fn adapters() -> Vec<Arc<dyn RegionAdapter>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper_adapter_api::geometry::RegionBox;
 
     /// A backend that fetches nothing and says whether its region has a terrain model.
     struct Heights(bool, freemapper_adapter_api::rasters::ProviderInfo);
@@ -1044,12 +1045,12 @@ mod tests {
             corner(565_500.0, 5_937_500.0),
         );
         let area = EstimateArea {
-            bbox_25833: BoundingBox {
+            region_bbox: RegionBox::in_region_crs(BoundingBox {
                 min_e: low.easting.min(high.easting),
                 min_n: low.northing.min(high.northing),
                 max_e: low.easting.max(high.easting),
                 max_n: low.northing.max(high.northing),
-            },
+            }),
             map_bbox: BoundingBox {
                 min_e: 565_400.0,
                 min_n: 5_937_400.0,
@@ -1144,12 +1145,12 @@ mod tests {
             corner(691_500.0, 5_335_400.0),
         );
         let area = FetchArea::new(
-            BoundingBox {
+            RegionBox::in_region_crs(BoundingBox {
                 min_e: low.easting,
                 min_n: low.northing,
                 max_e: high.easting,
                 max_n: high.northing,
-            },
+            }),
             Crs::Utm32,
         );
         let scratch = tempfile::tempdir().unwrap();
@@ -1434,13 +1435,13 @@ mod tests {
             &self.dir
         }
 
-        fn region_bbox(&self) -> BoundingBox {
-            BoundingBox {
+        fn region_bbox(&self) -> RegionBox {
+            RegionBox::in_region_crs(BoundingBox {
                 min_e: 500_000.0,
                 min_n: 5_500_000.0,
                 max_e: 500_100.0,
                 max_n: 5_500_100.0,
-            }
+            })
         }
 
         fn crs(&self) -> Crs {
@@ -1497,7 +1498,7 @@ mod tests {
             };
             // The server serves nothing, so the fetch may fail; what it asked is the point.
             let bbox = project.region_bbox();
-            let _ = backend.fetch(&mut env, &mut project, &bbox);
+            let _ = backend.fetch(&mut env, &mut project, &bbox.get());
             let log = fetcher.log.borrow();
             assert!(!log.is_empty(), "{name} asked nothing");
             assert!(
@@ -1781,7 +1782,7 @@ mod tests {
                 max_n: n + 1000.0,
             };
             let area = EstimateArea {
-                bbox_25833: bbox,
+                region_bbox: RegionBox::in_region_crs(bbox),
                 map_bbox: bbox,
                 today: chrono::NaiveDate::from_ymd_opt(2026, 11, 14).unwrap(),
             };

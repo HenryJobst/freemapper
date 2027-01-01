@@ -405,6 +405,7 @@ pub mod test_support {
 mod tests {
     use super::*;
     use crate::fetch::test_support::MapFetcher;
+    use freemapper_adapter_api::geometry::RegionBox;
     use std::path::PathBuf;
 
     /// A city whose trees are an OGC API collection without a survey date, as in Hamburg.
@@ -475,7 +476,9 @@ mod tests {
             max_e: 553_646.0 - 500_000.0 + 101_000.0,
             max_n: 5_935_057.0,
         };
-        let url = CITY.url(&CITY.endpoints[0], &bbox).unwrap();
+        let url = CITY
+            .url(&CITY.endpoints[0], &RegionBox::in_region_crs(bbox))
+            .unwrap();
         let (base, query) = url.split_once('?').unwrap();
         assert_eq!(base, CITY.endpoints[0]);
         let params: Vec<&str> = query.split('&').collect();
@@ -521,12 +524,12 @@ mod tests {
         }
         last["links"] = json!([]);
         let area = FetchArea::new(
-            BoundingBox {
+            RegionBox::in_region_crs(BoundingBox {
                 min_e: 552_737.0,
                 min_n: 5_934_347.0,
                 max_e: 553_646.0,
                 max_n: 5_935_057.0,
-            },
+            }),
             Crs::Utm32,
         );
         let fetcher = MapFetcher::default();
@@ -585,12 +588,12 @@ mod tests {
     /// The Lübeck old town example (EPSG:25832).
     fn old_town() -> FetchArea {
         FetchArea {
-            region_bbox: BoundingBox {
+            region_bbox: RegionBox::in_region_crs(BoundingBox {
                 min_e: 0.0,
                 min_n: 0.0,
                 max_e: 0.0,
                 max_n: 0.0,
-            },
+            }),
             crs: Crs::Utm32,
             bbox: BoundingBox {
                 min_e: 610_424.0,
@@ -726,7 +729,9 @@ mod tests {
             max_n: 5_691_200.0,
         };
         assert_eq!(
-            WFS_CITY.url(&WFS_CITY.endpoints[0], &bbox).unwrap(),
+            WFS_CITY
+                .url(&WFS_CITY.endpoints[0], &RegionBox::in_region_crs(bbox))
+                .unwrap(),
             "https://geodienste.leipzig.de/l3/OpenData/Baeume/wfs?SERVICE=WFS&VERSION=2.0.0\
              &REQUEST=GetFeature&TYPENAMES=OpenData:Baeume&SRSNAME=urn:ogc:def:crs:EPSG::25833\
              &BBOX=316799,5690699,317301,5691201,urn:ogc:def:crs:EPSG::25833&COUNT=100000\
@@ -734,7 +739,10 @@ mod tests {
         );
         // An endpoint with a query of its own gets the parameters after it.
         let url = WFS_CITY
-            .url("https://example.org/ogc.ashx?NodeId=1633", &bbox)
+            .url(
+                "https://example.org/ogc.ashx?NodeId=1633",
+                &RegionBox::in_region_crs(bbox),
+            )
             .unwrap();
         assert!(
             url.starts_with("https://example.org/ogc.ashx?NodeId=1633&SERVICE=WFS&"),

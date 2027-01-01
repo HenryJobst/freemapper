@@ -4,6 +4,7 @@
 //! and the surface model of a provider that serves them per area, and what happens to a surface
 //! model that is left out or fails. The raster backends of the adapters are built from them.
 
+use freemapper_adapter_api::geometry::RegionBox;
 use std::path::Path;
 
 use chrono::NaiveDate;
@@ -453,13 +454,13 @@ pub fn warn_beyond_state(
 /// `name`).
 pub fn raster_tiles(
     env: &mut AdapterEnv<'_>,
-    bbox: &BoundingBox,
+    bbox: &RegionBox,
     provider: &str,
     name: &str,
     km: u32,
 ) -> Vec<TileId> {
     let tiles = provider_tiles_in(env.regions, bbox, provider, km);
-    let outside: Vec<TileId> = tiles_covering_grid(bbox, km)
+    let outside: Vec<TileId> = tiles_covering_grid(&bbox.get(), km)
         .into_iter()
         .filter(|t| !tiles.contains(t))
         .collect();

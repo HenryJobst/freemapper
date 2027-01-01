@@ -5,6 +5,7 @@
 //! in `freemapper-sources`), and sets of layers an adapter fetches with code of its own
 //! ([`ExtraSet`]).
 
+use crate::geometry::RegionBox;
 use std::borrow::Cow;
 use std::path::Path;
 
@@ -37,7 +38,7 @@ pub trait ExtraSet: Send + Sync {
     fn fetch(
         &self,
         fetcher: &dyn Fetcher,
-        region_bbox: &BoundingBox,
+        region_bbox: &RegionBox,
         kind: MapKind,
     ) -> Vec<FetchedExtra>;
 
@@ -526,7 +527,7 @@ impl TreeDataset {
     /// The request for `endpoint` for the points in `region_bbox` (EPSG:25833, grown by 1 m).
     /// The box is asked as `lat_min,lon_min,lat_max,lon_max`. `None` for an area no position
     /// projects to.
-    pub fn url(&self, endpoint: &str, region_bbox: &BoundingBox) -> Option<String> {
+    pub fn url(&self, endpoint: &str, region_bbox: &RegionBox) -> Option<String> {
         match &self.format {
             TreeFormat::Csv { .. } => return Some(endpoint.to_string()),
             TreeFormat::WfsGeoJson {
@@ -534,7 +535,7 @@ impl TreeDataset {
                 output_format,
             } => {
                 let bbox = crate::alkis::bbox_in(
-                    &region_bbox.buffered(REQUEST_MARGIN_M),
+                    &region_bbox.get().buffered(REQUEST_MARGIN_M),
                     Crs::Utm33,
                     self.crs,
                 );
@@ -554,7 +555,7 @@ impl TreeDataset {
             }
             _ => {}
         }
-        let (lat_min, lon_min, lat_max, lon_max) = wgs84_bbox(region_bbox)?;
+        let (lat_min, lon_min, lat_max, lon_max) = wgs84_bbox(&region_bbox.get())?;
         Some(match &self.format {
             TreeFormat::Csv { .. } | TreeFormat::WfsGeoJson { .. } => endpoint.to_string(),
             TreeFormat::OdsGeoJsonExport { geo_field } => format!(

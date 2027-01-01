@@ -567,6 +567,7 @@ mod tests {
     use crate::fetch::test_support::{MapFetcher, geotiff};
     use crate::fetch::{ByteRange, Cache};
     use crate::sources::zip_range::test_support::archive;
+    use freemapper_adapter_api::geometry::RegionBox;
 
     /// A 1 km tile of the value `value`, as the LVGL cuts them.
     fn tile(e_km: u32, n_km: u32, value: f32) -> Vec<u8> {
@@ -1207,8 +1208,8 @@ mod tests {
             &self.dir
         }
 
-        fn region_bbox(&self) -> BoundingBox {
-            saarbruecken()
+        fn region_bbox(&self) -> RegionBox {
+            RegionBox::in_region_crs(saarbruecken())
         }
 
         fn crs(&self) -> Crs {

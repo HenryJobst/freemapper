@@ -307,6 +307,7 @@ impl PointCloudBackend for SwisstopoClouds {
 
 #[cfg(test)]
 mod tests {
+    use freemapper_adapter_api::geometry::RegionBox;
 
     use chrono::NaiveDate;
     use freemapper_adapter_api::fetch::{FetchMode, Fetcher};
@@ -931,7 +932,7 @@ mod tests {
         let estimate = |bbox: BoundingBox| {
             SwisstopoClouds::new().estimate(
                 &EstimateArea {
-                    bbox_25833: bbox,
+                    region_bbox: RegionBox::in_region_crs(bbox),
                     map_bbox: bbox,
                     today: NaiveDate::from_ymd_opt(2026, 11, 29).unwrap(),
                 },

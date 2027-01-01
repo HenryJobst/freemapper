@@ -388,9 +388,10 @@ impl RasterBackend for LgbBackend {
         &self,
         env: &mut AdapterEnv<'_>,
         project: &mut dyn RasterProject,
-        bbox: &BoundingBox,
+        _bbox: &BoundingBox,
     ) -> Result<(), AdapterError> {
-        fetch_rasters(env, project, bbox, &self.addresses)
+        // LGB tiles are picked by the region box.
+        fetch_rasters(env, project, &self.addresses)
     }
 
     fn derive_inputs(
@@ -415,12 +416,17 @@ impl RasterBackend for LgbBackend {
 fn fetch_rasters(
     env: &mut AdapterEnv<'_>,
     project: &mut dyn RasterProject,
-    bbox: &BoundingBox,
     addresses: &Addresses,
 ) -> Result<(), AdapterError> {
     let (fetcher, mode, skip_surface) = (env.fetcher, env.mode, env.skip_surface);
     let cache = env.cache;
-    let tiles = raster_tiles(env, bbox, TileProvider::Lgb.id(), "LGB", 1);
+    let tiles = raster_tiles(
+        env,
+        &project.region_bbox(),
+        TileProvider::Lgb.id(),
+        "LGB",
+        1,
+    );
     // What the project recorded before this fetch.
     let old_tiles: Vec<TileRecord> = project.records().tiles.clone();
     let old_ndsm: Vec<NdsmRecord> = project.records().ndsm_tiles.clone();
@@ -586,6 +592,7 @@ fn fetch_rasters(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper_adapter_api::geometry::RegionBox;
 
     const TILE: TileId = TileId {
         east_km: 421,
@@ -622,8 +629,8 @@ mod tests {
             &self.dir
         }
 
-        fn region_bbox(&self) -> BoundingBox {
-            self.region
+        fn region_bbox(&self) -> RegionBox {
+            RegionBox::in_region_crs(self.region)
         }
 
         fn crs(&self) -> crate::crs::Crs {

@@ -246,10 +246,10 @@ impl RasterBackend for NorthernIrishTerrain {
             part: Part::Terrain,
             store: Store::Cache,
         }];
-        let b = &area.bbox_25833;
+        let b = &area.region_bbox;
         let centre = Crs::Utm33.inverse(ProjectedPoint {
-            easting: (b.min_e + b.max_e) / 2.0,
-            northing: (b.min_n + b.max_n) / 2.0,
+            easting: (b.get().min_e + b.get().max_e) / 2.0,
+            northing: (b.get().min_n + b.get().max_n) / 2.0,
         });
         let Some(bounds) =
             centre.and_then(|c: LatLon| irish_bounds(Crs::for_position(c), &area.map_bbox))
@@ -512,6 +512,7 @@ fn paint(raster: &mut Raster<f32>, positions: &Positions, sources: &[Raster<f32>
 
 #[cfg(test)]
 mod tests {
+    use freemapper_adapter_api::geometry::RegionBox;
     #[test]
     fn a_share_of_a_few_pixels_is_never_written_as_zero() {
         assert_eq!(super::percent(1, 1_000_000), "0.1");
@@ -707,8 +708,8 @@ mod tests {
             &self.dir
         }
 
-        fn region_bbox(&self) -> BoundingBox {
-            area(BELFAST, 500.0)
+        fn region_bbox(&self) -> RegionBox {
+            RegionBox::in_region_crs(area(BELFAST, 500.0))
         }
 
         fn crs(&self) -> Crs {
@@ -1459,12 +1460,12 @@ mod tests {
         let utm = area(BELFAST, 200.0);
         let centre = Crs::Utm33.forward(BELFAST);
         let area = EstimateArea {
-            bbox_25833: BoundingBox {
+            region_bbox: RegionBox::in_region_crs(BoundingBox {
                 min_e: centre.easting - 200.0,
                 min_n: centre.northing - 200.0,
                 max_e: centre.easting + 200.0,
                 max_n: centre.northing + 200.0,
-            },
+            }),
             map_bbox: utm,
             today: NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
         };
@@ -1532,7 +1533,7 @@ mod tests {
         let env = EstimateEnv { cache: &cache };
         let bbox = area(BELFAST, 500.0);
         let area = EstimateArea {
-            bbox_25833: bbox,
+            region_bbox: RegionBox::in_region_crs(bbox),
             map_bbox: bbox,
             today: NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
         };
@@ -1575,7 +1576,7 @@ mod tests {
             &stored,
             &RasterArea {
                 bbox,
-                region_bbox: bbox,
+                region_bbox: RegionBox::in_region_crs(bbox),
             },
         );
         assert!(matches!(inputs.dtm, Ok(HeightInput::Stored)));
