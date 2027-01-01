@@ -11,6 +11,8 @@ use freemapper_adapter_api::error::FetchError;
 use freemapper_adapter_api::fetch::{Fetcher, get_with_retries};
 use serde_json::Value;
 
+use crate::pages::{follow_links, next_link};
+
 /// The most pages one search follows. The answer has no total, so a catalogue that links its
 /// pages in a loop would never end.
 const MAX_PAGES: usize = 20;
@@ -139,38 +141,26 @@ fn pages(
     limit: u32,
 ) -> Result<Vec<StacItem>, FetchError> {
     let [west, south, east, north] = bbox_wgs84;
-    let mut url = format!(
+    let first = format!(
         "{base}/search?{query}bbox={west:.6},{south:.6},{east:.6},{north:.6}&limit={limit}"
     );
     let mut items = Vec::new();
-    for _ in 0..MAX_PAGES {
-        let answer: Value = get_with_retries(fetcher, &url, |body| {
+    let what = format!("items of the collection `{collection}`");
+    follow_links(base, &what, MAX_PAGES, first, |url| {
+        let answer: Value = get_with_retries(fetcher, url, |body| {
             serde_json::from_slice(body)
-                .map_err(|e| http(&url, format!("the answer is no JSON: {e}")))
+                .map_err(|e| http(url, format!("the answer is no JSON: {e}")))
         })?;
         let Some(features) = answer.get("features").and_then(Value::as_array) else {
             return Err(http(
-                &url,
+                url,
                 format!("the answer for the collection `{collection}` has no features"),
             ));
         };
         items.extend(features.iter().filter_map(item_of));
-        let next = answer
-            .get("links")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .find(|link| link.get("rel").and_then(Value::as_str) == Some("next"))
-            .and_then(|link| link.get("href")?.as_str());
-        match next {
-            Some(next) => url = next.to_string(),
-            None => return Ok(items),
-        }
-    }
-    Err(http(
-        &url,
-        format!("the search for `{collection}` has more than {MAX_PAGES} pages"),
-    ))
+        Ok(next_link(&answer))
+    })?;
+    Ok(items)
 }
 
 #[cfg(test)]
@@ -250,11 +240,12 @@ mod tests {
     }
 
     #[test]
-    fn a_loop_of_next_links_stops_after_twenty_pages() {
+    fn a_loop_of_next_links_is_an_error_at_once() {
         let fetcher = MapFetcher::default();
         fetcher.insert(&first_url(), page(&[&item("617_38")], Some(&first_url())));
         let error = search(&fetcher, BASE, "dtm-cog", BBOX, 100).unwrap_err();
-        assert!(error.to_string().contains("more than 20 pages"), "{error}");
+        assert!(error.to_string().contains("leads back"), "{error}");
+        assert_eq!(fetcher.calls.get(), 1);
     }
 
     #[test]

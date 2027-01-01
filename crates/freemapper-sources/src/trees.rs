@@ -24,6 +24,7 @@ use crate::crs::{Crs, LatLon, ProjectedPoint};
 use crate::fetch::{FetchError, Fetcher, get_limited_with_retries};
 use crate::nas::PartFile;
 use crate::ogc_api::{AlkisError, FetchArea, invalid};
+use crate::pages::follow_links;
 pub use freemapper_adapter_api::extras::{TreeDataset, TreeFields, TreeFormat};
 use freemapper_adapter_api::records::AdapterId;
 
@@ -366,22 +367,14 @@ pub fn fetch_dataset(
         regions: vec![dataset.region.clone()],
     };
     for endpoint in dataset.endpoints.iter() {
-        let mut next = Some(dataset.url(endpoint, &area.region_bbox).ok_or_else(|| {
+        let first = dataset.url(endpoint, &area.region_bbox).ok_or_else(|| {
             FetchError::Alkis(invalid(format!("{}: area out of range", dataset.name)))
-        })?);
-        let mut pages = 0;
-        while let Some(url) = next.take() {
-            pages += 1;
-            if pages > MAX_PAGES {
-                return Err(FetchError::Alkis(invalid(format!(
-                    "{}: more than {MAX_PAGES} pages; choose a smaller area",
-                    dataset.name
-                ))));
-            }
+        })?;
+        follow_links(&dataset.name, "trees", MAX_PAGES, first, |url| {
             // An error page with status 200 is not a FeatureCollection and is asked again; an
             // answer over the cap is not.
             let answer =
-                get_limited_with_retries(fetcher, &url, &part()?, dataset.max_bytes, |bytes| {
+                get_limited_with_retries(fetcher, url, &part()?, dataset.max_bytes, |bytes| {
                     let text = String::from_utf8_lossy(bytes);
                     Ok(match dataset.format {
                         TreeFormat::Csv { .. } => parse_tree_csv(&text, dataset, area)?,
@@ -396,8 +389,8 @@ pub fn fetch_dataset(
                 }
             }
             fetched.skipped.extend(answer.skipped);
-            next = answer.next;
-        }
+            Ok(answer.next)
+        })?;
     }
     Ok(fetched)
 }

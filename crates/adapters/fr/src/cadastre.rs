@@ -11,8 +11,10 @@ use std::collections::HashSet;
 use freemapper_adapter_api::alkis::{AlkisPart, AlkisSource, FetchArea};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
-use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, one_line};
+use freemapper_adapter_api::fetch::{Fetcher, get_with_retries};
 use freemapper_georef::crs::{BoundingBox, Crs, ProjectedPoint};
+use freemapper_sources::geojson_page::read_document;
+use freemapper_sources::pages::{Page, Paging, fetch_pages};
 use serde_json::{Value, json};
 
 use crate::rasters::wms_epsg;
@@ -99,21 +101,8 @@ pub fn query_url(type_name: &str, degrees: [f64; 4], crs: Crs, start: usize) -> 
 
 /// The features of one answer and how many the service matched.
 fn read_page(body: &[u8], url: &str) -> Result<(Vec<Value>, Option<u64>), FetchError> {
-    let refused = |message: String| FetchError::Http {
-        url: url.to_string(),
-        message,
-    };
-    let start = || one_line(&String::from_utf8_lossy(&body[..body.len().min(300)]), 300);
-    let mut value: Value = serde_json::from_slice(body)
-        .map_err(|e| refused(format!("no GeoJSON in the answer ({e}): {}", start())))?;
-    let matched = value.get("numberMatched").and_then(Value::as_u64);
-    match value.get_mut("features").map(Value::take) {
-        Some(Value::Array(features)) => Ok((features, matched)),
-        _ => Err(refused(format!(
-            "the answer holds no list of features: {}",
-            start()
-        ))),
-    }
+    let (features, answer) = read_document(url, body)?;
+    Ok((features, answer["numberMatched"].as_u64()))
 }
 
 /// Every object of `type_name` in the box of `area`, page by page.
@@ -126,42 +115,38 @@ pub fn fetch_layer(
         url: WFS_URL.to_string(),
         message: "the map area lies outside its UTM zone".to_string(),
     })?;
-    let refused = |message: String| FetchError::Http {
-        url: WFS_URL.to_string(),
-        message,
+    let what = format!("objects of {type_name}");
+    let paging = Paging {
+        service: WFS_URL,
+        what: &what,
+        page_size: PAGE,
+        max_pages: MAX_PAGES,
     };
-    let mut out: Vec<Value> = Vec::new();
-    let mut seen = HashSet::new();
-    let mut start = 0;
-    for _ in 0..MAX_PAGES {
+    let mut all = None;
+    let mut out = fetch_pages(&paging, |start| {
         let url = query_url(type_name, degrees, area.crs, start);
         let (features, matched) = get_with_retries(fetcher, &url, |body| read_page(body, &url))?;
-        let answered = features.len();
-        start += answered;
-        out.extend(
-            features
-                .into_iter()
-                .filter(|f| text(f, "id").is_none_or(|id| seen.insert(id.to_string()))),
-        );
-        let done = match matched {
-            Some(all) => out.len() as u64 >= all,
-            None => answered < PAGE,
-        };
-        if done {
-            return Ok(out);
-        }
-        if answered == 0 {
-            return Err(refused(format!(
-                "the service gave {} of {} objects of {type_name}",
-                out.len(),
-                matched.unwrap_or_default()
-            )));
-        }
+        all = matched.map(|n| n as usize);
+        Ok(Page {
+            features,
+            matched: all,
+            more: false,
+        })
+    })?;
+    // An object sent on two pages is one object.
+    let mut seen = HashSet::new();
+    out.retain(|f| text(f, "id").is_none_or(|id| seen.insert(id.to_string())));
+    // Objects that come twice stand for others that never came.
+    if let Some(all) = all.filter(|all| out.len() < *all) {
+        return Err(FetchError::Http {
+            url: WFS_URL.to_string(),
+            message: format!(
+                "the service gave {} of {all} objects of {type_name}",
+                out.len()
+            ),
+        });
     }
-    Err(refused(format!(
-        "the service lists more than {} objects of {type_name} for the map area",
-        MAX_PAGES * PAGE
-    )))
+    Ok(out)
 }
 
 fn text<'a>(properties: &'a Value, key: &str) -> Option<&'a str> {
@@ -463,6 +448,21 @@ mod tests {
         fetcher.insert(&url(0), collection(&[one(0), one(1)], 3));
         fetcher.insert(&url(2), collection(&[one(1)], 3));
         fetcher.insert(&url(3), collection(&[], 3));
+        let error = fetch_layer(&fetcher, BUILDINGS, &area())
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("same page twice"), "{error}");
+    }
+
+    /// The double need not stand at the end of the page before for the list to fall short.
+    #[test]
+    fn a_double_from_further_up_does_not_stand_for_a_missing_object() {
+        let fetcher = MapFetcher::default();
+        let degrees = wgs84_box(&area()).unwrap();
+        let one = |i: usize| feature(&format!("batiment.{i}"), json!({}));
+        let url = |start| query_url(BUILDINGS, degrees, Crs::Utm31, start);
+        fetcher.insert(&url(0), collection(&[one(0), one(1)], 3));
+        fetcher.insert(&url(2), collection(&[one(0)], 3));
         let error = fetch_layer(&fetcher, BUILDINGS, &area())
             .unwrap_err()
             .to_string();

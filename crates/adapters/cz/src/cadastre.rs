@@ -10,8 +10,9 @@
 use freemapper_adapter_api::alkis::{AlkisPart, AlkisSource, FetchArea};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
-use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, one_line};
+use freemapper_adapter_api::fetch::{Fetcher, get_with_retries};
 use freemapper_georef::crs::{BoundingBox, Crs};
+use freemapper_sources::geojson_page::read_document;
 use freemapper_sources::pages::{Page, Paging, fetch_pages};
 use serde_json::{Value, json};
 
@@ -122,27 +123,8 @@ pub fn query_url(service: &str, layer: u32, bbox: &BoundingBox, crs: Crs, offset
 /// (`exceededTransferLimit`); an error the service reports (HTTP 200 with an `error` object, or
 /// a page that is no feature collection) is an error naming it.
 pub fn read_page(body: &[u8], url: &str) -> Result<Page, FetchError> {
-    let refused = |message: String| FetchError::Http {
-        url: url.to_string(),
-        message,
-    };
-    let mut value: Value = serde_json::from_slice(body).map_err(|e| {
-        let start = one_line(&String::from_utf8_lossy(&body[..body.len().min(200)]), 200);
-        refused(format!("no GeoJSON in the answer ({e}): {start}"))
-    })?;
-    if let Some(error) = value.get("error") {
-        let message = error
-            .get("message")
-            .and_then(Value::as_str)
-            .unwrap_or("unknown error");
-        return Err(refused(format!(
-            "the service answered with an error: {message}"
-        )));
-    }
-    match value.get_mut("features").map(Value::take) {
-        Some(Value::Array(features)) => Ok(Page::of_geojson(features, &value)),
-        _ => Err(refused("the answer holds no list of features".to_string())),
-    }
+    let (features, answer) = read_document(url, body)?;
+    Ok(Page::of_geojson(features, &answer))
 }
 
 /// Every object of `layer` inside `bbox`, page by page, as long as the service says that more
@@ -459,7 +441,7 @@ mod tests {
         let error = fetch_layer(&fetcher, ZABAGED, 139, &bbox(), Crs::Utm33)
             .unwrap_err()
             .to_string();
-        assert!(error.contains("no GeoJSON"), "{error}");
+        assert!(error.contains("not GeoJSON"), "{error}");
     }
 
     #[test]

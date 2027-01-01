@@ -7,6 +7,7 @@
 //! services are REST only.
 
 use freemapper_sources::geojson_page::read_page_and_more;
+use freemapper_sources::pages::{Page, Paging, fetch_pages};
 use std::path::Path;
 
 use freemapper_adapter_api::permits::{DeclaredWfs, PermitFinding, PermitSource, PermitSourceInfo};
@@ -51,18 +52,23 @@ pub(crate) fn features(
     bbox: &Rect<f64>,
     part: &Path,
 ) -> Result<Vec<Value>, FetchError> {
-    let mut features = Vec::new();
-    for page in 0..MAX_PAGES {
-        let url = query_url(base, layer, out_fields, bbox, page * PAGE);
-        let (found, more) = get_limited_with_retries(fetcher, &url, part, MAX_BYTES, |bytes| {
+    let paging = Paging {
+        service: base,
+        what: "features",
+        page_size: PAGE,
+        max_pages: MAX_PAGES,
+    };
+    fetch_pages(&paging, |start| {
+        let url = query_url(base, layer, out_fields, bbox, start);
+        let (features, more) = get_limited_with_retries(fetcher, &url, part, MAX_BYTES, |bytes| {
             read_page_and_more(&url, bytes)
         })?;
-        features.extend(found);
-        if !more {
-            break;
-        }
-    }
-    Ok(features)
+        Ok(Page {
+            features,
+            matched: None,
+            more,
+        })
+    })
 }
 
 /// One layer of a REST table: its key (a plain name), its number in the map service and its
@@ -192,10 +198,7 @@ mod tests {
             &query_url(BASE, 7, "name", &bbox, 0),
             page("Liasscholle", true),
         );
-        fetcher.insert(
-            &query_url(BASE, 7, "name", &bbox, PAGE),
-            page("Wall", false),
-        );
+        fetcher.insert(&query_url(BASE, 7, "name", &bbox, 1), page("Wall", false));
         let source = RestSource {
             info: PermitSourceInfo {
                 key: "natur",
@@ -227,6 +230,53 @@ mod tests {
             })
             .collect();
         assert_eq!(names, [Some("Liasscholle".into()), Some("Wall".into())]);
+    }
+
+    fn one_point(name: &str, more: bool) -> Vec<u8> {
+        serde_json::to_vec(&serde_json::json!({"type": "FeatureCollection",
+            "exceededTransferLimit": more,
+            "features": [{"type": "Feature", "properties": {"name": name},
+                "geometry": {"type": "Point", "coordinates": [9.95, 51.54]}}]}))
+        .unwrap()
+    }
+
+    fn read_all(fetcher: &MapFetcher, bbox: &Rect<f64>) -> Result<Vec<Value>, FetchError> {
+        let part = tempfile::tempdir().unwrap();
+        features(fetcher, BASE, 7, "name", bbox, &part.path().join("p.part"))
+    }
+
+    /// A server whose transfer limit is below the page asked for sends less than a page: the next
+    /// one starts after what was sent, or the objects in between are lost.
+    #[test]
+    fn the_next_page_starts_after_the_objects_sent() {
+        let fetcher = MapFetcher::default();
+        let bbox = Rect::new(
+            geo_types::Coord { x: 9.9, y: 51.52 },
+            geo_types::Coord { x: 9.98, y: 51.56 },
+        );
+        fetcher.insert(&query_url(BASE, 7, "name", &bbox, 0), one_point("a", true));
+        fetcher.insert(&query_url(BASE, 7, "name", &bbox, 1), one_point("b", false));
+        assert_eq!(read_all(&fetcher, &bbox).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn a_list_without_end_is_an_error_and_not_a_part_of_it() {
+        let fetcher = MapFetcher::default();
+        let bbox = Rect::new(
+            geo_types::Coord { x: 9.9, y: 51.52 },
+            geo_types::Coord { x: 9.98, y: 51.56 },
+        );
+        for n in 0..MAX_PAGES {
+            for offset in [n, n * PAGE] {
+                fetcher.insert(
+                    &query_url(BASE, 7, "name", &bbox, offset),
+                    one_point(&format!("o{n}"), true),
+                );
+            }
+        }
+        let error = read_all(&fetcher, &bbox).unwrap_err().to_string();
+        assert!(error.contains("more than"), "{error}");
+        assert!(error.contains(BASE), "{error}");
     }
 
     #[test]

@@ -9,6 +9,7 @@ use freemapper_adapter_api::error::AdapterError;
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{ProviderInfo, RasterBackend, RasterKind};
 use freemapper_adapter_api::records::AdapterId;
+use freemapper_sources::pages::follow_links;
 use freemapper_sources::raster_fetch::{
     Within, fetch_area_heights, fetch_wms_orthophoto, warn_beyond_state,
 };
@@ -522,14 +523,16 @@ pub fn downloadcenter_files(
     // The page count from `paging.total`; without it, pages are read until a short one.
     let mut pages = None;
     let mut previous: Option<Files> = None;
-    for page in 1..=MAX_PAGES {
-        let url = listing_url(rest, product, district, page);
-        let (found, total, size, count) = get_with_retries(fetcher, &url, |b| {
-            parse_listing(rest, b).map_err(|m| refused(&url, m))
+    let mut page = 1;
+    let what = format!("files of {district}");
+    let first = listing_url(rest, product, district, page);
+    follow_links(rest, &what, MAX_PAGES as usize, first, |url| {
+        let (found, total, size, count) = get_with_retries(fetcher, url, |b| {
+            parse_listing(rest, b).map_err(|m| refused(url, m))
         })?;
         if !found.is_empty() && previous.as_ref() == Some(&found) {
             return Err(refused(
-                &url,
+                url,
                 format!("page {page} repeats page {}; the paging changed", page - 1),
             ));
         }
@@ -542,14 +545,10 @@ pub fn downloadcenter_files(
             Some(pages) => page < pages,
             None => count >= size,
         };
-        if !more {
-            return Ok(files);
-        }
-    }
-    Err(refused(
-        &listing_url(rest, product, district, 1),
-        format!("the listing has more than {MAX_PAGES} pages"),
-    ))
+        page += 1;
+        Ok(more.then(|| listing_url(rest, product, district, page)))
+    })?;
+    Ok(files)
 }
 
 fn offline_hint(rest: &str, what: &str) -> FetchError {
