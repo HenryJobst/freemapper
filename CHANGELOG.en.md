@@ -14,6 +14,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Maps in UTM 35N and 36N (Finland, Estonia, Norway) pass the suite's shared contract check, and the OCAD reader knows their grid codes (freemapper-core 0.58.2).
 - Permit notes from ArcGIS services (Germany): a long list no longer ends silently after 20 pages, and where the server sends less than a full page freemapper no longer skips objects.
 - Linux: the window of `freemapper gui` uses a newer version of the D-Bus library `zbus` (5.19.3). In the old one a request of another program could block the accessibility connection for good (RUSTSEC-2026-0752).
 
