@@ -2952,7 +2952,7 @@ fn adapters_list_shows_built_in_user_and_project_adapters() {
         "mine  Sample  from your folder  revision 2  checked never  hosts: geo.example.org  shares ground with: Brandenburg"
     );
     assert!(
-        lines[34].starts_with("Your adapters are read from "),
+        lines[count + 1].starts_with("Your adapters are read from "),
         "{out}"
     );
     assert!(err.starts_with("warning: the adapter in "), "{err}");
