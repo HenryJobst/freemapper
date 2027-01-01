@@ -3,6 +3,7 @@
 //! The adapter as the engine uses it: a fetch in each region against a served map, the estimate,
 //! the credit line and the regions of a map area.
 
+use freemapper_adapter_api::geometry::RegionBox;
 use std::path::{Path, PathBuf};
 
 use chrono::NaiveDate;
@@ -89,8 +90,8 @@ impl RasterProject for Project {
         &self.dir
     }
 
-    fn region_bbox(&self) -> BoundingBox {
-        self.area
+    fn region_bbox(&self) -> RegionBox {
+        RegionBox::in_region_crs(self.area)
     }
 
     fn crs(&self) -> Crs {
@@ -600,7 +601,7 @@ fn estimate_of(area: BoundingBox) -> Vec<(String, f64, Part)> {
     Belgium::new(&[])
         .estimate(
             &EstimateArea {
-                bbox_25833: km,
+                region_bbox: RegionBox::in_region_crs(km),
                 map_bbox: area,
                 today: today(),
             },

@@ -201,7 +201,7 @@ impl PointCloudBackend for LgbAlsBackend {
 
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
         let dir = self.dir(env.cache);
-        tiles_covering_grid(&area.bbox_25833, 1)
+        tiles_covering_grid(&area.region_bbox.get(), 1)
             .into_iter()
             .map(|tile| EstimateItem {
                 what: format!("LGB point cloud {}", tile.name()),
@@ -289,6 +289,7 @@ fn unpack_las(
 
 #[cfg(test)]
 mod tests {
+    use freemapper_adapter_api::geometry::RegionBox;
     use std::io::Write as _;
 
     use freemapper_adapter_api::registry::Registry;
@@ -679,7 +680,7 @@ mod tests {
             ..BBOX
         };
         let area = EstimateArea {
-            bbox_25833: bbox,
+            region_bbox: RegionBox::in_region_crs(bbox),
             map_bbox: bbox,
             today: "2026-11-12".parse().unwrap(),
         };

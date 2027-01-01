@@ -7,6 +7,7 @@
 //! states.
 
 use freemapper_adapter_api::codes;
+use freemapper_adapter_api::geometry::RegionBox;
 use freemapper_adapter_api::tags;
 use std::borrow::Cow;
 use std::collections::HashSet;
@@ -705,7 +706,7 @@ impl ExtraSet for Registers {
     fn fetch(
         &self,
         fetcher: &dyn Fetcher,
-        region_bbox: &BoundingBox,
+        region_bbox: &RegionBox,
         kind: MapKind,
     ) -> Vec<FetchedExtra> {
         fetch_extra_layers(fetcher, region_bbox, kind)
@@ -810,7 +811,7 @@ pub struct FetchedLayer {
 }
 
 /// Whether `region_bbox` (EPSG:25833) needs the Berlin services: the test of the Berlin ALKIS.
-pub fn near_berlin(region_bbox: &BoundingBox) -> bool {
+pub fn near_berlin(region_bbox: &RegionBox) -> bool {
     touches(BERLIN, region_bbox)
 }
 
@@ -819,7 +820,7 @@ pub fn near_berlin(region_bbox: &BoundingBox) -> bool {
 /// the others.
 pub fn fetch_extra_layers(
     fetcher: &dyn Fetcher,
-    region_bbox: &BoundingBox,
+    region_bbox: &RegionBox,
     kind: MapKind,
 ) -> Vec<FetchedLayer> {
     if !near_berlin(region_bbox) {
@@ -839,12 +840,12 @@ pub fn fetch_extra_layers(
 fn fetch_layer(
     fetcher: &dyn Fetcher,
     layer: &ExtraLayer,
-    region_bbox: &BoundingBox,
+    region_bbox: &RegionBox,
     kind: MapKind,
 ) -> Result<Vec<Value>, FetchError> {
     let mut features = Vec::new();
     for t in layer.types_for(kind) {
-        for mut feature in fetch_wfs(fetcher, layer.service, t.name, region_bbox)? {
+        for mut feature in fetch_wfs(fetcher, layer.service, t.name, &region_bbox.get())? {
             if layer.operating_only && !in_operation(&feature) {
                 continue;
             }
@@ -1246,6 +1247,7 @@ mod forest_tests {
 
 #[cfg(test)]
 mod tests {
+    use freemapper_adapter_api::geometry::RegionBox;
     use std::cell::{Cell, RefCell};
 
     use super::test_support::*;
@@ -1475,12 +1477,20 @@ mod tests {
     fn extra_layers_only_inside_berlin() {
         // Brandenburg only: no request at all, no layer.
         let fetcher = MapFetcher::default();
-        assert!(fetch_extra_layers(&fetcher, &STRAUSBERG, MapKind::Sprint).is_empty());
+        assert!(
+            fetch_extra_layers(
+                &fetcher,
+                &RegionBox::in_region_crs(STRAUSBERG),
+                MapKind::Sprint
+            )
+            .is_empty()
+        );
         assert_eq!(fetcher.calls.get(), 0);
 
         // Inside Berlin: every layer of the map kind, in table order; relief is for sprint only.
         let fetcher = extra_fetcher();
-        let sprint = fetch_extra_layers(&fetcher, &SCHOOL, MapKind::Sprint);
+        let sprint =
+            fetch_extra_layers(&fetcher, &RegionBox::in_region_crs(SCHOOL), MapKind::Sprint);
         let files: Vec<&str> = sprint.iter().map(|l| l.layer.file).collect();
         assert_eq!(
             files[..6],
@@ -1495,7 +1505,11 @@ mod tests {
         );
         assert_eq!(fetcher.calls.get(), 33);
         let fetcher = extra_fetcher();
-        let schoolyard = fetch_extra_layers(&fetcher, &SCHOOL, MapKind::Schoolyard);
+        let schoolyard = fetch_extra_layers(
+            &fetcher,
+            &RegionBox::in_region_crs(SCHOOL),
+            MapKind::Schoolyard,
+        );
         assert_eq!(schoolyard.len(), 14);
         assert!(schoolyard.iter().all(|l| l.layer.file != "relief"));
         assert_eq!(fetcher.calls.get(), 24);
@@ -1503,7 +1517,8 @@ mod tests {
         // A border area keeps the Berlin layers (nothing is served here, so they fail with a
         // missing service, but they are asked for).
         let fetcher = MapFetcher::default();
-        let border = fetch_extra_layers(&fetcher, &BORDER, MapKind::Sprint);
+        let border =
+            fetch_extra_layers(&fetcher, &RegionBox::in_region_crs(BORDER), MapKind::Sprint);
         assert_eq!(border.len(), 18);
         assert!(border.iter().all(|l| l.features.is_err()));
     }
@@ -1512,7 +1527,14 @@ mod tests {
     fn survey_layers_only_inside_berlin() {
         // Brandenburg only: no request for any of the survey, lighting or height layers.
         let fetcher = MapFetcher::default();
-        assert!(fetch_extra_layers(&fetcher, &STRAUSBERG, MapKind::Schoolyard).is_empty());
+        assert!(
+            fetch_extra_layers(
+                &fetcher,
+                &RegionBox::in_region_crs(STRAUSBERG),
+                MapKind::Schoolyard
+            )
+            .is_empty()
+        );
         assert_eq!(fetcher.calls.get(), 0);
 
         // The table: service, files and kinds of the new layers.
@@ -1610,7 +1632,7 @@ mod tests {
         // not get hydrants and play equipment. A type of a shared file only goes to its kinds.
         let fetcher = extra_fetcher();
         let files = |kind| -> Vec<&'static str> {
-            fetch_extra_layers(&fetcher, &SCHOOL, kind)
+            fetch_extra_layers(&fetcher, &RegionBox::in_region_crs(SCHOOL), kind)
                 .iter()
                 .map(|l| l.layer.file)
                 .filter(|f| !EXTRA_LAYERS[..6].iter().any(|p| p.file == *f))
@@ -1678,7 +1700,11 @@ mod tests {
     #[test]
     fn several_types_share_one_file() {
         let fetcher = extra_fetcher();
-        let layers = fetch_extra_layers(&fetcher, &SCHOOL, MapKind::Schoolyard);
+        let layers = fetch_extra_layers(
+            &fetcher,
+            &RegionBox::in_region_crs(SCHOOL),
+            MapKind::Schoolyard,
+        );
         let rails = layers
             .iter()
             .find(|l| l.layer.file == "sb-gelaender")
@@ -1727,7 +1753,11 @@ mod tests {
             ),
             body.to_string().into_bytes(),
         );
-        let layers = fetch_extra_layers(&fetcher, &SCHOOL, MapKind::Schoolyard);
+        let layers = fetch_extra_layers(
+            &fetcher,
+            &RegionBox::in_region_crs(SCHOOL),
+            MapKind::Schoolyard,
+        );
         let rails = layers
             .iter()
             .find(|l| l.layer.file == "sb-gelaender")
@@ -1745,7 +1775,11 @@ mod tests {
             &SCHOOL,
         );
         fetcher.failing.borrow_mut().push(url);
-        let layers = fetch_extra_layers(&fetcher, &SCHOOL, MapKind::Schoolyard);
+        let layers = fetch_extra_layers(
+            &fetcher,
+            &RegionBox::in_region_crs(SCHOOL),
+            MapKind::Schoolyard,
+        );
         let by_file = |file: &str| layers.iter().find(|l| l.layer.file == file).unwrap();
         assert!(by_file("sb-gelaender").features.is_err());
         assert!(by_file("sb-mauer").features.is_ok());
@@ -1774,7 +1808,8 @@ mod tests {
         // The fixtures carry all four; the date is a property of the stored feature, a missing
         // id gets the dataset date and a flag.
         let fetcher = extra_fetcher();
-        let layers = fetch_extra_layers(&fetcher, &SCHOOL, MapKind::Sprint);
+        let layers =
+            fetch_extra_layers(&fetcher, &RegionBox::in_region_crs(SCHOOL), MapKind::Sprint);
         let dates = |file: &str| -> Vec<String> {
             layers
                 .iter()
@@ -1822,7 +1857,11 @@ mod tests {
     #[test]
     fn multipoint_lamps_split() {
         let fetcher = extra_fetcher();
-        let layers = fetch_extra_layers(&fetcher, &SCHOOL, MapKind::Schoolyard);
+        let layers = fetch_extra_layers(
+            &fetcher,
+            &RegionBox::in_region_crs(SCHOOL),
+            MapKind::Schoolyard,
+        );
         let lamps = layers
             .iter()
             .find(|l| l.layer.file == "beleuchtung")
@@ -1943,7 +1982,8 @@ mod tests {
     fn empty_layer_is_stored_not_an_error() {
         // The hedge layer has no feature in the school area: an empty collection, not an error.
         let fetcher = extra_fetcher();
-        let layers = fetch_extra_layers(&fetcher, &SCHOOL, MapKind::Sprint);
+        let layers =
+            fetch_extra_layers(&fetcher, &RegionBox::in_region_crs(SCHOOL), MapKind::Sprint);
         let hedges = layers
             .iter()
             .find(|l| l.layer.file == "vegetation-linien")

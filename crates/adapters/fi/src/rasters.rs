@@ -564,6 +564,7 @@ impl RasterBackend for NlsRasters {
 pub(crate) mod tests {
     use super::*;
     use freemapper_adapter_api::error::AdapterError;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::project::{RasterProject, RasterRecords};
     use freemapper_adapter_api::records::{NdsmRecord, TileRecord, WcsRecord, WmsRecord};
     use freemapper_adapter_api::testing::MapFetcher;
@@ -1255,7 +1256,7 @@ pub(crate) mod tests {
             &stored,
             &RasterArea {
                 bbox: area(),
-                region_bbox: area(),
+                region_bbox: RegionBox::in_region_crs(area()),
             },
         );
         assert!(matches!(inputs.dsm, Some(Ok(HeightInput::PointClouds))));
@@ -1279,7 +1280,7 @@ pub(crate) mod tests {
         let cache = freemapper_adapter_api::cache::CacheDir::new(scratch.path().join("cache"));
         let items = NlsRasters::new().estimate(
             &EstimateArea {
-                bbox_25833: bbox,
+                region_bbox: RegionBox::in_region_crs(bbox),
                 map_bbox: bbox,
                 today: chrono::NaiveDate::from_ymd_opt(2026, 12, 22).unwrap(),
             },
@@ -1321,8 +1322,8 @@ pub(crate) mod tests {
             &self.dir
         }
 
-        fn region_bbox(&self) -> BoundingBox {
-            area()
+        fn region_bbox(&self) -> RegionBox {
+            RegionBox::in_region_crs(area())
         }
 
         fn crs(&self) -> Crs {

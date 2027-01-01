@@ -262,6 +262,7 @@ fn download_tile(
 
 #[cfg(test)]
 mod tests {
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::registry::Registry;
 
     use super::*;
@@ -569,7 +570,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(dir.path().to_path_buf());
         let area = EstimateArea {
-            bbox_25833: BBOX,
+            region_bbox: RegionBox::in_region_crs(BBOX),
             map_bbox: BoundingBox {
                 max_e: 392_100.0,
                 ..BBOX

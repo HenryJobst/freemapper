@@ -2,6 +2,7 @@
 
 //! What the tests of the adapter share.
 
+use freemapper_adapter_api::geometry::RegionBox;
 use std::path::PathBuf;
 
 use freemapper_adapter_api::cache::CacheDir;
@@ -11,7 +12,7 @@ use freemapper_adapter_api::note::Note;
 use freemapper_adapter_api::project::{RasterProject, RasterRecords};
 use freemapper_adapter_api::records::{NdsmRecord, TileRecord, WcsRecord, WmsRecord};
 use freemapper_adapter_api::registry::Registry;
-use freemapper_georef::crs::{BoundingBox, Crs};
+use freemapper_georef::crs::Crs;
 
 /// Runs `run` with an online environment on `fetcher`; the notes are dropped.
 pub fn with_env<T>(fetcher: &dyn Fetcher, run: impl FnOnce(&mut AdapterEnv<'_>) -> T) -> T {
@@ -79,8 +80,8 @@ impl RasterProject for TestProject {
         &self.dir
     }
 
-    fn region_bbox(&self) -> BoundingBox {
-        crate::rasters::tests::area()
+    fn region_bbox(&self) -> RegionBox {
+        RegionBox::in_region_crs(crate::rasters::tests::area())
     }
 
     fn crs(&self) -> Crs {

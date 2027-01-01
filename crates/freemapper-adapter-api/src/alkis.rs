@@ -3,6 +3,7 @@
 //! ALKIS buildings and land use: the area they are fetched for, what a source delivers, and
 //! the trait a source implements.
 
+use crate::geometry::{REGION_CRS, RegionBox};
 use freemapper_georef::crs::{BoundingBox, Crs, ProjectedPoint};
 use serde_json::Value;
 
@@ -13,18 +14,18 @@ use crate::error::AdapterError;
 /// CRS with the box in it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FetchArea {
-    pub region_bbox: BoundingBox,
+    pub region_bbox: RegionBox,
     pub crs: Crs,
     /// The area in `crs`.
     pub bbox: BoundingBox,
 }
 
 impl FetchArea {
-    pub fn new(region_bbox: BoundingBox, crs: Crs) -> Self {
+    pub fn new(region_bbox: RegionBox, crs: Crs) -> Self {
         Self {
             region_bbox,
             crs,
-            bbox: bbox_in(&region_bbox, Crs::Utm33, crs),
+            bbox: bbox_in(&region_bbox.get(), REGION_CRS, crs),
         }
     }
 
@@ -34,7 +35,7 @@ impl FetchArea {
         if crs == self.crs {
             self.bbox
         } else {
-            bbox_in(&self.region_bbox, Crs::Utm33, crs)
+            bbox_in(&self.region_bbox.get(), REGION_CRS, crs)
         }
     }
 }
@@ -110,6 +111,7 @@ pub trait AlkisSource: Send + Sync {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::geometry::RegionBox;
 
     #[test]
     fn the_area_in_another_crs_is_the_envelope_of_its_outline() {
@@ -120,7 +122,7 @@ mod tests {
             max_e: 166_000.0,
             max_n: 5_946_000.0,
         };
-        let area = FetchArea::new(region_bbox, Crs::Utm32);
+        let area = FetchArea::new(RegionBox::in_region_crs(region_bbox), Crs::Utm32);
         // The map's CRS and EPSG:25833 are exact.
         assert_eq!(area.bbox_for(Crs::Utm33), region_bbox);
         assert_eq!(area.bbox_for(Crs::Utm32), area.bbox);
@@ -130,6 +132,9 @@ mod tests {
         assert!(width > 1_000.0 && width < 1_200.0, "{width}");
         assert!(height > 1_000.0 && height < 1_200.0, "{height}");
         // A map in EPSG:25833 keeps its box.
-        assert_eq!(FetchArea::new(region_bbox, Crs::Utm33).bbox, region_bbox);
+        assert_eq!(
+            FetchArea::new(RegionBox::in_region_crs(region_bbox), Crs::Utm33).bbox,
+            region_bbox
+        );
     }
 }

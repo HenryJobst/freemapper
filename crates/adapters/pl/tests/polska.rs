@@ -3,6 +3,7 @@
 //! The adapter `polska`: where Poland lies and which OSM extracts a map area reads.
 
 use freemapper_adapter_api::adapter::RegionAdapter;
+use freemapper_adapter_api::geometry::RegionBox;
 use freemapper_adapter_api::geometry::{contains_point_in, map_crs_in, within_margin};
 use freemapper_adapter_api::info::{Country, Coverage};
 use freemapper_adapter_api::registry::Registry;
@@ -39,7 +40,7 @@ fn extracts_of(adapter: &dyn RegionAdapter, bbox: &BoundingBox) -> Vec<String> {
         .filter(|(i, _)| {
             adapter
                 .extract_boundary(*i)
-                .is_none_or(|boundary| within_margin(boundary, bbox))
+                .is_none_or(|boundary| within_margin(boundary, &RegionBox::in_region_crs(*bbox)))
         })
         .map(|(_, extract)| extract.prefix.clone())
         .collect()
@@ -187,8 +188,14 @@ fn an_area_over_the_zone_border_has_the_zone_of_its_centre() {
             max_n: b.northing,
         }
     };
-    assert_eq!(map_crs_in(&registry, &area(17.95)), Crs::Utm33);
-    assert_eq!(map_crs_in(&registry, &area(18.05)), Crs::Utm34);
+    assert_eq!(
+        map_crs_in(&registry, &RegionBox::in_region_crs(area(17.95))),
+        Crs::Utm33
+    );
+    assert_eq!(
+        map_crs_in(&registry, &RegionBox::in_region_crs(area(18.05))),
+        Crs::Utm34
+    );
 }
 
 /// The adapter declares itself (revision and day of its check) and has a policy that names the

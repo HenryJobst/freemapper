@@ -246,6 +246,7 @@ mod tests {
     use freemapper_adapter_api::env::AdapterEnv;
     use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
     use freemapper_adapter_api::fetch::FetchMode;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::pointcloud::PointCloudBackend;
     use freemapper_adapter_api::records::{Part, Store};
     use freemapper_adapter_api::registry::Registry;
@@ -619,7 +620,7 @@ mod tests {
             backend()
                 .estimate(
                     &EstimateArea {
-                        bbox_25833: area,
+                        region_bbox: RegionBox::in_region_crs(area),
                         map_bbox: area,
                         today: NaiveDate::from_ymd_opt(2026, 11, 27).unwrap(),
                     },
@@ -649,7 +650,7 @@ mod tests {
         };
         let items = backend().estimate(
             &EstimateArea {
-                bbox_25833: wide,
+                region_bbox: RegionBox::in_region_crs(wide),
                 map_bbox: wide,
                 today: NaiveDate::from_ymd_opt(2026, 11, 27).unwrap(),
             },

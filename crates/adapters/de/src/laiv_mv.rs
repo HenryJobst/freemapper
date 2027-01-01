@@ -766,7 +766,14 @@ pub mod test_support {
         let tiles: Vec<TileId> = crate::tiles::tiles_covering_grid(bbox, 2)
             .into_iter()
             // `regions_for` adds 100 m around the box: the tile itself.
-            .filter(|tile| touches(MECKLENBURG_VORPOMMERN, &tile.bounds_km(2).buffered(-100.0)))
+            .filter(|tile| {
+                touches(
+                    MECKLENBURG_VORPOMMERN,
+                    &freemapper_adapter_api::geometry::RegionBox::in_region_crs(
+                        tile.bounds_km(2).buffered(-100.0),
+                    ),
+                )
+            })
             .collect();
         for (model, date, lift) in [
             (Model::Dgm1, "2024-03-01", 5.0),

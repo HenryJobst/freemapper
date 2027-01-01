@@ -604,6 +604,7 @@ mod tests {
     use crate::crs::Crs;
     use crate::fetch::test_support::{MapFetcher, geotiff, solid_jpeg};
     use crate::sources::zip_range::test_support::archive;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::records::{WcsRecord, stored_bbox};
     use freemapper_sources::raster_fetch::{SURFACE_RELPATH, TERRAIN_RELPATH};
     use std::path::Path;
@@ -1222,8 +1223,8 @@ mod tests {
             &self.dir
         }
 
-        fn region_bbox(&self) -> BoundingBox {
-            jena()
+        fn region_bbox(&self) -> RegionBox {
+            RegionBox::in_region_crs(jena())
         }
 
         fn crs(&self) -> Crs {

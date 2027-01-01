@@ -21,6 +21,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- Intern: Die Box, die über die Länder entscheidet, hat einen eigenen Typ und lässt sich nicht mehr mit der Box der Karte verwechseln. Keine Karte ändert sich (ADR 0334).
 - Englisch steht vorn: `README.md`, `CHANGELOG.md` und die übrigen Dokumente sind englisch, Deutsch steht in `X.de.md`, und freemapper.de ist englisch mit Deutsch unter `/de/` (ADR 0333).
 - Die Beispielübersicht ist wie auf der Website gegliedert: alle Länder alphabetisch in [`examples/README.md`](examples/README.de.md), die 16 Bundesländer und die MTBO-Karten auf der Seite [Beispiele aus Deutschland](examples/deutschland.md). `international.md` verweist nur noch dorthin.
 - Intern: Ein Adapter für ein Land besteht jetzt aus einer gemeinsamen Hülle und dem, was nur ihm gehört. Ein neues Land ändert außerhalb seines Pakets nur noch wenige Stellen, und `docs/adapters/en.md` beschreibt den Weg (ADR 0324).

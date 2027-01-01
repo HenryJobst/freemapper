@@ -342,6 +342,7 @@ impl PointCloudBackend for FlandersClouds {
 #[cfg(test)]
 mod tests {
     use freemapper_adapter_api::fetch::Fetcher;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::note::Note;
     use freemapper_adapter_api::registry::Registry;
     use freemapper_adapter_api::testing::MapFetcher;
@@ -735,7 +736,7 @@ mod tests {
             let cache = CacheDir::new(scratch.path().to_path_buf());
             let estimate = clouds().estimate(
                 &EstimateArea {
-                    bbox_25833: bbox,
+                    region_bbox: RegionBox::in_region_crs(bbox),
                     map_bbox: bbox,
                     today: NaiveDate::from_ymd_opt(2026, 12, 24).unwrap(),
                 },
@@ -752,7 +753,7 @@ mod tests {
         let estimate = |bbox: BoundingBox| {
             clouds().estimate(
                 &EstimateArea {
-                    bbox_25833: bbox,
+                    region_bbox: RegionBox::in_region_crs(bbox),
                     map_bbox: bbox,
                     today: NaiveDate::from_ymd_opt(2026, 12, 24).unwrap(),
                 },
@@ -859,7 +860,7 @@ mod tests {
         assert!(backend.cached(&cache, &record("Tile_other")).is_none());
         let estimate = backend.estimate(
             &EstimateArea {
-                bbox_25833: area(),
+                region_bbox: RegionBox::in_region_crs(area()),
                 map_bbox: area(),
                 today: NaiveDate::from_ymd_opt(2026, 12, 24).unwrap(),
             },

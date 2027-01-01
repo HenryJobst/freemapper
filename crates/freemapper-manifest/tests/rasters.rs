@@ -3,6 +3,7 @@
 //! The rasters a manifest declares as services: the services of the readers they build, the
 //! backend that fetches them for a map area, and the backends a manifest names.
 
+use freemapper_adapter_api::geometry::RegionBox;
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -109,8 +110,8 @@ impl RasterProject for TestProject {
         &self.dir
     }
 
-    fn region_bbox(&self) -> BoundingBox {
-        SAMPLE
+    fn region_bbox(&self) -> RegionBox {
+        RegionBox::in_region_crs(SAMPLE)
     }
 
     fn crs(&self) -> Crs {
@@ -588,7 +589,7 @@ fn the_adapter_fetches_what_its_manifest_declares() {
         max_n: 5_701_000.0,
     };
     let area = EstimateArea {
-        bbox_25833: bbox,
+        region_bbox: RegionBox::in_region_crs(bbox),
         map_bbox: bbox,
         today: today(),
     };
@@ -671,12 +672,12 @@ fn a_wcs_terrain_alone_is_fetched_and_says_that_there_is_no_orthophoto() {
         },
         &RasterArea {
             bbox: SAMPLE,
-            region_bbox: SAMPLE,
+            region_bbox: RegionBox::in_region_crs(SAMPLE),
         },
     );
     assert!(matches!(inputs.orthophoto, Ok(OrthophotoInput::Absent)));
     let area = EstimateArea {
-        bbox_25833: SAMPLE,
+        region_bbox: RegionBox::in_region_crs(SAMPLE),
         map_bbox: SAMPLE,
         today: today(),
     };

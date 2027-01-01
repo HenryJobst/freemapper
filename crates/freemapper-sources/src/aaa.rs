@@ -438,6 +438,7 @@ mod tests {
     use crate::nas::test_support::EMPTY;
     use freemapper_adapter_api::cache::CacheDir;
     use freemapper_adapter_api::fetch::FetchMode;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::records::AdapterId;
 
     const URL: &str = "https://opendata.lgln.niedersachsen.de/doorman/noauth/alkishb_wfs_sf";
@@ -822,7 +823,7 @@ mod tests {
             square_bez: Some(Cow::Borrowed("ohne Unterart (Bremen)")),
             cache_dir: Cow::Borrowed("geobremen"),
         };
-        let area = FetchArea::new(STATION, Crs::Utm32);
+        let area = FetchArea::new(RegionBox::in_region_crs(STATION), Crs::Utm32);
         let buildings = source.buildings(&mut env, &area).unwrap();
         assert_eq!(buildings.crs, Crs::Utm32);
         assert_eq!(buildings.features.len(), 6);

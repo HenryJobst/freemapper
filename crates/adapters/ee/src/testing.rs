@@ -2,6 +2,7 @@
 
 //! A project folder for the tests of this crate.
 
+use freemapper_adapter_api::geometry::RegionBox;
 use std::path::{Path, PathBuf};
 
 use freemapper_adapter_api::error::AdapterError;
@@ -53,8 +54,8 @@ impl RasterProject for TestProject {
         &self.dir
     }
 
-    fn region_bbox(&self) -> BoundingBox {
-        self.area
+    fn region_bbox(&self) -> RegionBox {
+        RegionBox::in_region_crs(self.area)
     }
 
     fn crs(&self) -> Crs {

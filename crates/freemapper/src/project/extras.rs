@@ -9,6 +9,7 @@
 //! not be fetched keeps its stored file while that still covers the area, and is left out
 //! otherwise; each case is reported.
 
+use freemapper_adapter_api::geometry::RegionBox;
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -344,7 +345,7 @@ pub(crate) fn fetch_key_into(
     key: &str,
     dir: &Path,
     fetcher: &dyn Fetcher,
-    region_bbox: &BoundingBox,
+    region_bbox: &RegionBox,
     kind: MapKind,
     mode: FetchMode,
     skip: bool,
@@ -400,7 +401,7 @@ pub(crate) fn fetch_set_into(
     set: &dyn ExtraSet,
     dir: &Path,
     fetcher: &dyn Fetcher,
-    region_bbox: &BoundingBox,
+    region_bbox: &RegionBox,
     kind: MapKind,
     mode: FetchMode,
     skip: bool,
@@ -413,7 +414,7 @@ pub(crate) fn fetch_set_into(
         touches_region_in(adapter, region_bbox),
         mode,
         skip,
-        region_bbox,
+        &region_bbox.get(),
         previous,
         progress,
         |_| {
@@ -477,7 +478,7 @@ pub(crate) fn fetch_template_key_into(
     mode: FetchMode,
     skip: bool,
     map_crs: Crs,
-    region_bbox: &BoundingBox,
+    region_bbox: &RegionBox,
     bbox: &BoundingBox,
     record: &mut Option<WmsRecord>,
     progress: &mut dyn FnMut(Note),
@@ -805,6 +806,7 @@ pub(crate) fn stored(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper_adapter_api::geometry::RegionBox;
     use serde_json::json;
 
     /// The family of Berlin's registers and surveys, the one set there is.
@@ -1295,7 +1297,7 @@ mod tests {
             fn fetch(
                 &self,
                 fetcher: &dyn Fetcher,
-                _region_bbox: &BoundingBox,
+                _region_bbox: &RegionBox,
                 kind: freemapper_contract::MapKind,
             ) -> Vec<FetchedExtra> {
                 self.layers(kind)
@@ -1362,7 +1364,7 @@ mod tests {
                     set,
                     dir.path(),
                     &fetcher,
-                    bbox,
+                    &RegionBox::in_region_crs(*bbox),
                     kind,
                     FetchMode::Online,
                     false,
@@ -1420,7 +1422,7 @@ mod tests {
                 set,
                 dir.path(),
                 &fetcher,
-                &INSIDE,
+                &RegionBox::in_region_crs(INSIDE),
                 MapKind::Schoolyard,
                 FetchMode::Online,
                 false,
@@ -1451,7 +1453,7 @@ mod tests {
                 "wrecks",
                 dir.path(),
                 &fetcher,
-                &INSIDE,
+                &RegionBox::in_region_crs(INSIDE),
                 MapKind::Sprint,
                 FetchMode::Online,
                 false,
@@ -1481,7 +1483,7 @@ mod tests {
                 fn fetch(
                     &self,
                     _: &dyn Fetcher,
-                    _: &BoundingBox,
+                    _: &RegionBox,
                     _: freemapper_contract::MapKind,
                 ) -> Vec<FetchedExtra> {
                     Vec::new()
@@ -1617,7 +1619,7 @@ mod tests {
                     self.mode,
                     skip,
                     crs,
-                    bbox,
+                    &RegionBox::in_region_crs(*bbox),
                     bbox,
                     &mut self.record,
                     &mut |note: Note| self.said.push(note.to_string()),

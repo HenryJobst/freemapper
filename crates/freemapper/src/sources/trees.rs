@@ -3,6 +3,7 @@
 //! Tree cadastres of cities. The reader moved to `freemapper-sources` as `trees` (ADR 0082);
 //! this module keeps the old paths working and holds what picks a dataset by state.
 
+use freemapper_adapter_api::geometry::RegionBox;
 pub use freemapper_sources::trees::*;
 
 use crate::adapters::{RegionAdapter, Registry, asking, registry};
@@ -22,7 +23,7 @@ pub fn all_tree_datasets() -> impl Iterator<Item = &'static TreeDataset> {
 /// The datasets a map area needs: those whose envelope the part of the area inside their state
 /// intersects (the envelope of Potsdam reaches into Berlin, which has its own register).
 /// `region_bbox` is the area in EPSG:25833.
-pub fn tree_datasets_for(region_bbox: &BoundingBox) -> Vec<&'static TreeDataset> {
+pub fn tree_datasets_for(region_bbox: &RegionBox) -> Vec<&'static TreeDataset> {
     needed_in(registry(), region_bbox)
         .map(|(_, dataset)| dataset)
         .collect()
@@ -32,7 +33,7 @@ pub fn tree_datasets_for(region_bbox: &BoundingBox) -> Vec<&'static TreeDataset>
 /// adapter that brings it, in the order of the registry.
 fn needed_in<'a, 'b>(
     registry: &'a Registry,
-    region_bbox: &'b BoundingBox,
+    region_bbox: &'b RegionBox,
 ) -> impl Iterator<Item = (&'a dyn RegionAdapter, &'a TreeDataset)> + use<'a, 'b> {
     registry
         .adapters()
@@ -47,7 +48,7 @@ fn needed_in<'a, 'b>(
 
 /// Whether the area in `region_bbox` (EPSG:25833) needs `dataset` of `adapter`. The state is
 /// the adapter that brings the dataset, not what its row names.
-fn needs(adapter: &dyn RegionAdapter, dataset: &TreeDataset, region_bbox: &BoundingBox) -> bool {
+fn needs(adapter: &dyn RegionAdapter, dataset: &TreeDataset, region_bbox: &RegionBox) -> bool {
     let area = FetchArea::new(*region_bbox, Crs::Utm33).bbox_for(dataset.crs);
     if !intersects(&area, &dataset.envelope) {
         return false;
@@ -63,7 +64,7 @@ fn needs(adapter: &dyn RegionAdapter, dataset: &TreeDataset, region_bbox: &Bound
         max_e: area.max_e.min(e.max_e),
         max_n: area.max_n.min(e.max_n),
     };
-    touches_region_in(adapter, &clip)
+    touches_region_in(adapter, &RegionBox::in_region_crs(clip))
 }
 
 fn intersects(a: &BoundingBox, b: &BoundingBox) -> bool {
@@ -115,6 +116,7 @@ fn fetch_tree_layer(
 // states are adapters.
 #[cfg(test)]
 mod tests {
+    use freemapper_adapter_api::geometry::RegionBox;
     use std::path::PathBuf;
 
     use super::*;
@@ -149,7 +151,11 @@ mod tests {
         let urls: Vec<String> = POTSDAM
             .endpoints
             .iter()
-            .map(|e| POTSDAM.url(e, &sanssouci()).unwrap())
+            .map(|e| {
+                POTSDAM
+                    .url(e, &RegionBox::in_region_crs(sanssouci()))
+                    .unwrap()
+            })
             .collect();
         assert_eq!(urls.len(), 3);
         for (i, url) in urls.iter().enumerate() {
@@ -185,7 +191,7 @@ mod tests {
     #[test]
     fn trees_only_inside_the_dataset_envelope() {
         let names = |bbox: &BoundingBox| -> Vec<&str> {
-            tree_datasets_for(bbox)
+            tree_datasets_for(&RegionBox::in_region_crs(*bbox))
                 .iter()
                 .map(|d| d.id.as_ref())
                 .collect()
@@ -231,7 +237,12 @@ mod tests {
         for outside in [strausberg, mitte, kladow, dresden] {
             assert!(names(&outside).is_empty(), "{outside:?}");
             assert!(
-                fetch_tree_layers(&fetcher, &FetchArea::new(outside, Crs::Utm33), &part).is_empty()
+                fetch_tree_layers(
+                    &fetcher,
+                    &FetchArea::new(RegionBox::in_region_crs(outside), Crs::Utm33),
+                    &part
+                )
+                .is_empty()
             );
         }
         assert_eq!(fetcher.calls.get(), 0);
@@ -248,7 +259,11 @@ mod tests {
             &POTSDAM.endpoints[2],
             br#"{"type":"FeatureCollection","features":[]}"#.to_vec(),
         );
-        let layers = fetch_tree_layers(&fetcher, &FetchArea::new(sanssouci(), Crs::Utm33), &part);
+        let layers = fetch_tree_layers(
+            &fetcher,
+            &FetchArea::new(RegionBox::in_region_crs(sanssouci()), Crs::Utm33),
+            &part,
+        );
         assert_eq!(fetcher.calls.get(), 3);
         assert_eq!(layers.len(), 1);
         let trees = layers[0].features.as_ref().unwrap();
@@ -269,7 +284,7 @@ mod tests {
         let scratch = tempfile::tempdir().unwrap();
         let part_path = scratch.path().join("answer.geojson.part");
         let part = || -> Result<PathBuf, FetchError> { Ok(part_path.clone()) };
-        let area = FetchArea::new(sanssouci(), Crs::Utm33);
+        let area = FetchArea::new(RegionBox::in_region_crs(sanssouci()), Crs::Utm33);
         let fetched = |hosts: Option<&[&str]>| {
             let registry = square(None, hosts);
             let fetcher = MapFetcher::default();
@@ -306,7 +321,7 @@ mod tests {
         let scratch = tempfile::tempdir().unwrap();
         let part_path = scratch.path().join("answer.geojson.part");
         let part = || -> Result<PathBuf, FetchError> { Ok(part_path.clone()) };
-        let area = FetchArea::new(sanssouci(), Crs::Utm33);
+        let area = FetchArea::new(RegionBox::in_region_crs(sanssouci()), Crs::Utm33);
         let registry = square(None, Some(&["geo.example.org"]));
         let fetcher = MapFetcher::default();
         fetcher.insert_prefix(
@@ -349,7 +364,7 @@ mod tests {
                 max_e: min_e + 500.0,
                 max_n: 4_500.0,
             };
-            FetchArea::new(bbox, Crs::Utm33)
+            FetchArea::new(RegionBox::in_region_crs(bbox), Crs::Utm33)
         };
         // The far region may ask the host of the dataset: that must not help the square.
         let fetched = |hosts: &[&str], area: &FetchArea| {
@@ -389,7 +404,7 @@ mod tests {
         let scratch = tempfile::tempdir().unwrap();
         let part_path = scratch.path().join("answer.geojson.part");
         let part = || -> Result<PathBuf, FetchError> { Ok(part_path.clone()) };
-        let area = FetchArea::new(sanssouci(), Crs::Utm33);
+        let area = FetchArea::new(RegionBox::in_region_crs(sanssouci()), Crs::Utm33);
         let size = test_support::POTSDAM.len() as u64;
         let fetcher = MapFetcher::default();
         for endpoint in POTSDAM.endpoints.iter() {
@@ -436,7 +451,11 @@ mod tests {
                 },
                 ..POTSDAM
             };
-            needs(registry().get(region.id()).unwrap(), &dataset, &area)
+            needs(
+                registry().get(region.id()).unwrap(),
+                &dataset,
+                &RegionBox::in_region_crs(area),
+            )
         };
         // The area touches both states, but the envelope covers only the Berlin side.
         let berlin_side = |region| needed(region, 374_300.0, 374_700.0);

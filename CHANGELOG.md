@@ -21,6 +21,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- Internal: the box that decides the regions has a type of its own, so it can no longer be swapped with the box of the map. No map changes (ADR 0334).
 - English comes first: `README.md`, `CHANGELOG.md` and the other documents are English, German is in `X.de.md`, and freemapper.de is English with German under `/de/` (ADR 0333).
 - The examples overview is ordered like the website: all countries alphabetically in [`examples/README.md`](examples/README.md), the 16 states and the MTBO maps on the page [Examples from Germany](examples/germany.md). `international.en.md` only points there.
 - Internal: the adapter of a country is now a shared shell plus what is its own. A new country changes only a few places outside its crate, and `docs/adapters/en.md` describes the way (ADR 0324).

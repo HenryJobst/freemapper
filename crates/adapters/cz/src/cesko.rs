@@ -193,6 +193,7 @@ mod tests {
     use chrono::NaiveDate;
     use freemapper_adapter_api::cache::CacheDir;
     use freemapper_adapter_api::credit::AlkisUse;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::records::AdapterId;
     use freemapper_adapter_api::records::WcsRecord;
     use freemapper_georef::crs::BoundingBox;
@@ -307,7 +308,7 @@ mod tests {
         let cache = CacheDir::new(std::env::temp_dir().join("freemapper-cz-adapter-estimate"));
         let items = cesko.estimate(
             &EstimateArea {
-                bbox_25833: bbox,
+                region_bbox: RegionBox::in_region_crs(bbox),
                 map_bbox: bbox,
                 today: NaiveDate::from_ymd_opt(2026, 11, 26).unwrap(),
             },

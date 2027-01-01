@@ -239,7 +239,7 @@ impl RegionAdapter for Austria {
     /// has the buildings.
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
         let mut items = self.rasters.estimate(area, env);
-        if self.buildings.service_for(&area.bbox_25833) == buildings::Service::Bev {
+        if self.buildings.service_for(&area.region_bbox) == buildings::Service::Bev {
             let b = &area.map_bbox;
             let km2 = (b.max_e - b.min_e) * (b.max_n - b.min_n) / 1.0e6;
             items.push(EstimateItem {
@@ -278,6 +278,7 @@ mod tests {
     use chrono::NaiveDate;
     use freemapper_adapter_api::credit::UsedSources;
     use freemapper_adapter_api::env::AdapterEnv;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::records::AdapterId;
     use freemapper_adapter_api::records::{WcsRecord, WmsRecord};
     use geo::Contains;
@@ -495,7 +496,10 @@ mod tests {
     #[test]
     fn the_buildings_come_from_the_service_of_tirol_or_vienna_and_from_the_bev_elsewhere() {
         let at = Austria::new(&[]);
-        let service = |lat, lon| at.buildings.service_for(&window_at(lat, lon));
+        let service = |lat, lon| {
+            at.buildings
+                .service_for(&RegionBox::in_region_crs(window_at(lat, lon)))
+        };
         // Innsbruck and Vienna have a service of their state, Salzburg and Graz have the BEV.
         assert_eq!(service(47.2692, 11.4041), buildings::Service::Tirol);
         assert_eq!(service(48.2082, 16.3738), buildings::Service::Wien);
@@ -505,8 +509,10 @@ mod tests {
         assert_eq!(service(47.6150, 12.1850), buildings::Service::Bev);
         // No building comes from OpenStreetMap, anywhere.
         for (lat, lon) in [(47.2692, 11.4041), (48.2082, 16.3738), (47.8095, 13.0550)] {
-            let area =
-                freemapper_adapter_api::alkis::FetchArea::new(window_at(lat, lon), Crs::Utm33);
+            let area = freemapper_adapter_api::alkis::FetchArea::new(
+                RegionBox::in_region_crs(window_at(lat, lon)),
+                Crs::Utm33,
+            );
             assert!(!at.buildings_from_osm_in(&area));
         }
         assert!(!at.buildings_from_osm());
@@ -596,7 +602,7 @@ mod tests {
         let cache = freemapper_adapter_api::cache::CacheDir::new(scratch.path().join("cache"));
         let items = at.estimate(
             &EstimateArea {
-                bbox_25833: bbox,
+                region_bbox: RegionBox::in_region_crs(bbox),
                 map_bbox: bbox,
                 today: NaiveDate::from_ymd_opt(2026, 11, 29).unwrap(),
             },
@@ -619,7 +625,7 @@ mod tests {
         let cache = freemapper_adapter_api::cache::CacheDir::new(scratch.path().join("cache"));
         let items = at.estimate(
             &EstimateArea {
-                bbox_25833: bbox,
+                region_bbox: RegionBox::in_region_crs(bbox),
                 map_bbox: bbox,
                 today: NaiveDate::from_ymd_opt(2026, 11, 30).unwrap(),
             },

@@ -3,6 +3,7 @@
 //! The services a manifest declares, as the readers ask them: ALKIS, the full ALKIS (NAS), tree
 //! cadastres, and what the declared rasters download.
 
+use freemapper_adapter_api::geometry::RegionBox;
 use std::borrow::Cow;
 use std::path::Path;
 
@@ -541,7 +542,7 @@ fn area() -> EstimateArea {
         max_n: 5_703_000.0,
     };
     EstimateArea {
-        bbox_25833: bbox,
+        region_bbox: RegionBox::in_region_crs(bbox),
         map_bbox: bbox,
         today: NaiveDate::from_ymd_opt(2026, 11, 11).unwrap(),
     }

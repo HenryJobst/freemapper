@@ -716,6 +716,7 @@ mod tests {
     use crate::sources::alkis_wfs::parse_gml;
     use crate::sources::alkis_wfs::test_support::{BW_BUILDINGS, BW_LAND_USE};
     use crate::sources::zip_range::test_support::archive;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::records::{WcsRecord, stored_bbox};
     use freemapper_sources::raster_fetch::{SURFACE_RELPATH, TERRAIN_RELPATH};
     use std::path::Path;
@@ -1084,12 +1085,12 @@ mod tests {
             progress: &mut |_| {},
         };
         let area = FetchArea::new(
-            BoundingBox {
+            RegionBox::in_region_crs(BoundingBox {
                 min_e: 511_780.0,
                 min_n: 5_403_760.0,
                 max_e: 511_920.0,
                 max_n: 5_403_930.0,
-            },
+            }),
             Crs::Utm32,
         );
         let buildings = LglBwAlkis.buildings(&mut env, &area).unwrap();
@@ -1439,8 +1440,8 @@ mod tests {
             &self.dir
         }
 
-        fn region_bbox(&self) -> BoundingBox {
-            stuttgart()
+        fn region_bbox(&self) -> RegionBox {
+            RegionBox::in_region_crs(stuttgart())
         }
 
         fn crs(&self) -> Crs {

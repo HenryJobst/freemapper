@@ -89,6 +89,7 @@ impl AlkisSource for BerlinAlkis {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper_adapter_api::geometry::RegionBox;
 
     /// Every state asks its own service first, for the buildings and for the land use, in the
     /// CRS of that service.
@@ -135,12 +136,12 @@ mod tests {
         };
         // Kassel, a place both UTM zones can hold.
         let area = FetchArea::new(
-            crate::crs::BoundingBox {
+            RegionBox::in_region_crs(crate::crs::BoundingBox {
                 min_e: 100_000.0,
                 min_n: 5_700_000.0,
                 max_e: 100_200.0,
                 max_n: 5_700_200.0,
-            },
+            }),
             Crs::Utm33,
         );
         // Bremen streams its answers through a file in the cache.

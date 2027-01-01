@@ -247,6 +247,7 @@ mod tests {
     use chrono::NaiveDate;
     use freemapper_adapter_api::credit::UsedSources;
     use freemapper_adapter_api::env::AdapterEnv;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::pointcloud::PointCloudRecord;
     use freemapper_georef::crs::BoundingBox;
     use geo::Contains;
@@ -399,7 +400,7 @@ mod tests {
         let cache = freemapper_adapter_api::cache::CacheDir::new(scratch.path().join("cache"));
         let items = ch.estimate(
             &EstimateArea {
-                bbox_25833: bbox,
+                region_bbox: RegionBox::in_region_crs(bbox),
                 map_bbox: bbox,
                 today: NaiveDate::from_ymd_opt(2026, 11, 29).unwrap(),
             },
@@ -545,7 +546,7 @@ mod tests {
         );
         let items = clouds.estimate(
             &EstimateArea {
-                bbox_25833: bbox,
+                region_bbox: RegionBox::in_region_crs(bbox),
                 map_bbox: bbox,
                 today: NaiveDate::from_ymd_opt(2026, 11, 29).unwrap(),
             },

@@ -378,10 +378,10 @@ impl RasterBackend for LantmaterietBackend {
     }
 
     fn estimate(&self, area: &EstimateArea, _env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        let b = &area.bbox_25833;
+        let b = &area.region_bbox;
         let photo = EstimateItem {
             what: "Lantmäteriet orthophoto".to_string(),
-            megabytes: orthophoto::megabytes(b),
+            megabytes: orthophoto::megabytes(&b.get()),
             cached: false,
             part: Part::Orthophoto,
             store: Store::Project,
@@ -389,7 +389,7 @@ impl RasterBackend for LantmaterietBackend {
         vec![
             EstimateItem {
                 what: "Lantmäteriet terrain model".to_string(),
-                megabytes: (b.width() * b.height() / 1e6 * MB_PER_KM2).max(0.1),
+                megabytes: (b.get().width() * b.get().height() / 1e6 * MB_PER_KM2).max(0.1),
                 cached: false,
                 part: Part::Terrain,
                 store: Store::Project,
@@ -421,6 +421,7 @@ impl RasterBackend for LantmaterietBackend {
 
 #[cfg(test)]
 mod tests {
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_sources::raster_fetch::WMS_ORTHOPHOTO_RELPATH;
     use std::cell::Cell;
     use std::path::{Path, PathBuf};
@@ -614,8 +615,8 @@ mod tests {
             &self.dir
         }
 
-        fn region_bbox(&self) -> BoundingBox {
-            area()
+        fn region_bbox(&self) -> RegionBox {
+            RegionBox::in_region_crs(area())
         }
 
         fn crs(&self) -> Crs {
@@ -712,7 +713,7 @@ mod tests {
             },
             &RasterArea {
                 bbox: area(),
-                region_bbox: area(),
+                region_bbox: RegionBox::in_region_crs(area()),
             },
         );
         assert!(matches!(inputs.dsm, Some(Ok(HeightInput::PointClouds))));
@@ -987,7 +988,7 @@ mod tests {
         };
         let items = backend().estimate(
             &EstimateArea {
-                bbox_25833: two_km2,
+                region_bbox: RegionBox::in_region_crs(two_km2),
                 map_bbox: two_km2,
                 today: NaiveDate::from_ymd_opt(2026, 11, 27).unwrap(),
             },

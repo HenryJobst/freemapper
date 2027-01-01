@@ -2,6 +2,7 @@
 
 //! British bare-earth terrain, read in the National Grid and warped into the map's UTM zone.
 
+use freemapper_adapter_api::geometry::RegionBox;
 use std::{fs, io::Cursor, path::Path};
 
 use freemapper_adapter_api::cache::STALE_PART_AGE;
@@ -170,10 +171,10 @@ impl BritishTerrain {
     }
 
     /// The nation of the centre of the area: its model names the estimate and the cell size.
-    fn source(&self, bbox: &BoundingBox) -> Source {
+    fn source(&self, bbox: &RegionBox) -> Source {
         let centre = Point::new(
-            (bbox.min_e + bbox.max_e) / 2.0,
-            (bbox.min_n + bbox.max_n) / 2.0,
+            (bbox.get().min_e + bbox.get().max_e) / 2.0,
+            (bbox.get().min_n + bbox.get().max_n) / 2.0,
         );
         if self.england.contains(&centre) {
             Source::England
@@ -187,9 +188,12 @@ impl BritishTerrain {
     /// The nations whose LiDAR the area is read from: that of its centre first, then every
     /// other the area touches. A map across a border has 1 m heights on both sides, each from
     /// its own nation; the 50 m model fills only what none of them has.
-    fn sources(&self, bbox: &BoundingBox) -> Vec<Source> {
+    fn sources(&self, bbox: &RegionBox) -> Vec<Source> {
         let first = self.source(bbox);
-        let area = Rect::new((bbox.min_e, bbox.min_n), (bbox.max_e, bbox.max_n));
+        let area = Rect::new(
+            (bbox.get().min_e, bbox.get().min_n),
+            (bbox.get().max_e, bbox.get().max_n),
+        );
         let mut sources = vec![first];
         for (source, land) in [
             (Source::England, &self.england),
@@ -230,7 +234,7 @@ impl RasterBackend for BritishTerrain {
 
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
         let dir = env.cache.provider_dir(CACHE);
-        let source = self.source(&area.bbox_25833);
+        let source = self.source(&area.region_bbox);
         vec![
             EstimateItem {
                 what: "OSTN15 transformation grid".into(),
@@ -678,6 +682,7 @@ mod tests {
     use crate::ostn15::testing::Spec;
     use chrono::NaiveDate;
     use freemapper_adapter_api::cache::CacheDir;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::note::Note;
     use freemapper_adapter_api::project::RasterRecords;
     use freemapper_adapter_api::records::{NdsmRecord, TileRecord, WmsRecord};
@@ -747,43 +752,52 @@ mod tests {
     #[test]
     fn every_nation_the_area_touches_is_asked_the_one_of_the_centre_first() {
         let terrain = terrain();
-        assert_eq!(terrain.sources(&region(120.0, 180.0)), [Source::England]);
-        assert_eq!(terrain.sources(&region(220.0, 420.0)), [Source::Wales]);
         assert_eq!(
-            terrain.sources(&region(60.0, 310.0)),
+            terrain.sources(&RegionBox::in_region_crs(region(120.0, 180.0))),
+            [Source::England]
+        );
+        assert_eq!(
+            terrain.sources(&RegionBox::in_region_crs(region(220.0, 420.0))),
+            [Source::Wales]
+        );
+        assert_eq!(
+            terrain.sources(&RegionBox::in_region_crs(region(60.0, 310.0))),
             [Source::England, Source::Wales]
         );
         assert_eq!(
-            terrain.sources(&region(150.0, 550.0)),
+            terrain.sources(&RegionBox::in_region_crs(region(150.0, 550.0))),
             [Source::Wales, Source::England, Source::Scotland]
         );
         // An area that touches Scotland and is centred between the nations.
         assert_eq!(
-            terrain.sources(&region(390.0, 510.0)),
+            terrain.sources(&RegionBox::in_region_crs(region(390.0, 510.0))),
             [Source::Scotland, Source::Wales]
         );
         // Off every nation the Scottish surveys are asked, as before.
-        assert_eq!(terrain.sources(&region(210.0, 290.0)), [Source::Scotland]);
+        assert_eq!(
+            terrain.sources(&RegionBox::in_region_crs(region(210.0, 290.0))),
+            [Source::Scotland]
+        );
     }
 
     #[test]
     fn the_country_of_the_centre_of_the_area_names_the_source() {
         let terrain = terrain();
         assert!(matches!(
-            terrain.source(&region(120.0, 180.0)),
+            terrain.source(&RegionBox::in_region_crs(region(120.0, 180.0))),
             Source::England
         ));
         assert!(matches!(
-            terrain.source(&region(320.0, 380.0)),
+            terrain.source(&RegionBox::in_region_crs(region(320.0, 380.0))),
             Source::Wales
         ));
         assert!(matches!(
-            terrain.source(&region(520.0, 580.0)),
+            terrain.source(&RegionBox::in_region_crs(region(520.0, 580.0))),
             Source::Scotland
         ));
         // Only the centre counts: an area that reaches into Wales but is centred in England.
         assert!(matches!(
-            terrain.source(&region(110.0, 280.0)),
+            terrain.source(&RegionBox::in_region_crs(region(110.0, 280.0))),
             Source::England
         ));
         // The northing counts as well.
@@ -793,14 +807,20 @@ mod tests {
             max_e: 180.0,
             max_n: 180.0,
         };
-        assert!(matches!(terrain.source(&high), Source::Scotland));
+        assert!(matches!(
+            terrain.source(&RegionBox::in_region_crs(high)),
+            Source::Scotland
+        ));
         let low = BoundingBox {
             min_e: 120.0,
             min_n: -100.0,
             max_e: 180.0,
             max_n: 160.0,
         };
-        assert!(matches!(terrain.source(&low), Source::England));
+        assert!(matches!(
+            terrain.source(&RegionBox::in_region_crs(low)),
+            Source::England
+        ));
     }
 
     #[test]
@@ -831,8 +851,8 @@ mod tests {
         let scratch = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(scratch.path().to_path_buf());
         let env = EstimateEnv { cache: &cache };
-        let area = |bbox_25833: BoundingBox| EstimateArea {
-            bbox_25833,
+        let area = |region_bbox: RegionBox| EstimateArea {
+            region_bbox,
             map_bbox: BoundingBox {
                 min_e: 0.0,
                 min_n: 0.0,
@@ -842,7 +862,7 @@ mod tests {
             today: NaiveDate::from_ymd_opt(2026, 12, 4).unwrap(),
         };
         let terrain = terrain();
-        let items = terrain.estimate(&area(region(120.0, 180.0)), &env);
+        let items = terrain.estimate(&area(RegionBox::in_region_crs(region(120.0, 180.0))), &env);
         assert_eq!(items.len(), 2);
         assert_eq!(items[0].what, "OSTN15 transformation grid");
         assert_eq!(items[0].megabytes, 3.1);
@@ -859,18 +879,22 @@ mod tests {
             (Part::Terrain, Store::Project)
         );
         assert_eq!(
-            terrain.estimate(&area(region(320.0, 380.0)), &env)[1].megabytes,
+            terrain.estimate(&area(RegionBox::in_region_crs(region(320.0, 380.0))), &env)[1]
+                .megabytes,
             8.0
         );
         // A 0.5 m model has four times the cells.
-        let scotland = terrain.estimate(&area(region(520.0, 580.0)), &env);
+        let scotland =
+            terrain.estimate(&area(RegionBox::in_region_crs(region(520.0, 580.0))), &env);
         assert_eq!(scotland[1].what, SCOTTISH);
         assert_eq!(scotland[1].megabytes, 32.0);
         // The grid counts as cached once its file is there.
         let folder = cache.provider_dir(CACHE);
         fs::create_dir_all(&folder).unwrap();
         fs::write(folder.join(SHIFT_GRID), b"x").unwrap();
-        assert!(terrain.estimate(&area(region(120.0, 180.0)), &env)[0].cached);
+        assert!(
+            terrain.estimate(&area(RegionBox::in_region_crs(region(120.0, 180.0))), &env)[0].cached
+        );
     }
 
     fn zip(members: &[(&str, &[u8])]) -> Vec<u8> {
@@ -1295,8 +1319,8 @@ mod tests {
             &self.dir
         }
 
-        fn region_bbox(&self) -> BoundingBox {
-            self.region
+        fn region_bbox(&self) -> RegionBox {
+            RegionBox::in_region_crs(self.region)
         }
 
         fn crs(&self) -> Crs {

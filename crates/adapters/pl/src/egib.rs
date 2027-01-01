@@ -497,6 +497,7 @@ pub fn area_2180(area: &FetchArea) -> Result<BoundingBox, FetchError> {
 
 #[cfg(test)]
 mod tests {
+    use freemapper_adapter_api::geometry::RegionBox;
     use std::cell::RefCell;
 
     use super::*;
@@ -1071,12 +1072,12 @@ mod tests {
     #[test]
     fn the_area_is_taken_into_the_polish_grid() {
         let area = FetchArea::new(
-            BoundingBox {
+            RegionBox::in_region_crs(BoundingBox {
                 min_e: 470_000.0,
                 min_n: 5_800_000.0,
                 max_e: 470_500.0,
                 max_n: 5_800_500.0,
-            },
+            }),
             Crs::Utm33,
         );
         let bbox = area_2180(&area).unwrap();

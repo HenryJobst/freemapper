@@ -322,6 +322,7 @@ impl AlkisSource for FrCadastre {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::testing::MapFetcher;
 
     fn area() -> FetchArea {
@@ -332,7 +333,7 @@ mod tests {
             max_n: 5_362_500.0,
         };
         FetchArea {
-            region_bbox: bbox,
+            region_bbox: RegionBox::in_region_crs(bbox),
             crs: Crs::Utm31,
             bbox,
         }

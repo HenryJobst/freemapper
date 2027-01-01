@@ -3,6 +3,7 @@
 //! The engine holds the rasters and the cadastre of an adapter to the hosts of that adapter
 //! (ADR 0322): no adapter wraps its own fetcher, so none can forget to.
 
+use freemapper_adapter_api::geometry::RegionBox;
 use std::cell::RefCell;
 use std::sync::Arc;
 
@@ -159,7 +160,7 @@ impl RasterProject for NoProject {
         unimplemented!()
     }
 
-    fn region_bbox(&self) -> BoundingBox {
+    fn region_bbox(&self) -> RegionBox {
         unimplemented!()
     }
 
@@ -235,7 +236,7 @@ fn the_engine_holds_the_manual_downloads_to_the_hosts_of_their_adapter() {
 #[test]
 fn the_engine_holds_a_cadastre_to_the_hosts_of_its_adapter() {
     let (fetcher, registry, cache) = probing();
-    let area = FetchArea::new(INSIDE, Crs::Utm33);
+    let area = FetchArea::new(RegionBox::in_region_crs(INSIDE), Crs::Utm33);
     for fetch in [fetch_buildings_in, fetch_land_use_in] {
         let mut env = AdapterEnv {
             fetcher: &fetcher,
