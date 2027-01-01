@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The region adapters of Italy, one region at a time; so far Emilia-Romagna: the terrain models
-//! (WCS) and the orthophotos (WMS) of the region. Buildings, land use and paths come from
+//! The region adapters of Italy, one region at a time: Emilia-Romagna and Trentino, each with
+//! the terrain and the orthophotos of its government. Buildings, land use and paths come from
 //! OpenStreetMap. The crate knows the api crate and the source readers, and nothing of
 //! the engine.
 //!
@@ -12,5 +12,19 @@ pub mod orthophoto;
 pub mod rasters;
 #[cfg(test)]
 mod testing;
+pub mod tn_rasters;
+pub mod trentino;
 
-pub use emilia_romagna::{register, register_with_hosts};
+use std::collections::BTreeMap;
+
+use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
+
+/// Adds the adapters of Italy to `registry`, with the hosts a person allowed for each, by
+/// adapter id.
+pub fn register_with_hosts(
+    registry: &mut Registry,
+    extra: &BTreeMap<String, Vec<String>>,
+) -> Result<(), DuplicateAdapter> {
+    emilia_romagna::register_with_hosts(registry, extra)?;
+    trentino::register_with_hosts(registry, extra)
+}

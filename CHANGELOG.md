@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- Trentino ist nutzbar: Schulhof-, Sprint- und Waldkarten mit Gelände- und Oberflächenmodell (LiDAR 2014) und Luftbild (2015) der Provinz, ohne Schlüssel (ADR 0326).
+
 ### Behoben
 
 - Genehmigungshinweise aus ArcGIS-Diensten (Deutschland): Eine lange Liste endet nicht mehr still nach 20 Seiten, und liefert der Server weniger als eine volle Seite, überspringt freemapper keine Objekte mehr.

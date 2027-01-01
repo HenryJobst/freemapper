@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Trentino is usable: schoolyard, sprint and forest maps with the terrain and surface model (LiDAR 2014) and the orthophoto (2015) of the province, no key (ADR 0326).
+
 ### Fixed
 
 - Permit notes from ArcGIS services (Germany): a long list no longer ends silently after 20 pages, and where the server sends less than a full page freemapper no longer skips objects.
