@@ -21,6 +21,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- Die beiden Badges für GitHub Sponsors und Ko-fi in der README sind jetzt einer: „Unterstützen: GitHub Sponsors · Ko-fi“.
 - Intern: Eine Regionsbox sagt jetzt, in welchem Gitter ihre Zahlen stehen, und ein Adapter nennt dieses Gitter. Für jede Region ist es UTM 33N; das bereitet Regionen außerhalb Europas vor (#637, ADR 0335). Die gemeinsame Bibliothek freemapper-core ist jetzt 0.59.0. Keine Karte ändert sich.
 - Die Tabelle mit den Daten je Bundesland steht nicht mehr in der README, sondern auf einer eigenen Seite, [docs/regions/germany.de.md](docs/regions/germany.de.md).
 - Intern: Die Box, die über die Länder entscheidet, hat einen eigenen Typ und lässt sich nicht mehr mit der Box der Karte verwechseln. Keine Karte ändert sich (ADR 0334).
