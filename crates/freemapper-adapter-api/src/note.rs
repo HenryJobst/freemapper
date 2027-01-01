@@ -3,10 +3,11 @@
 //! Progress lines and warnings as values (ADR 0092, stage 3).
 //!
 //! The engine reports what it does through a callback. It hands over a [`Note`]: a message id
-//! and the values the message names. The texts live in `i18n/<language>/notes.ftl` of this crate:
-//! the catalog of this crate for the engine, the readers and what several adapters say, and one
-//! catalog in each adapter crate for what only it says ([`adapter_catalog!`]). The engine never picks a language: the caller renders a note with
-//! [`Note::text`] in the language of its run, and `Display` gives English for logs and tests.
+//! and the values the message names. The texts live in `i18n/<language>/notes.ftl`: the catalog
+//! of this crate for the engine, the readers and what several adapters say, and one catalog in
+//! each adapter crate for what only it says ([`adapter_catalog!`](crate::adapter_catalog)). The
+//! engine never picks a language: the caller renders a note with [`Note::text`] in the language
+//! of its run, and `Display` gives English for logs and tests.
 //!
 //! An id starts with `progress-` or `warning-`; that prefix decides the kind. `word-` ids name
 //! things inside other messages (a height model, a product), and `error-` ids word the detail of

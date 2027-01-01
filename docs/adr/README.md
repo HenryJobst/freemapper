@@ -384,3 +384,4 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0336](0336-one-run-over-cache-tiles.md) | One run over the cache tiles of the point clouds | Accepted | 2027-01-01 |
 | [0337](0337-region-box-type.md) | The region box has its own type | Accepted | 2027-01-01 |
 | [0338](0338-south-tyrol-from-the-province.md) | South Tyrol from the WCS and the WMS of the province | Accepted | 2027-01-01 |
+| [0339](0339-an-adapter-brings-what-is-its-own.md) | An adapter brings its names, its cadastre label and its messages | Accepted | 2027-01-01 |

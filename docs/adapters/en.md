@@ -83,9 +83,16 @@ The crate holds:
   (`path`, `name`, `megabytes`).
 - The adapter: a `RegionShell` (`freemapper_sources::shell`) built from the outline, the facts of the
   region (`RegionFacts`) and its hosts, plus what is its own: `crs_for`, `attribution` and the backends.
-  `register_with_hosts` calls the one of the shell.
+  `register_with_hosts` calls the one of the shell. The facts name the region (`Names::new(english)`,
+  further languages with `.with("de", …)`) and what messages call the source of its buildings
+  (`cadastre_label`).
 - The backends: a `RasterBackend` for orthophoto and height models, an `AlkisSource` if there is a
   cadastre, a `PointCloudBackend` and `PermitSource`s if the country has them.
+- `i18n/<language>/notes.ftl`, if the adapter has messages of its own: one file for each language of the
+  program, declared once with `freemapper_adapter_api::adapter_catalog!()` in a module `messages` and
+  named by each note: `note!(in crate::messages::NOTES, "warning-…")`. A test calls
+  `testing::assert_catalog`. What the engine or several adapters say stays in the catalog of
+  `freemapper-adapter-api`.
 
 An adapter asks its hosts through the fetcher it is handed. The engine has put that fetcher behind the
 policy of the adapter, so the adapter wraps nothing itself.
@@ -94,8 +101,7 @@ Outside its crate a new country changes:
 
 - `crates/freemapper/src/adapters/mod.rs`: one call of `register_with_hosts` in `builtin_with_hosts`,
   and its id in the test of the registry order.
-- `crates/freemapper-adapter-api/src/info.rs`: the variant of `Country`, its code and the name of its
-  cadastre.
+- `crates/freemapper-adapter-api/src/info.rs`: the variant of `Country` and its code.
 - The three `Cargo.toml` entries (workspace, engine, the crate itself), `Cargo.lock` and
   `docs/sbom.cdx.json` (`scripts/check.sh sbom --fix`).
 - The documentation: the reference under `docs/regions/`, the manual, the READMEs, `AGENTS.md`, the
