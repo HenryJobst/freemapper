@@ -52,14 +52,12 @@ impl EmiliaRomagna {
                 RegionFacts {
                     id: EMILIA_ROMAGNA,
                     provider: PROVIDER,
-                    names: Names {
-                        en: "Emilia-Romagna".into(),
-                        de: "Emilia-Romagna".into(),
-                        pl: Some("Emilia-Romania".into()),
-                        cs: Some("Emilia-Romagna".into()),
-                        fr: Some("Émilie-Romagne".into()),
-                        it: Some("Emilia-Romagna".into()),
-                    },
+                    names: Names::new("Emilia-Romagna")
+                        .with("de", "Emilia-Romagna")
+                        .with("pl", "Emilia-Romania")
+                        .with("cs", "Emilia-Romagna")
+                        .with("fr", "Émilie-Romagne")
+                        .with("it", "Emilia-Romagna"),
                     crs: Crs::Utm32,
                     country: Country::It,
                     cadastre_label: "OpenStreetMap",

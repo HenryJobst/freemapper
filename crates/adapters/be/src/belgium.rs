@@ -172,14 +172,12 @@ impl Belgium {
             info: RegionInfo {
                 id: AdapterId::built_in(BELGIUM),
                 provider: AdapterId::built_in(PROVIDER),
-                names: Names {
-                    en: "Belgium".into(),
-                    de: "Belgien".into(),
-                    pl: Some("Belgia".into()),
-                    cs: Some("Belgie".into()),
-                    fr: Some("Belgique".into()),
-                    it: Some("Belgio".into()),
-                },
+                names: Names::new("Belgium")
+                    .with("de", "Belgien")
+                    .with("pl", "Belgia")
+                    .with("cs", "Belgie")
+                    .with("fr", "Belgique")
+                    .with("it", "Belgio"),
                 crs: Crs::Utm31,
                 country: Country::Be,
                 cadastre_label: "OpenStreetMap",
@@ -535,7 +533,7 @@ mod tests {
         assert_eq!(be.info().id.as_str(), "belgium");
         assert_eq!(be.info().country, Country::Be);
         assert_eq!(be.info().names.en, "Belgium");
-        assert_eq!(be.info().names.de, "Belgien");
+        assert_eq!(be.info().names.in_lang("de"), "Belgien");
         assert_eq!(
             be.declared().unwrap().hosts,
             [

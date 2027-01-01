@@ -212,14 +212,7 @@ impl Polska {
                 id: id.clone(),
                 // The rasters are those of GUGiK ([`PolskaRasters`]).
                 provider: AdapterId::built_in(PROVIDER),
-                names: Names {
-                    en: "Poland".into(),
-                    de: "Polen".into(),
-                    pl: Some("Polska".into()),
-                    cs: Some("Polsko".into()),
-                    fr: None,
-                    it: None,
-                },
+                names: Names::new("Poland").with("de", "Polen").with("pl", "Polska").with("cs", "Polsko"),
                 // The zone of a map is chosen by its centre ([`RegionAdapter::crs_for`]).
                 crs: Crs::Utm33,
                 country: Country::Pl,

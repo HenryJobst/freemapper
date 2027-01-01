@@ -353,21 +353,11 @@ fn allowed_for<'a>(assembled: &'a Assembled, id: &str) -> &'a [String] {
 
 /// The regions of the adapters `ids` by their names, as a person knows them; German with
 /// `german`. An id the registry does not hold stays as it is.
-/// The names of a region for the JSON listings: `pl` and `cs` appear only when the region has one, so the
-/// keys that existed before stay as they were.
+/// The names of a region for the JSON listings: a language appears only when the region has a name in it.
 pub(crate) fn names_json(names: &freemapper::adapters::Names) -> serde_json::Value {
-    let mut json = serde_json::json!({ "en": names.en, "de": names.de });
-    if let Some(pl) = &names.pl {
-        json["pl"] = serde_json::Value::from(pl.as_str());
-    }
-    if let Some(cs) = &names.cs {
-        json["cs"] = serde_json::Value::from(cs.as_str());
-    }
-    if let Some(fr) = &names.fr {
-        json["fr"] = serde_json::Value::from(fr.as_str());
-    }
-    if let Some(it) = &names.it {
-        json["it"] = serde_json::Value::from(it.as_str());
+    let mut json = serde_json::json!({ "en": names.en });
+    for (code, name) in names.others() {
+        json[code] = serde_json::Value::from(name);
     }
     json
 }
@@ -522,19 +512,12 @@ mod tests {
 
     #[test]
     fn the_polish_name_is_listed_only_where_there_is_one() {
-        let mut names = freemapper::adapters::Names {
-            en: "Poland".into(),
-            de: "Polen".into(),
-            pl: None,
-            cs: None,
-            fr: None,
-            it: None,
-        };
+        let mut names = freemapper::adapters::Names::new("Poland").with("de", "Polen");
         assert_eq!(
             names_json(&names),
             serde_json::json!({"en": "Poland", "de": "Polen"})
         );
-        names.pl = Some("Polska".into());
+        names = names.with("pl", "Polska");
         assert_eq!(
             names_json(&names),
             serde_json::json!({"en": "Poland", "de": "Polen", "pl": "Polska"})

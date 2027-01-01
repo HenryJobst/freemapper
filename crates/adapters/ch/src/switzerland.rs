@@ -113,14 +113,12 @@ impl Switzerland {
                 id: AdapterId::built_in(SWITZERLAND),
                 // The rasters are those of swisstopo ([`SwisstopoRasters`]).
                 provider: AdapterId::built_in(PROVIDER),
-                names: Names {
-                    en: "Switzerland".into(),
-                    de: "Schweiz".into(),
-                    pl: Some("Szwajcaria".into()),
-                    cs: Some("Švýcarsko".into()),
-                    fr: Some("Suisse".into()),
-                    it: Some("Svizzera".into()),
-                },
+                names: Names::new("Switzerland")
+                    .with("de", "Schweiz")
+                    .with("pl", "Szwajcaria")
+                    .with("cs", "Švýcarsko")
+                    .with("fr", "Suisse")
+                    .with("it", "Svizzera"),
                 // Switzerland lies between 6° and 10.5° E: zone 32 serves all of it.
                 crs: Crs::Utm32,
                 country: Country::Ch,

@@ -96,14 +96,12 @@ pub fn register(
     let info = RegionInfo {
         id: AdapterId::built_in(ID),
         provider: AdapterId::built_in(ID),
-        names: Names {
-            en: "Great Britain".into(),
-            de: "Großbritannien".into(),
-            pl: Some("Wielka Brytania".into()),
-            cs: Some("Velká Británie".into()),
-            fr: Some("Grande-Bretagne".into()),
-            it: Some("Gran Bretagna".into()),
-        },
+        names: Names::new("Great Britain")
+            .with("de", "Großbritannien")
+            .with("pl", "Wielka Brytania")
+            .with("cs", "Velká Británie")
+            .with("fr", "Grande-Bretagne")
+            .with("it", "Gran Bretagna"),
         crs: Crs::Utm30,
         country: Country::Gb,
         cadastre_label: "OpenStreetMap",

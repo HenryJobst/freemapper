@@ -146,14 +146,7 @@ impl StubRegion {
             info: crate::info::RegionInfo {
                 id: id.clone(),
                 provider: id,
-                names: crate::info::Names {
-                    en: "Stub".into(),
-                    de: "Stub".into(),
-                    pl: None,
-                    cs: None,
-                    fr: None,
-                    it: None,
-                },
+                names: crate::info::Names::new("Stub").with("de", "Stub"),
                 crs,
                 country: crate::info::Country::De,
                 cadastre_label: "ALKIS",

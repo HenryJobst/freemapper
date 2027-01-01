@@ -68,14 +68,12 @@ impl Netherlands {
                 RegionFacts {
                     id: NETHERLANDS,
                     provider: PROVIDER,
-                    names: Names {
-                        en: "Netherlands".into(),
-                        de: "Niederlande".into(),
-                        pl: Some("Holandia".into()),
-                        cs: Some("Nizozemsko".into()),
-                        fr: Some("Pays-Bas".into()),
-                        it: Some("Paesi Bassi".into()),
-                    },
+                    names: Names::new("Netherlands")
+                        .with("de", "Niederlande")
+                        .with("pl", "Holandia")
+                        .with("cs", "Nizozemsko")
+                        .with("fr", "Pays-Bas")
+                        .with("it", "Paesi Bassi"),
                     crs: Crs::Utm31,
                     country: Country::Nl,
                     cadastre_label: "BAG/BGT",
@@ -388,11 +386,11 @@ mod tests {
         assert_eq!(nl.info().id.as_str(), "netherlands");
         assert_eq!(nl.info().country, Country::Nl);
         assert_eq!(nl.info().names.en, "Netherlands");
-        assert_eq!(nl.info().names.de, "Niederlande");
-        assert_eq!(nl.info().names.pl.as_deref(), Some("Holandia"));
-        assert_eq!(nl.info().names.cs.as_deref(), Some("Nizozemsko"));
-        assert_eq!(nl.info().names.fr.as_deref(), Some("Pays-Bas"));
-        assert_eq!(nl.info().names.it.as_deref(), Some("Paesi Bassi"));
+        assert_eq!(nl.info().names.in_lang("de"), "Niederlande");
+        assert_eq!(nl.info().names.in_lang("pl"), "Holandia");
+        assert_eq!(nl.info().names.in_lang("cs"), "Nizozemsko");
+        assert_eq!(nl.info().names.in_lang("fr"), "Pays-Bas");
+        assert_eq!(nl.info().names.in_lang("it"), "Paesi Bassi");
         assert_eq!(nl.declared().unwrap().revision, 3);
         let keys: Vec<_> = nl.permit_sources().iter().map(|s| s.info().key).collect();
         assert_eq!(

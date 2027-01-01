@@ -3,6 +3,7 @@
 //! The static facts of a region adapter.
 
 use freemapper_georef::crs::Crs;
+use std::collections::BTreeMap;
 
 use crate::records::AdapterId;
 
@@ -12,30 +13,38 @@ const GEOFABRIK: &str = "https://download.geofabrik.de";
 /// The name of a region in the languages of the program.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Names {
+    /// The English name, which every region has.
     pub en: String,
-    pub de: String,
-    /// The Polish name; a region without one is named in English in Polish texts.
-    pub pl: Option<String>,
-    /// The Czech name; a region without one is named in English in Czech texts.
-    pub cs: Option<String>,
-    /// The French name; a region without one is named in English in French texts.
-    pub fr: Option<String>,
-    /// The Italian name; a region without one is named in English in Italian texts.
-    pub it: Option<String>,
+    /// The names in other languages, by the code of the language.
+    others: BTreeMap<String, String>,
 }
 
 impl Names {
-    /// The name in the language with the code `code` (`de`, `pl`, `cs`, `fr`, `it`), English when
-    /// there is none.
-    pub fn in_lang(&self, code: &str) -> &str {
-        match code {
-            "de" => &self.de,
-            "pl" => self.pl.as_deref().unwrap_or(&self.en),
-            "cs" => self.cs.as_deref().unwrap_or(&self.en),
-            "fr" => self.fr.as_deref().unwrap_or(&self.en),
-            "it" => self.it.as_deref().unwrap_or(&self.en),
-            _ => &self.en,
+    /// The names of a region that has only the English one so far.
+    pub fn new(en: impl Into<String>) -> Self {
+        Self {
+            en: en.into(),
+            others: BTreeMap::new(),
         }
+    }
+
+    /// With the name in the language with the code `code`.
+    #[must_use]
+    pub fn with(mut self, code: &str, name: impl Into<String>) -> Self {
+        self.others.insert(code.to_owned(), name.into());
+        self
+    }
+
+    /// The name in the language with the code `code`, English when there is none.
+    pub fn in_lang(&self, code: &str) -> &str {
+        self.others.get(code).unwrap_or(&self.en)
+    }
+
+    /// The names beside the English one, as pairs of language code and name, by code.
+    pub fn others(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.others
+            .iter()
+            .map(|(code, name)| (code.as_str(), name.as_str()))
     }
 }
 
@@ -211,43 +220,18 @@ pub struct RegionInfo {
 mod tests {
     use super::*;
 
-    fn names(pl: Option<&str>) -> Names {
-        Names {
-            en: "Poland".into(),
-            de: "Polen".into(),
-            pl: pl.map(String::from),
-            cs: None,
-            fr: None,
-            it: None,
-        }
-    }
-
     #[test]
     fn a_region_is_named_in_the_language_asked_for_and_in_english_otherwise() {
-        let with = names(Some("Polska"));
-        assert_eq!(with.in_lang("de"), "Polen");
-        assert_eq!(with.in_lang("pl"), "Polska");
-        assert_eq!(with.in_lang("en"), "Poland");
-        assert_eq!(with.in_lang("fr"), "Poland");
-        assert_eq!(with.in_lang("it"), "Poland");
-        // No Polish name: English, not German.
-        assert_eq!(names(None).in_lang("pl"), "Poland");
-        // The Czech name stands apart from the Polish one.
-        let czech = Names {
-            cs: Some("Polsko".into()),
-            ..names(Some("Polska"))
-        };
-        assert_eq!(czech.in_lang("cs"), "Polsko");
-        assert_eq!(names(Some("Polska")).in_lang("cs"), "Poland");
-        // French and Italian names stand apart as well.
-        let swiss = Names {
-            fr: Some("Pologne".into()),
-            it: Some("Polonia".into()),
-            ..names(None)
-        };
-        assert_eq!(swiss.in_lang("fr"), "Pologne");
-        assert_eq!(swiss.in_lang("it"), "Polonia");
-        assert_eq!(swiss.in_lang("pl"), "Poland");
+        let names = Names::new("Poland")
+            .with("de", "Polen")
+            .with("pl", "Polska");
+        assert_eq!(names.in_lang("de"), "Polen");
+        assert_eq!(names.in_lang("pl"), "Polska");
+        assert_eq!(names.in_lang("en"), "Poland");
+        // No Czech name: English, not German.
+        assert_eq!(names.in_lang("cs"), "Poland");
+        // Any language of the program can have a name.
+        assert_eq!(names.with("sv", "Polen").in_lang("sv"), "Polen");
     }
 
     /// The ISO 3166 codes, in lower case, as they name the country in files and messages.

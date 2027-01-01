@@ -91,14 +91,12 @@ impl France {
             info: RegionInfo {
                 id: id.clone(),
                 provider: AdapterId::built_in(PROVIDER),
-                names: Names {
-                    en: "France".into(),
-                    de: "Frankreich".into(),
-                    pl: Some("Francja".into()),
-                    cs: Some("Francie".into()),
-                    fr: Some("France".into()),
-                    it: Some("Francia".into()),
-                },
+                names: Names::new("France")
+                    .with("de", "Frankreich")
+                    .with("pl", "Francja")
+                    .with("cs", "Francie")
+                    .with("fr", "France")
+                    .with("it", "Francia"),
                 // The zone most of the country lies in; `crs_for` picks the one of an area.
                 crs: Crs::Utm31,
                 country: Country::Fr,
@@ -379,7 +377,7 @@ mod tests {
         assert_eq!(france.info().id.as_str(), FRANCE);
         assert_eq!(france.info().country, Country::Fr);
         assert_eq!(Country::Fr.code(), "fr");
-        assert_eq!(france.info().names.de, "Frankreich");
+        assert_eq!(france.info().names.in_lang("de"), "Frankreich");
     }
 
     #[test]

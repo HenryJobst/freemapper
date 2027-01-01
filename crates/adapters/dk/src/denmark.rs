@@ -79,14 +79,12 @@ impl Denmark {
                 RegionFacts {
                     id: DENMARK,
                     provider: PROVIDER,
-                    names: Names {
-                        en: "Denmark".into(),
-                        de: "Dänemark".into(),
-                        pl: Some("Dania".into()),
-                        cs: Some("Dánsko".into()),
-                        fr: Some("Danemark".into()),
-                        it: Some("Danimarca".into()),
-                    },
+                    names: Names::new("Denmark")
+                        .with("de", "Dänemark")
+                        .with("pl", "Dania")
+                        .with("cs", "Dánsko")
+                        .with("fr", "Danemark")
+                        .with("it", "Danimarca"),
                     crs: Crs::Utm32,
                     country: Country::Dk,
                     cadastre_label: "GeoDanmark",
@@ -329,7 +327,7 @@ mod tests {
         let dk = Denmark::with_key(&[], None);
         assert_eq!(dk.info().id.as_str(), "denmark");
         assert_eq!(dk.info().country, Country::Dk);
-        assert_eq!(dk.info().names.de, "Dänemark");
+        assert_eq!(dk.info().names.in_lang("de"), "Dänemark");
         assert_eq!(dk.declared().unwrap().hosts.len(), 5);
         let keys: Vec<_> = dk.permit_sources().iter().map(|s| s.info().key).collect();
         assert_eq!(keys, ["mst-natura2000", "slks-fortidsminder"]);

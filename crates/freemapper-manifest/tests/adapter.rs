@@ -282,7 +282,7 @@ fn the_adapter_has_the_facts_of_its_manifest() {
     assert_eq!(info.id.as_str(), "hamburg");
     assert_eq!(info.provider.as_str(), "lgv");
     assert_eq!(
-        (info.names.en.as_str(), info.names.de.as_str()),
+        (info.names.en.as_str(), info.names.in_lang("de")),
         ("Hamburg", "Hamburg")
     );
     assert_eq!(info.crs, Crs::Utm32);

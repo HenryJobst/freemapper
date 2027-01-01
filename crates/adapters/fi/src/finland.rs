@@ -83,14 +83,12 @@ impl Finland {
                 RegionFacts {
                     id: FINLAND,
                     provider: PROVIDER,
-                    names: Names {
-                        en: "Finland".into(),
-                        de: "Finnland".into(),
-                        pl: Some("Finlandia".into()),
-                        cs: Some("Finsko".into()),
-                        fr: Some("Finlande".into()),
-                        it: Some("Finlandia".into()),
-                    },
+                    names: Names::new("Finland")
+                        .with("de", "Finnland")
+                        .with("pl", "Finlandia")
+                        .with("cs", "Finsko")
+                        .with("fr", "Finlande")
+                        .with("it", "Finlandia"),
                     crs: Crs::Utm35,
                     country: Country::Fi,
                     cadastre_label: "Maanmittauslaitos",
@@ -376,7 +374,7 @@ mod tests {
         let fi = Finland::with_key(&[], None);
         assert_eq!(fi.info().id.as_str(), "finland");
         assert_eq!(fi.info().country, Country::Fi);
-        assert_eq!(fi.info().names.de, "Finnland");
+        assert_eq!(fi.info().names.in_lang("de"), "Finnland");
         assert_eq!(fi.declared().unwrap().hosts.len(), 4);
         let keys: Vec<_> = fi.permit_sources().iter().map(|s| s.info().key).collect();
         assert_eq!(keys, ["syke-suojelualueet", "mv-kulttuuriperinto"]);

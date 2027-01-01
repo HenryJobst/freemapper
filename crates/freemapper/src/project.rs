@@ -625,7 +625,7 @@ impl ProjectFile {
             };
             let names = &adapter.info().names;
             let family = extras::of_set(*drawn);
-            layers.retain(|key, _| keep(&names.en, &names.de, key, family.has(key)));
+            layers.retain(|key, _| keep(&names.en, names.in_lang("de"), key, family.has(key)));
             true
         });
         self.nas_layers

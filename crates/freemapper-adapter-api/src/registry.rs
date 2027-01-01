@@ -484,14 +484,7 @@ mod tests {
             RegionInfo {
                 id: AdapterId::built_in(id),
                 provider: AdapterId::built_in("provider"),
-                names: Names {
-                    en: id.to_string(),
-                    de: id.to_string(),
-                    pl: None,
-                    cs: None,
-                    fr: None,
-                    it: None,
-                },
+                names: Names::new(id).with("de", id),
                 crs: freemapper_georef::crs::Crs::Utm33,
                 country: crate::info::Country::De,
                 cadastre_label: "ALKIS",

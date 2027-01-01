@@ -61,14 +61,12 @@ impl Estonia {
                 RegionFacts {
                     id: ESTONIA,
                     provider: PROVIDER,
-                    names: Names {
-                        en: "Estonia".into(),
-                        de: "Estland".into(),
-                        pl: Some("Estonia".into()),
-                        cs: Some("Estonsko".into()),
-                        fr: Some("Estonie".into()),
-                        it: Some("Estonia".into()),
-                    },
+                    names: Names::new("Estonia")
+                        .with("de", "Estland")
+                        .with("pl", "Estonia")
+                        .with("cs", "Estonsko")
+                        .with("fr", "Estonie")
+                        .with("it", "Estonia"),
                     crs: Crs::Utm35,
                     country: Country::Ee,
                     cadastre_label: "ETAK",

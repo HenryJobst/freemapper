@@ -65,14 +65,12 @@ impl Portugal {
             RegionFacts {
                 id: PORTUGAL,
                 provider: PROVIDER,
-                names: Names {
-                    en: "Portugal".into(),
-                    de: "Portugal".into(),
-                    pl: Some("Portugalia".into()),
-                    cs: Some("Portugalsko".into()),
-                    fr: Some("Portugal".into()),
-                    it: Some("Portogallo".into()),
-                },
+                names: Names::new("Portugal")
+                    .with("de", "Portugal")
+                    .with("pl", "Portugalia")
+                    .with("cs", "Portugalsko")
+                    .with("fr", "Portugal")
+                    .with("it", "Portogallo"),
                 crs: Crs::Utm29,
                 country: Country::Pt,
                 cadastre_label: "DGT",
@@ -285,10 +283,10 @@ mod tests {
         assert_eq!(portugal.info().country, Country::Pt);
         assert_eq!(Country::Pt.code(), "pt");
         assert_eq!(portugal.info().names.en, "Portugal");
-        assert_eq!(portugal.info().names.de, "Portugal");
-        assert_eq!(portugal.info().names.pl.as_deref(), Some("Portugalia"));
-        assert_eq!(portugal.info().names.cs.as_deref(), Some("Portugalsko"));
-        assert_eq!(portugal.info().names.it.as_deref(), Some("Portogallo"));
+        assert_eq!(portugal.info().names.in_lang("de"), "Portugal");
+        assert_eq!(portugal.info().names.in_lang("pl"), "Portugalia");
+        assert_eq!(portugal.info().names.in_lang("cs"), "Portugalsko");
+        assert_eq!(portugal.info().names.in_lang("it"), "Portogallo");
         assert_eq!(portugal.declared().unwrap().revision, 1);
         assert_eq!(portugal.declared().unwrap().hosts.len(), 4);
         assert!(portugal.buildings_from_osm());
