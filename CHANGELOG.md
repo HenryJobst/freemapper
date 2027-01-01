@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- Linux: Das Fenster von `freemapper gui` nutzt eine neuere Fassung der D-Bus-Bibliothek `zbus` (5.19.3). In der alten konnte eine Anfrage eines anderen Programms die Verbindung für Bedienhilfen dauerhaft blockieren (RUSTSEC-2026-0752).
+
 ### Geändert
 
 - Die Beispielübersicht ist wie auf der Website gegliedert: alle Länder alphabetisch in [`examples/README.md`](examples/README.md), die 16 Bundesländer und die MTBO-Karten auf der Seite [Beispiele aus Deutschland](examples/deutschland.md). `international.md` verweist nur noch dorthin.
