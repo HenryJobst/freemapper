@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use crate::build::dedup::{Rank, rank};
 use crate::build::geometry::object_polygon;
 use crate::build::points::{GENERALIZATION_SOURCE, HIDDEN_KEY};
-use crate::omap::{MapObject, MapObjectKind, SymbolSet};
+use crate::omap::{MapObject, SymbolSet};
 
 /// The tag of a landform from the terrain model (knoll, depression, bank, cliff, retaining wall);
 /// its value is the kind. Such objects belong to the group `landforms` whatever their symbol.
@@ -489,10 +489,10 @@ impl Classifier {
     /// The group of `o`, whatever its tags `freemapper:hidden` and `freemapper:candidate-only`
     /// say; `None` for an object of no group.
     pub(crate) fn group(&self, o: &MapObject) -> Option<Group> {
-        if o.tags.iter().any(|(k, _)| k == LANDFORM_KEY) {
+        if o.tag(LANDFORM_KEY).is_some() {
             return Some(Group::Landforms);
         }
-        if o.tags.iter().any(|(k, _)| k == POINT_CLOUD_KEY) {
+        if o.tag(POINT_CLOUD_KEY).is_some() {
             return Some(Group::Vegetation);
         }
         if Some(o.symbol_id) == self.edge_id {
@@ -504,9 +504,7 @@ impl Classifier {
         }
         self.group_of.get(&o.symbol_id).copied().or_else(|| {
             (self.is_tree_area(o.symbol_id)
-                && o.tags
-                    .iter()
-                    .any(|(k, v)| k == "freemapper:source" && v == GENERALIZATION_SOURCE))
+                && o.has_tag("freemapper:source", GENERALIZATION_SOURCE))
             .then_some(Group::Trees)
         })
     }
@@ -528,12 +526,7 @@ pub fn route(
 ) -> Routed {
     let classifier = Classifier::new(symbol_set);
     let out_of_bounds_id = symbol_set.id_for_code("520");
-    let tag = |o: &MapObject, key: &str| -> Option<String> {
-        o.tags
-            .iter()
-            .find(|(k, _)| k == key)
-            .map(|(_, v)| v.clone())
-    };
+    let tag = |o: &MapObject, key: &str| -> Option<String> { o.tag(key).map(str::to_string) };
     // A hidden candidate and one that stays a candidate whatever the profile are left alone.
     let classify = |o: &MapObject| -> Option<Group> {
         if o.tags
@@ -593,7 +586,7 @@ pub fn route(
     }
     if !closed.is_empty() {
         let inside = |o: &MapObject| {
-            matches!(o.kind, MapObjectKind::Point { .. })
+            o.is_point()
                 && o.coords.first().is_some_and(|c| {
                     let at = geo_types::Point::new(f64::from(c.x), f64::from(c.y));
                     closed.iter().any(|area| area.contains(&at))
@@ -701,7 +694,7 @@ mod tests {
         let survey = object(&f, "401", "lgv-feinkartierung/fk-strasse-gruen");
         let (map, cand, _) = run(&f, &ContentSettings::default(), vec![], vec![green, survey]);
         assert_eq!((map.len(), cand.len()), (1, 1));
-        assert!(cand[0].tags.iter().any(|(k, _)| k == CANDIDATE_ONLY_KEY));
+        assert!(cand[0].tag(CANDIDATE_ONLY_KEY).is_some());
     }
 
     /// The scree of OpenStreetMap is often the only source for it (ADR 0306).

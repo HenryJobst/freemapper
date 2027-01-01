@@ -69,7 +69,6 @@ use crate::derive::vegetation::{CELL_M, VegetationClass, majority, min_area_m2, 
 use crate::georef::Georeferencing;
 use crate::map_kind::MapKind;
 use crate::measure::{PaperMm, PaperMm2, SymbolMm, SymbolMm2, SymbolScale, map_units_per_metre};
-use crate::omap::coord::FLAG_CLOSE;
 use crate::omap::{MapObject, MapObjectKind, SymbolSet};
 use crate::raster::{GridSpec, Raster};
 use crate::render::geometry::{length, parts};
@@ -486,8 +485,7 @@ fn drop_furniture(objects: &mut Vec<MapObject>, symbol_set: &SymbolSet) -> usize
         .collect();
     let before = objects.len();
     objects.retain(|o| {
-        let is_furniture =
-            o.symbol_id == furniture && matches!(o.kind, MapObjectKind::Point { .. });
+        let is_furniture = o.symbol_id == furniture && o.is_point();
         let Some(centre) = o.coords.first().filter(|_| is_furniture) else {
             return true;
         };
@@ -520,7 +518,7 @@ fn drop_trees_in_forest(objects: &mut Vec<MapObject>, symbol_set: &SymbolSet) ->
         .collect();
     let before = objects.len();
     objects.retain(|o| {
-        let is_tree = trees.contains(&o.symbol_id) && matches!(o.kind, MapObjectKind::Point { .. });
+        let is_tree = trees.contains(&o.symbol_id) && o.is_point();
         let Some(centre) = o.coords.first().filter(|_| is_tree) else {
             return true;
         };
@@ -1046,14 +1044,6 @@ fn min_areas(kind: MapKind, symbol_set: &SymbolSet, scale: SymbolScale) -> BTree
     areas
 }
 
-/// Whether `object` is a closed line: its last coordinate closes it, or it ends where it starts.
-fn is_closed(object: &MapObject) -> bool {
-    let (Some(first), Some(last)) = (object.coords.first(), object.coords.last()) else {
-        return false;
-    };
-    last.flags & FLAG_CLOSE != 0 || (first.x, first.y) == (last.x, last.y)
-}
-
 /// The classes that count as one for [`drop_too_small`]: the ways of the network.
 fn continues_class(class: Class) -> Class {
     match class {
@@ -1153,12 +1143,8 @@ pub(crate) fn too_small(
     // The pieces of one way (a fence cut at a gate, some of them drawn as walls) count as one
     // line: a piece is short only when the whole line is, so a stretch of a long fence stays on
     // the base map.
-    let cut_key = |o: &MapObject| -> Option<String> {
-        o.tags
-            .iter()
-            .find(|(k, _)| k == "freemapper:source_id")
-            .map(|(_, v)| v.clone())
-    };
+    let cut_key =
+        |o: &MapObject| -> Option<String> { o.tag("freemapper:source_id").map(str::to_string) };
     let mut whole: BTreeMap<String, f64> = BTreeMap::new();
     for o in objects.iter().filter(|o| is_line(o)) {
         if let Some(key) = cut_key(o) {
@@ -1201,7 +1187,7 @@ pub(crate) fn too_small(
                         .collect()
                 })
             };
-            if is_closed(object) {
+            if object.is_loop() {
                 // One way per key: two pieces of one line do not keep a ring.
                 let links = links(false);
                 return if links.len() >= 2 {

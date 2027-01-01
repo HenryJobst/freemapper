@@ -32,11 +32,7 @@ pub enum Rank {
 /// The rank of an object by its `freemapper:source`; `None` for an object without one or from
 /// a source that takes no part in the duplicates (land use, contours).
 pub fn rank(object: &MapObject) -> Option<Rank> {
-    let source = object
-        .tags
-        .iter()
-        .find(|(k, _)| k == "freemapper:source")
-        .map(|(_, v)| v.as_str())?;
+    let source = object.tag("freemapper:source")?;
     if source == "osm" {
         return Some(Rank::Osm);
     }
@@ -149,8 +145,7 @@ pub fn drop_landscape_near_others(
         scale_denominator,
     );
     let limit = LANDSCAPE_POINT_DEDUP_M * map_units_per_metre(scale_denominator);
-    let is_point =
-        |o: &MapObject| matches!(o.kind, MapObjectKind::Point { .. }) && !o.coords.is_empty();
+    let is_point = |o: &MapObject| o.is_point() && !o.coords.is_empty();
     let ids = |codes: &[&str]| -> Vec<u32> {
         codes
             .iter()
@@ -222,13 +217,7 @@ pub fn drop_landscape(
 
 /// `osm/way/1`, `geoportal-berlin/sb-gelaender/Li_…`: the source of `object` and its id in it.
 pub(crate) fn source_and_id(object: &MapObject) -> String {
-    let tag = |key: &str| {
-        object
-            .tags
-            .iter()
-            .find(|(k, _)| k == key)
-            .map_or_else(String::new, |(_, v)| v.clone())
-    };
+    let tag = |key: &str| object.tag(key).unwrap_or_default().to_string();
     format!(
         "{}/{}",
         tag("freemapper:source"),
@@ -625,13 +614,7 @@ pub fn drop_areas_by_rank(
             continue;
         }
         gone[i] = true;
-        let tag = |key: &str| {
-            object
-                .tags
-                .iter()
-                .find(|(k, _)| k == key)
-                .map_or_else(String::new, |(_, v)| v.clone())
-        };
+        let tag = |key: &str| object.tag(key).unwrap_or_default().to_string();
         also.push((
             slot,
             index,
@@ -804,15 +787,8 @@ pub fn drop_points_near_registers(
     symbol_set: &SymbolSet,
     scale_denominator: u32,
 ) -> (Vec<MapObject>, Vec<MapObject>) {
-    let tag = |o: &MapObject, key: &str| -> Option<String> {
-        o.tags
-            .iter()
-            .find(|(k, _)| k == key)
-            .map(|(_, v)| v.clone())
-    };
-    let holds = |o: &MapObject, (key, value): (&str, &str)| {
-        tag(o, key).is_some_and(|v| tag_holds(&v, value))
-    };
+    let holds =
+        |o: &MapObject, (key, value): (&str, &str)| o.tag(key).is_some_and(|v| tag_holds(v, value));
     // A point, or the middle of a short line's extent (benches, play equipment).
     let position = |o: &MapObject| match (&o.kind, o.coords.first()) {
         (MapObjectKind::Point { .. }, Some(c)) => Some((f64::from(c.x), f64::from(c.y))),
@@ -864,8 +840,8 @@ pub fn drop_points_near_registers(
                 *gone = true;
                 let name = format!(
                     "{}/{}",
-                    tag(object, "freemapper:source").unwrap_or_default(),
-                    tag(object, "freemapper:source_id").unwrap_or_default()
+                    object.tag("freemapper:source").unwrap_or_default(),
+                    object.tag("freemapper:source_id").unwrap_or_default()
                 );
                 also.push((winner, name));
             }
@@ -946,18 +922,10 @@ mod tests {
         )
     }
 
-    fn tag<'a>(object: &'a MapObject, key: &str) -> Option<&'a str> {
-        object
-            .tags
-            .iter()
-            .find(|(k, _)| k == key)
-            .map(|(_, v)| v.as_str())
-    }
-
     fn ids(objects: &[MapObject]) -> Vec<&str> {
         objects
             .iter()
-            .map(|o| tag(o, "freemapper:source_id").unwrap())
+            .map(|o| o.tag("freemapper:source_id").unwrap())
             .collect()
     }
 
@@ -1037,8 +1005,8 @@ mod tests {
         ];
         let kept = drop_osm_lines_near_cadastre(osm, &mut cadastre, &set(), SCALE);
         assert_eq!(ids(&kept), ["way/3", "way/4"]);
-        assert_eq!(tag(&cadastre[0], "freemapper:also"), Some("osm/way/1"));
-        assert_eq!(tag(&cadastre[1], "freemapper:also"), Some("osm/way/2"));
+        assert_eq!(cadastre[0].tag("freemapper:also"), Some("osm/way/1"));
+        assert_eq!(cadastre[1].tag("freemapper:also"), Some("osm/way/2"));
         // A vereinfacht passage (522) is no line of the dedup.
         let mut passages = vec![line("522", "alkis", "DEBBAL3", 0.0, &[])];
         let osm = vec![line("522", "osm", "way/5", 0.0, &[])];
@@ -1127,14 +1095,14 @@ mod tests {
         assert_eq!(ids(&osm), ["node/966049521"], "9.77 m is another object");
         assert_eq!(ids(&cadastre).len(), 4);
         assert_eq!(
-            tag(&cadastre[0], "freemapper:also"),
+            cadastre[0].tag("freemapper:also"),
             Some("osm/node/1313558844")
         );
         assert_eq!(
-            tag(&cadastre[2], "freemapper:also"),
+            cadastre[2].tag("freemapper:also"),
             Some("osm/node/1154543493")
         );
-        assert_eq!(tag(&cadastre[3], "freemapper:also"), None);
+        assert_eq!(cadastre[3].tag("freemapper:also"), None);
     }
 
     #[test]
@@ -1156,10 +1124,10 @@ mod tests {
         // register and the first pump is gone: it stays (0.8 mm on paper).
         assert_eq!(ids(&osm), ["node/3"]);
         assert_eq!(ids(&cadastre), ["TB-FK-5", "Pk_2"]);
-        let also = tag(&cadastre[0], "freemapper:also").unwrap();
+        let also = cadastre[0].tag("freemapper:also").unwrap();
         assert!(also.contains("geoportal-berlin/sb-objekte/Pk_1"), "{also}");
         assert!(also.contains("osm/node/1"), "{also}");
-        assert_eq!(tag(&cadastre[1], "freemapper:also"), Some("osm/node/2"));
+        assert_eq!(cadastre[1].tag("freemapper:also"), Some("osm/node/2"));
     }
 
     #[test]
@@ -1175,7 +1143,7 @@ mod tests {
         let (osm, cadastre) = drop_points_near_registers(osm, cadastre, &set(), SCALE);
         assert_eq!(ids(&osm), ["node/1", "node/2", "node/3"]);
         assert_eq!(ids(&cadastre), ["Pk_1"]);
-        assert_eq!(tag(&cadastre[0], "freemapper:also"), None);
+        assert_eq!(cadastre[0].tag("freemapper:also"), None);
     }
 
     /// The limit is 0.75 mm on paper, and 3 m on the ground at least. The points stand 0.625
@@ -1219,7 +1187,7 @@ mod tests {
         let osm = vec![drinking("node/1", 0.4), drinking("node/2", 6.0)];
         let (osm, cadastre) = drop_points_near_registers(osm, cadastre, &set(), SCALE);
         assert_eq!(ids(&osm), ["node/2"]);
-        assert_eq!(tag(&cadastre[0], "freemapper:also"), Some("osm/node/1"));
+        assert_eq!(cadastre[0].tag("freemapper:also"), Some("osm/node/1"));
     }
 
     #[test]
@@ -1234,7 +1202,7 @@ mod tests {
         let osm = vec![osm_well("node/1", 1.0)];
         let (osm, cadastre) = drop_points_near_registers(osm, cadastre, &set(), SCALE);
         assert!(osm.is_empty());
-        assert_eq!(tag(&cadastre[0], "freemapper:also"), Some("osm/node/1"));
+        assert_eq!(cadastre[0].tag("freemapper:also"), Some("osm/node/1"));
     }
 
     #[test]
@@ -1286,10 +1254,10 @@ mod tests {
         assert_eq!(ids(&osm), ["node/3", "node/4"]);
         assert_eq!(ids(&cadastre), ["DEBBAL1", "DEBBAL2"]);
         assert_eq!(
-            tag(&cadastre[0], "freemapper:also"),
+            cadastre[0].tag("freemapper:also"),
             Some("osm/node/1; osm/node/2")
         );
-        assert_eq!(tag(&cadastre[1], "freemapper:also"), None);
+        assert_eq!(cadastre[1].tag("freemapper:also"), None);
     }
 
     /// The whole Berlin chain on one scene: ALKIS wins over the survey, both over OSM, the
@@ -1381,15 +1349,15 @@ mod tests {
         assert_eq!(ids(&cadastre), ["DEBE1", "baum1", "lamp1", "DEBE2", "Li_2"]);
         assert_eq!(ids(&osm), ["node/2"]);
         assert_eq!(
-            tag(&cadastre[0], "freemapper:also"),
+            cadastre[0].tag("freemapper:also"),
             Some("geoportal-berlin/sb-mauer/Li_1; osm/way/1")
         );
         assert_eq!(
-            tag(&cadastre[2], "freemapper:also"),
+            cadastre[2].tag("freemapper:also"),
             Some("osm/node/3; geoportal-berlin/sb-objekte/mast1")
         );
-        assert_eq!(tag(&cadastre[4], "freemapper:also"), Some("osm/way/2"));
-        assert_eq!(tag(&cadastre[1], "freemapper:also"), None);
+        assert_eq!(cadastre[4].tag("freemapper:also"), Some("osm/way/2"));
+        assert_eq!(cadastre[1].tag("freemapper:also"), None);
     }
 
     fn sprint() -> SymbolSet {
@@ -1480,11 +1448,11 @@ mod tests {
         )];
         let kept = drop_areas_by_rank(candidates, &mut [&mut canopies], &set);
         assert_eq!(ids(&kept), ["BP1", "way/2", "S1", "BP2", "way/5"]);
-        assert_eq!(tag(&kept[0], "freemapper:also"), Some("osm/way/1"));
-        assert_eq!(tag(&canopies[0], "freemapper:also"), Some("osm/way/3"));
-        assert_eq!(tag(&kept[2], "freemapper:also"), Some("osm/way/4"));
+        assert_eq!(kept[0].tag("freemapper:also"), Some("osm/way/1"));
+        assert_eq!(canopies[0].tag("freemapper:also"), Some("osm/way/3"));
+        assert_eq!(kept[2].tag("freemapper:also"), Some("osm/way/4"));
         assert_eq!(
-            tag(&kept[3], "freemapper:also"),
+            kept[3].tag("freemapper:also"),
             Some("geoportal-berlin/sb-objekte/S2")
         );
     }
@@ -1515,10 +1483,10 @@ mod tests {
         let kept = drop_areas_by_rank(vec![c, b, a], &mut [], &set);
         assert_eq!(ids(&kept), ["way/C", "A"]);
         assert_eq!(
-            tag(&kept[1], "freemapper:also"),
+            kept[1].tag("freemapper:also"),
             Some("geoportal-berlin/sb-objekte/B")
         );
-        assert_eq!(tag(&kept[0], "freemapper:also"), None);
+        assert_eq!(kept[0].tag("freemapper:also"), None);
     }
 
     #[test]
@@ -1546,7 +1514,7 @@ mod tests {
         let kept = drop_areas_by_rank(vec![a, b, c], &mut [], &set);
         assert_eq!(ids(&kept), ["A"]);
         assert_eq!(
-            tag(&kept[0], "freemapper:also"),
+            kept[0].tag("freemapper:also"),
             Some("geoportal-berlin/sb-objekte/B; osm/way/C")
         );
     }
@@ -1598,7 +1566,7 @@ mod tests {
         )];
         let kept = drop_areas_by_rank(candidates, &mut [&mut out_of_bounds], &set);
         assert_eq!(ids(&kept), ["way/2", "way/3"]);
-        assert_eq!(tag(&out_of_bounds[0], "freemapper:also"), Some("osm/way/1"));
+        assert_eq!(out_of_bounds[0].tag("freemapper:also"), Some("osm/way/1"));
     }
 
     #[test]
@@ -1699,8 +1667,8 @@ mod tests {
         ];
         let (osm, cadastre) = drop_points_near_registers(osm, cadastre, &set, SCALE);
         assert_eq!(ids(&osm), ["node/3"]);
-        assert_eq!(tag(&cadastre[0], "freemapper:also"), Some("osm/node/1"));
-        assert_eq!(tag(&cadastre[1], "freemapper:also"), Some("osm/node/2"));
+        assert_eq!(cadastre[0].tag("freemapper:also"), Some("osm/node/1"));
+        assert_eq!(cadastre[1].tag("freemapper:also"), Some("osm/node/2"));
     }
 
     #[test]
@@ -1741,7 +1709,7 @@ mod tests {
     fn source_ids(objects: &[MapObject]) -> Vec<&str> {
         objects
             .iter()
-            .filter_map(|o| tag(o, "freemapper:source_id"))
+            .filter_map(|o| o.tag("freemapper:source_id"))
             .collect()
     }
 
@@ -1757,10 +1725,10 @@ mod tests {
         let kept = drop_landscape_near_others(landscape, &mut others, &set(), SCALE);
         assert_eq!(source_ids(&kept), ["far", "other"]);
         assert_eq!(
-            tag(&others[0], "freemapper:also"),
+            others[0].tag("freemapper:also"),
             Some("atkis-dlm/bauwerk/near")
         );
-        assert_eq!(tag(&others[1], "freemapper:also"), None);
+        assert_eq!(others[1].tag("freemapper:also"), None);
         // Another object of the landscape model is no reason to go.
         let mut same = vec![dlm("twin", 1.0)];
         let kept = drop_landscape_near_others(vec![dlm("one", 0.0)], &mut same, &set(), SCALE);
@@ -1787,7 +1755,7 @@ mod tests {
         let kept = drop_landscape_near_others(landscape, &mut others, &set(), SCALE);
         assert_eq!(source_ids(&kept), ["apart", "wall", "longer"]);
         assert_eq!(
-            tag(&others[0], "freemapper:also"),
+            others[0].tag("freemapper:also"),
             Some("atkis-dlm/bauwerk/beside")
         );
     }
@@ -1821,10 +1789,7 @@ mod tests {
         ];
         let kept = drop_landscape_near_others(landscape, &mut others, &set, 10_000);
         assert_eq!(source_ids(&kept), ["missing", "longer"]);
-        assert_eq!(
-            tag(&others[0], "freemapper:also"),
-            Some("atkis-dlm/weg/same")
-        );
+        assert_eq!(others[0].tag("freemapper:also"), Some("atkis-dlm/weg/same"));
     }
 
     /// The three lists another source can be in count together: a fence of the model that runs
@@ -1857,7 +1822,7 @@ mod tests {
         assert_eq!(source_ids(&osm_map), ["way/2"]);
         // The one that covers more of it names it (equal shares: the first).
         assert_eq!(
-            tag(&osm_candidates[0], "freemapper:also"),
+            osm_candidates[0].tag("freemapper:also"),
             Some("atkis-dlm/bauwerk/model")
         );
     }
@@ -1871,7 +1836,7 @@ mod tests {
         let kept = drop_landscape_near_others(vec![dlm], &mut others, &set(), SCALE);
         assert!(kept.is_empty());
         assert_eq!(
-            tag(&others[0], "freemapper:also"),
+            others[0].tag("freemapper:also"),
             Some("atkis-dlm/vegetation/linde")
         );
     }
@@ -1884,7 +1849,7 @@ mod tests {
         let kept = drop_landscape_near_others(vec![dlm], &mut others, &set(), SCALE);
         assert!(kept.is_empty());
         assert_eq!(
-            tag(&others[0], "freemapper:also"),
+            others[0].tag("freemapper:also"),
             Some("atkis-dlm/turm/turm")
         );
         // A tower beside a tree is no double.
@@ -1903,6 +1868,6 @@ mod tests {
         let osm = vec![line("518", "osm", "way/1", 0.0, &[])];
         let kept = drop_osm_lines_near_cadastre(osm, &mut cadastre, &set, SCALE);
         assert_eq!(source_ids(&kept), ["way/1"]);
-        assert_eq!(tag(&cadastre[0], "freemapper:also"), None);
+        assert_eq!(cadastre[0].tag("freemapper:also"), None);
     }
 }

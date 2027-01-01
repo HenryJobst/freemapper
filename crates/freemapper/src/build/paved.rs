@@ -707,27 +707,16 @@ mod tests {
         })
     }
 
-    fn tag<'a>(object: &'a MapObject, key: &str) -> Option<&'a str> {
-        object
-            .tags
-            .iter()
-            .find(|(k, _)| k == key)
-            .map(|(_, v)| v.as_str())
-    }
-
     /// The area object back in EPSG:25833: one ring per closed run of coordinates.
     fn polygon_of(object: &MapObject, georef: &Georeferencing) -> Polygon<f64> {
-        use crate::omap::coord::FLAG_CLOSE;
-        let mut rings = Vec::new();
-        let mut ring = Vec::new();
-        for c in &object.coords {
-            let p = georef.map_to_projected(*c);
-            ring.push((p.easting, p.northing));
-            if c.flags & FLAG_CLOSE != 0 {
-                rings.push(LineString::from(std::mem::take(&mut ring)));
-            }
-        }
-        let mut rings = rings.into_iter();
+        let mut rings = object.rings().map(|ring| {
+            LineString::from(
+                ring.iter()
+                    .map(|c| georef.map_to_projected(*c))
+                    .map(|p| (p.easting, p.northing))
+                    .collect::<Vec<_>>(),
+            )
+        });
         Polygon::new(rings.next().expect("a ring"), rings.collect())
     }
 
@@ -1108,18 +1097,18 @@ mod tests {
             ("freemapper:cut_ids", "Fl_20150416_1; FL_04082014_2"),
             ("freemapper:cut_currency", "2014-08-04"),
         ] {
-            assert_eq!(tag(street, k), Some(v), "{k} in {:?}", street.tags);
+            assert_eq!(street.tag(k), Some(v), "{k} in {:?}", street.tags);
         }
         // Where no green lies, the object is as before.
         let car_park = &objects.map[1];
         assert!((area_of(car_park, &f.georef) - 800.0).abs() < 1.0);
-        assert_eq!(tag(car_park, "freemapper:cut"), None);
+        assert_eq!(car_park.tag("freemapper:cut"), None);
         // Only a guessed date: it is named, and marked as guessed.
         let market = &objects.map[2];
-        assert_eq!(tag(market, "freemapper:cut_ids"), Some("Fl_unknown"));
-        assert_eq!(tag(market, "freemapper:cut_currency"), Some("2014-01-01"));
-        assert_eq!(tag(market, "freemapper:cut_currency_guessed"), Some("yes"));
-        assert_eq!(tag(street, "freemapper:cut_currency_guessed"), None);
+        assert_eq!(market.tag("freemapper:cut_ids"), Some("Fl_unknown"));
+        assert_eq!(market.tag("freemapper:cut_currency"), Some("2014-01-01"));
+        assert_eq!(market.tag("freemapper:cut_currency_guessed"), Some("yes"));
+        assert_eq!(street.tag("freemapper:cut_currency_guessed"), None);
         // The surveyed greens wider than 2 m are 401 candidates with the survey date.
         let open_land = set.id_for_code("401").unwrap();
         let greens: Vec<&MapObject> = objects
@@ -1129,10 +1118,10 @@ mod tests {
             .collect();
         assert_eq!(greens.len(), 4);
         assert_eq!(
-            tag(greens[0], "freemapper:source"),
+            greens[0].tag("freemapper:source"),
             Some("geoportal-berlin/sb-gruenflaeche")
         );
-        assert_eq!(tag(greens[0], "freemapper:currency"), Some("2015-04-16"));
+        assert_eq!(greens[0].tag("freemapper:currency"), Some("2015-04-16"));
     }
 
     #[test]
@@ -1178,7 +1167,7 @@ mod tests {
             .collect();
         let ids: Vec<&str> = greens
             .iter()
-            .filter_map(|o| tag(o, "freemapper:source_id"))
+            .filter_map(|o| o.tag("freemapper:source_id"))
             .collect();
         assert_eq!(ids, ["Fl_20150416_1", "Fl_20150416_3"]);
         // The cut strip keeps its 240 m²; the lawn loses its 0.3 m in the street.
@@ -1217,7 +1206,7 @@ mod tests {
         let (objects, _) = paved_with(&f, &[land("Straßenverkehr", None, &f)], &survey);
         assert_eq!(objects.map.len(), 1);
         assert!((area_of(&objects.map[0], &f.georef) - 1200.0).abs() < 1.0);
-        assert_eq!(tag(&objects.map[0], "freemapper:cut"), None);
+        assert_eq!(objects.map[0].tag("freemapper:cut"), None);
         assert!(objects.candidates.is_empty());
     }
 
@@ -1266,14 +1255,14 @@ mod tests {
         let carriageway_area = area_of(carriageway, &f.georef);
         assert!((carriageway_area - 612.0).abs() < 1.0, "{carriageway_area}");
         // Each piece names the strips along its own edges; a real date beats a guessed one.
-        assert_eq!(tag(sidewalk, "freemapper:cut_ids"), Some("Fl_20150416_11"));
+        assert_eq!(sidewalk.tag("freemapper:cut_ids"), Some("Fl_20150416_11"));
         assert_eq!(
-            tag(carriageway, "freemapper:cut_ids"),
+            carriageway.tag("freemapper:cut_ids"),
             Some("Fl_20150416_11; Fl_unknown; Fl_20150416_12")
         );
         for piece in [sidewalk, carriageway] {
-            assert_eq!(tag(piece, "freemapper:cut_currency"), Some("2015-04-16"));
-            assert_eq!(tag(piece, "freemapper:cut_currency_guessed"), None);
+            assert_eq!(piece.tag("freemapper:cut_currency"), Some("2015-04-16"));
+            assert_eq!(piece.tag("freemapper:cut_currency_guessed"), None);
         }
         // The verge is cut, so its 401 candidate lies on no paving.
         let open_land = set.id_for_code("401").unwrap();
@@ -1308,7 +1297,7 @@ mod tests {
         let (objects, _) = paved_with(&f, &[way], &survey);
         assert_eq!(objects.candidates.len(), 1, "{:?}", objects.candidates);
         assert_eq!(
-            tag(&objects.candidates[0], "freemapper:source_id"),
+            objects.candidates[0].tag("freemapper:source_id"),
             Some("Fl_20150413_13")
         );
     }
@@ -1359,12 +1348,9 @@ mod tests {
             .candidates
             .iter()
             .cloned()
-            .partition(|c| tag(c, "freemapper:hidden").is_some());
+            .partition(|c| c.tag("freemapper:hidden").is_some());
         assert_eq!(hidden.len(), 1, "{hidden:?}");
-        assert_eq!(
-            tag(&hidden[0], "freemapper:source_id"),
-            Some("Fl_20150413_8")
-        );
+        assert_eq!(hidden[0].tag("freemapper:source_id"), Some("Fl_20150413_8"));
         assert_eq!(candidates.len(), 2, "{candidates:?}");
         assert!(candidates.iter().all(|c| c.symbol_id == paved));
         let sidewalk = &candidates[0];
@@ -1376,14 +1362,14 @@ mod tests {
             ("berlin:layer", "cl_gehweg"),
             ("berlin:material", "03"),
         ] {
-            assert_eq!(tag(sidewalk, k), Some(v), "{k} in {:?}", sidewalk.tags);
+            assert_eq!(sidewalk.tag(k), Some(v), "{k} in {:?}", sidewalk.tags);
         }
-        assert_eq!(tag(sidewalk, "freemapper:currency_guessed"), None);
-        assert_eq!(tag(sidewalk, "berlin:shape_area"), None);
+        assert_eq!(sidewalk.tag("freemapper:currency_guessed"), None);
+        assert_eq!(sidewalk.tag("berlin:shape_area"), None);
         let path = &candidates[1];
         assert!((area_of(path, &f.georef) - 150.0).abs() < 1.0);
-        assert_eq!(tag(path, "freemapper:currency"), Some("2014-01-01"));
-        assert_eq!(tag(path, "freemapper:currency_guessed"), Some("yes"));
+        assert_eq!(path.tag("freemapper:currency"), Some("2014-01-01"));
+        assert_eq!(path.tag("freemapper:currency_guessed"), Some("yes"));
     }
 
     #[test]
@@ -1439,12 +1425,7 @@ mod tests {
             ("freemapper:currency", "2015-04-13"),
             ("berlin:layer", "cm_fahrbahn"),
         ] {
-            assert_eq!(
-                tag(carriageway, k),
-                Some(v),
-                "{k} in {:?}",
-                carriageway.tags
-            );
+            assert_eq!(carriageway.tag(k), Some(v), "{k} in {:?}", carriageway.tags);
         }
         // The rest is as before: the parcel on the map, the `Weg` and the 20 m past the parcel
         // as 501.5 candidates, no candidate for the sidewalk.
@@ -1542,14 +1523,14 @@ mod tests {
         let surveyed: Vec<&MapObject> = objects
             .candidates
             .iter()
-            .filter(|c| tag(c, "freemapper:source") == Some("geoportal-berlin/sb-flaechen"))
+            .filter(|c| c.tag("freemapper:source") == Some("geoportal-berlin/sb-flaechen"))
             .collect();
         assert!(surveyed.len() >= 3, "{surveyed:?}");
         let alkis: Vec<Polygon<f64>> = objects
             .map
             .iter()
             .chain(objects.candidates.iter().filter(|c| {
-                c.symbol_id == paved && tag(c, "freemapper:source") == Some("alkis-nutzung")
+                c.symbol_id == paved && c.tag("freemapper:source") == Some("alkis-nutzung")
             }))
             .map(|o| polygon_of(o, &f.georef))
             .collect();

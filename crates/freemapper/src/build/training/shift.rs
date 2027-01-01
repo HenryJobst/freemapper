@@ -413,7 +413,7 @@ impl Shifter {
         if line.points.len() < 2 || total <= 0.0 {
             return None;
         }
-        let closed = super::is_closed(object);
+        let closed = object.is_loop();
         let half = footprints.half_width(0);
         let zone = half + self.gap;
         let frame = centre.bounding_rect()?;
@@ -689,10 +689,7 @@ fn with_points(object: &MapObject, points: &[Coord<f64>]) -> MapObject {
         .map(|c| MapCoord::new((c.x * 1000.0).round() as i32, (c.y * 1000.0).round() as i32))
         .collect();
     coords.dedup_by(|a, b| (a.x, a.y) == (b.x, b.y));
-    if object
-        .coords
-        .last()
-        .is_some_and(|c| c.flags & FLAG_CLOSE != 0)
+    if object.is_closed()
         && let Some(last) = coords.last_mut()
     {
         last.flags |= FLAG_CLOSE;
@@ -752,11 +749,7 @@ mod tests {
     }
 
     fn generalized(object: &MapObject) -> Option<&str> {
-        object
-            .tags
-            .iter()
-            .find(|(k, _)| k == GENERALIZED_KEY)
-            .map(|(_, v)| v.as_str())
+        object.tag(GENERALIZED_KEY)
     }
 
     /// How far the drawn symbol of the line `object` reaches to either side of its centre

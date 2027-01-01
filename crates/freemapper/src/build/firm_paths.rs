@@ -51,9 +51,7 @@ pub fn cut_firm_paths(
         firm.contains(&o.symbol_id)
             && matches!(o.kind, MapObjectKind::Path)
             && o.coords.len() >= 2
-            && o.tags
-                .iter()
-                .any(|(k, v)| k == "freemapper:source" && v == "osm")
+            && o.has_tag("freemapper:source", "osm")
     };
     if !objects.iter().any(is_firm) {
         return objects;
@@ -176,10 +174,9 @@ mod tests {
             .iter()
             .map(|o| {
                 let id = o
-                    .tags
-                    .iter()
-                    .find(|(k, _)| k == "freemapper:source_id")
-                    .map_or(String::new(), |(_, v)| v.clone());
+                    .tag("freemapper:source_id")
+                    .unwrap_or_default()
+                    .to_string();
                 let m: f64 = o
                     .coords
                     .windows(2)

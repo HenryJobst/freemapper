@@ -60,20 +60,12 @@ const ALONG_BUILDING: &str = "cut along a building (521)";
 
 type P = (f64, f64);
 
-fn tag<'a>(object: &'a MapObject, key: &str) -> Option<&'a str> {
-    object
-        .tags
-        .iter()
-        .find(|(k, _)| k == key)
-        .map(|(_, v)| v.as_str())
-}
-
 /// `<source>/<source_id>` of an object.
 fn name(object: &MapObject) -> String {
     format!(
         "{}/{}",
-        tag(object, "freemapper:source").unwrap_or_default(),
-        tag(object, "freemapper:source_id").unwrap_or_default()
+        object.tag("freemapper:source").unwrap_or_default(),
+        object.tag("freemapper:source_id").unwrap_or_default()
     )
 }
 
@@ -557,7 +549,7 @@ mod tests {
         assert!(osm.is_empty(), "{osm:?}");
         assert_eq!(cadastre.len(), 1);
         assert_eq!(cadastre[0].coords, fence.coords);
-        assert_eq!(tag(&cadastre[0], "freemapper:also"), Some("osm/way/1"));
+        assert_eq!(cadastre[0].tag("freemapper:also"), Some("osm/way/1"));
     }
 
     #[test]
@@ -587,7 +579,7 @@ mod tests {
         assert_eq!(cadastre.len(), 1, "{cadastre:?}");
         assert_eq!(cadastre[0].coords, wall.coords);
         assert_eq!(
-            tag(&cadastre[0], "freemapper:also"),
+            cadastre[0].tag("freemapper:also"),
             Some(&*format!("{ALKIS}/f1"))
         );
         // A hedge 1 m beside a fence: the fence stays.
@@ -646,7 +638,7 @@ mod tests {
         assert_eq!(osm.len(), 1, "{osm:?}");
         let rest = metres(&f, &osm[0]);
         assert!((22.0..26.5).contains(&rest), "{rest}");
-        assert_eq!(tag(&cadastre[0], "freemapper:also"), Some("osm/way/3"));
+        assert_eq!(cadastre[0].tag("freemapper:also"), Some("osm/way/3"));
     }
 
     #[test]
@@ -686,7 +678,7 @@ mod tests {
         let rest = metres(&f, &cadastre[0]);
         assert!((14.0..15.5).contains(&rest), "{rest}");
         assert_eq!(
-            tag(&cadastre[0], "freemapper:generalized"),
+            cadastre[0].tag("freemapper:generalized"),
             Some(ALONG_BUILDING)
         );
     }
@@ -705,10 +697,10 @@ mod tests {
         assert!(cadastre.is_empty(), "{cadastre:?}");
         assert_eq!(osm.len(), 2);
         assert_eq!(
-            tag(&osm[0], "freemapper:generalized"),
+            osm[0].tag("freemapper:generalized"),
             Some("osm/node/1; trees/potsdam/t1")
         );
-        assert_eq!(tag(&osm[1], "freemapper:source_id"), Some("node/2"));
+        assert_eq!(osm[1].tag("freemapper:source_id"), Some("node/2"));
     }
 
     #[test]
@@ -721,10 +713,10 @@ mod tests {
         let (_, cadastre) = run(&f, vec![], vec![wall, on, off], &[]);
         assert_eq!(cadastre.len(), 2, "{cadastre:?}");
         assert_eq!(
-            tag(&cadastre[0], "freemapper:generalized"),
+            cadastre[0].tag("freemapper:generalized"),
             Some("trees/potsdam/t1")
         );
-        assert_eq!(tag(&cadastre[1], "freemapper:source_id"), Some("t2"));
+        assert_eq!(cadastre[1].tag("freemapper:source_id"), Some("t2"));
     }
 
     #[test]

@@ -2704,7 +2704,7 @@ mod tests {
             MapKind::Schoolyard,
         );
         assert_eq!(Some(objects[0].symbol_id), set.id_for_code("321"));
-        assert!(matches!(objects[0].kind, MapObjectKind::Point { .. }));
+        assert!(objects[0].is_point());
         assert_eq!(objects[0].coords.len(), 1);
     }
 
@@ -2740,7 +2740,7 @@ mod tests {
             let (found, set) = objects(&[point("node/1", &[tag])], MapKind::Sprint);
             assert_eq!(found.len(), 1, "{tag:?}");
             assert_eq!(Some(found[0].symbol_id), set.id_for_code("531"), "{tag:?}");
-            assert!(matches!(found[0].kind, MapObjectKind::Point { .. }));
+            assert!(found[0].is_point());
             assert_eq!(value(&found[0].tags, "freemapper:control"), Some(kind));
         }
     }
@@ -3079,11 +3079,7 @@ mod tests {
     fn osm_tree_crown_is_tagged() {
         let crown = |tags: &[(&str, &str)]| {
             let (objects, _) = objects(&[point("node/5", tags)], MapKind::Sprint);
-            objects[0]
-                .tags
-                .iter()
-                .find(|(k, _)| k == "freemapper:crown_m")
-                .map(|(_, v)| v.clone())
+            objects[0].tag("freemapper:crown_m").map(str::to_string)
         };
         let tree = ("natural", "tree");
         assert_eq!(
@@ -3178,9 +3174,8 @@ mod tests {
             let (found, _) = objects(std::slice::from_ref(&tap), kind);
             assert_eq!(
                 found[0]
-                    .tags
-                    .iter()
-                    .any(|(k, _)| k == crate::build::content::CANDIDATE_ONLY_KEY),
+                    .tag(crate::build::content::CANDIDATE_ONLY_KEY)
+                    .is_some(),
                 stays,
                 "{kind:?}"
             );

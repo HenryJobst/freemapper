@@ -228,7 +228,7 @@ pub fn hide_unreachable(
     for (n, &(index, _)) in passages.iter().enumerate() {
         let r = root(&mut parent, n);
         let object = &mut objects[index];
-        if !open[r] && !object.tags.iter().any(|(k, _)| k == HIDDEN_KEY) {
+        if !open[r] && !object.tag(HIDDEN_KEY).is_some() {
             object
                 .tags
                 .push((HIDDEN_KEY.to_string(), UNREACHABLE.to_string()));
@@ -245,17 +245,8 @@ mod tests {
     fn hidden(objects: &[MapObject]) -> Vec<&str> {
         objects
             .iter()
-            .filter(|o| {
-                o.tags
-                    .iter()
-                    .any(|(k, v)| k == HIDDEN_KEY && v == UNREACHABLE)
-            })
-            .map(|o| {
-                o.tags
-                    .iter()
-                    .find(|(k, _)| k == "freemapper:source_id")
-                    .map_or("", |(_, v)| v.as_str())
-            })
+            .filter(|o| o.has_tag(HIDDEN_KEY, UNREACHABLE))
+            .map(|o| o.tag("freemapper:source_id").unwrap_or_default())
             .collect()
     }
 

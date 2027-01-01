@@ -109,7 +109,7 @@ pub fn move_points_off_barriers(
         for (i, o) in list.iter().enumerate() {
             if let (MapObjectKind::Point { .. }, Some(c), Some(&r)) =
                 (&o.kind, o.coords.first(), radius.get(&o.symbol_id))
-                && !o.tags.iter().any(|(k, _)| k == HIDDEN_KEY)
+                && !o.tag(HIDDEN_KEY).is_some()
             {
                 points.push((l, i, xy(c), r, o.symbol_id));
             }
@@ -218,12 +218,7 @@ pub fn move_points_off_barriers(
 
 /// `<source>/<source_id>` of an object.
 fn name(o: &MapObject) -> String {
-    let tag = |key: &str| {
-        o.tags
-            .iter()
-            .find(|(k, _)| k == key)
-            .map_or("", |(_, v)| v.as_str())
-    };
+    let tag = |key: &str| o.tag(key).unwrap_or_default();
     format!(
         "{}/{}",
         tag("freemapper:source"),
@@ -318,7 +313,7 @@ mod tests {
         assert_eq!(objects.len(), 2, "nothing goes");
         let d = north_of_the_line(&f, &objects);
         assert!((d - 4.2).abs() < 0.05, "{d}");
-        assert!(objects[1].tags.iter().any(|(k, _)| k == "freemapper:moved"));
+        assert!(objects[1].tag("freemapper:moved").is_some());
     }
 
     #[test]
@@ -346,12 +341,7 @@ mod tests {
             vec![fence(&f), tree(&f, (20.0, 4.5)), tree(&f, (21.0, 3.0))],
         );
         assert_eq!(kept.len(), 2);
-        assert!(
-            kept[1]
-                .tags
-                .iter()
-                .any(|(k, _)| k == "freemapper:generalized")
-        );
+        assert!(kept[1].tag("freemapper:generalized").is_some());
     }
 
     #[test]

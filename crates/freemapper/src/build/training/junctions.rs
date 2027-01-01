@@ -15,8 +15,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use geo_types::Coord;
 
+use super::FreeEnd;
 use super::lines::Polyline;
-use super::{FreeEnd, is_closed};
 use crate::build::conflicts::{
     Class, Classes, Footprints, Grade, Relation, TOLERANCE_MM, conflict_of_first, relation,
 };
@@ -229,9 +229,9 @@ impl Junctions {
                             // A closed line is linked by the end of the other line, an open one
                             // by its own end: that end must lie where the junction was, and the
                             // other line within reach of it.
-                            let closed = is_closed(&objects[x]);
+                            let closed = objects[x].is_loop();
                             let (holder, other) = if closed { (y, x) } else { (x, y) };
-                            if is_closed(&objects[holder]) {
+                            if objects[holder].is_loop() {
                                 continue;
                             }
                             let Some((last, p)) = nearest_end(&objects[holder], end.at, within)
@@ -864,13 +864,7 @@ struct Loose {
 /// The source and id of `object` as `freemapper:also` names them (`osm/way/1`), when it has an
 /// id.
 fn source_id(object: &MapObject) -> Option<String> {
-    let get = |key: &str| {
-        object
-            .tags
-            .iter()
-            .find(|(k, _)| k == key)
-            .map(|(_, v)| v.as_str())
-    };
+    let get = |key: &str| object.tag(key);
     let id = get("freemapper:source_id")?;
     Some(match get("freemapper:source") {
         Some(source) => format!("{source}/{id}"),
@@ -954,7 +948,7 @@ fn is_line(object: &MapObject, line_ids: &BTreeSet<u32>) -> bool {
 }
 
 fn is_open_line(object: &MapObject, line_ids: &BTreeSet<u32>) -> bool {
-    is_line(object, line_ids) && !is_closed(object)
+    is_line(object, line_ids) && !object.is_loop()
 }
 
 /// The first or the last coordinate of `object`, mm on paper.

@@ -147,11 +147,7 @@ mod tests {
     fn frames(doc: &MapDocument) -> Vec<&MapObject> {
         objects(doc)
             .into_iter()
-            .filter(|o| {
-                o.tags
-                    .iter()
-                    .any(|(k, v)| k == "freemapper:source" && v == "paper-frame")
-            })
+            .filter(|o| o.has_tag("freemapper:source", "paper-frame"))
             .collect()
     }
 
@@ -165,13 +161,6 @@ mod tests {
             xs.fold(f64::NEG_INFINITY, f64::max),
             ys.fold(f64::NEG_INFINITY, f64::max),
         )
-    }
-
-    fn tag<'a>(o: &'a MapObject, key: &str) -> Option<&'a str> {
-        o.tags
-            .iter()
-            .find(|(k, _)| k == key)
-            .map(|(_, v)| v.as_str())
     }
 
     /// `p` moved by `de`, `dn` metres in the projected CRS of `crs`.
@@ -238,11 +227,11 @@ mod tests {
         );
         let found = frames(&doc);
         assert_eq!(found.len(), 2);
-        assert_eq!(tag(found[0], "freemapper:source"), Some("paper-frame"));
-        assert_eq!(tag(found[0], "freemapper:paper"), Some("A4"));
-        assert_eq!(tag(found[0], "freemapper:orientation"), Some("portrait"));
-        assert_eq!(tag(found[1], "freemapper:paper"), Some("A2"));
-        assert_eq!(tag(found[1], "freemapper:orientation"), Some("landscape"));
+        assert_eq!(found[0].tag("freemapper:source"), Some("paper-frame"));
+        assert_eq!(found[0].tag("freemapper:paper"), Some("A4"));
+        assert_eq!(found[0].tag("freemapper:orientation"), Some("portrait"));
+        assert_eq!(found[1].tag("freemapper:paper"), Some("A2"));
+        assert_eq!(found[1].tag("freemapper:orientation"), Some("landscape"));
         // Every object of the document is a frame: a reader that takes the tagged objects
         // finds them all and nothing else.
         assert_eq!(objects(&doc).len(), 2);

@@ -20,6 +20,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - The examples overview is ordered like the website: all countries alphabetically in [`examples/README.en.md`](examples/README.en.md), the 16 states and the MTBO maps on the page [Examples from Germany](examples/germany.en.md). `international.en.md` only points there.
 - Internal: the adapter of a country is now a shared shell plus what is its own. A new country changes only a few places outside its crate, and `docs/adapters/en.md` describes the way (ADR 0324).
 - Internal: every list a service gives out page by page goes through two shared drivers. A service that repeats a page, or whose link leads in a circle, now stops the run at once with an error (ADR 0325).
+- Internal: whether a map object is closed and which value a tag has is now answered by the object itself instead of by seven and more copies. No map changes (ADR 0327).
 - Internal: two tests had the year 2026 written into the expected credit line and failed from the new year on.
 - Internal: tests for the mutants that had survived in three nightly runs (#693, #708, #741).
 

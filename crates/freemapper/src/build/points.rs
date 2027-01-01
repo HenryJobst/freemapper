@@ -225,14 +225,6 @@ fn larger_first(a: &Spot, b: &Spot) -> Ordering {
         .then(a.xy.1.total_cmp(&b.xy.1))
 }
 
-fn tag<'a>(object: &'a MapObject, key: &str) -> Option<&'a str> {
-    object
-        .tags
-        .iter()
-        .find(|(k, _)| k == key)
-        .map(|(_, v)| v.as_str())
-}
-
 /// A grid index of bounding boxes: the items whose box meets each cell of `cell` size.
 struct BoxGrid {
     cell: f64,
@@ -764,7 +756,7 @@ pub(crate) fn way_footprints(
     let mut footprints: Vec<Polygon<f64>> = areas
         .iter()
         .chain(candidates)
-        .filter(|o| paved_ids.contains(&o.symbol_id) && tag(o, HIDDEN_KEY).is_none())
+        .filter(|o| paved_ids.contains(&o.symbol_id) && o.tag(HIDDEN_KEY).is_none())
         .filter_map(object_polygon)
         .map(|p| projected(&p, georef))
         .collect();
@@ -1034,7 +1026,7 @@ pub fn generalize_points(
     georef: &Georeferencing,
     symbol_set: &SymbolSet,
 ) -> Result<GeneralizedPoints, GeorefError> {
-    let is_point = |o: &MapObject| matches!(o.kind, MapObjectKind::Point { .. });
+    let is_point = |o: &MapObject| o.is_point();
     // 1. A 520 map object removes the points in it; a 520 candidate only hides the candidate
     //    points (they stay in the candidates, marked, and take no part below).
     let fence_id = symbol_set.id_for_code(OUT_OF_BOUNDS_CODE);
@@ -1116,11 +1108,11 @@ pub fn generalize_points(
     let spot = |on_map: bool, index: usize, o: &MapObject| -> Option<Spot> {
         let &(code, size) = sizes
             .get(&o.symbol_id)
-            .filter(|_| is_point(o) && tag(o, HIDDEN_KEY).is_none())?;
+            .filter(|_| is_point(o) && o.tag(HIDDEN_KEY).is_none())?;
         let c = o.coords.first()?;
         let measured = TREE_CODES
             .contains(&code)
-            .then(|| tag(o, "freemapper:crown_m"))
+            .then(|| o.tag("freemapper:crown_m"))
             .flatten()
             .and_then(|v| v.parse::<f64>().ok())
             .filter(|c| c.is_finite() && *c > 0.0);
@@ -1140,14 +1132,14 @@ pub fn generalize_points(
             code,
             crown,
             crown_measured: measured.is_some(),
-            weak: tag(o, CONTROL_KEY).is_some(),
+            weak: o.tag(CONTROL_KEY).is_some(),
             rank: rank(o),
             name: format!(
                 "{}/{}",
-                tag(o, "freemapper:source").unwrap_or_default(),
-                tag(o, "freemapper:source_id").unwrap_or_default()
+                o.tag("freemapper:source").unwrap_or_default(),
+                o.tag("freemapper:source_id").unwrap_or_default()
             ),
-            currency: tag(o, "freemapper:currency").map(str::to_string),
+            currency: o.tag("freemapper:currency").map(str::to_string),
         })
     };
     let spots: Vec<Spot> = map
@@ -1548,7 +1540,7 @@ pub(crate) mod test_support {
     pub(crate) fn ids(objects: &[MapObject]) -> Vec<&str> {
         objects
             .iter()
-            .map(|o| tag(o, "freemapper:source_id").unwrap_or(""))
+            .map(|o| o.tag("freemapper:source_id").unwrap_or(""))
             .collect()
     }
 }
@@ -1581,8 +1573,8 @@ mod tests {
     fn hidden(objects: &[MapObject]) -> Vec<&str> {
         objects
             .iter()
-            .filter(|o| tag(o, HIDDEN_KEY) == Some(OUT_OF_BOUNDS_CODE))
-            .map(|o| tag(o, "freemapper:source_id").unwrap_or(""))
+            .filter(|o| o.tag(HIDDEN_KEY) == Some(OUT_OF_BOUNDS_CODE))
+            .map(|o| o.tag("freemapper:source_id").unwrap_or(""))
             .collect()
     }
 
@@ -1610,7 +1602,7 @@ mod tests {
             found
                 .candidates
                 .iter()
-                .all(|o| tag(o, "freemapper:generalized").is_none())
+                .all(|o| o.tag("freemapper:generalized").is_none())
         );
         // A 520 map object removes it.
         let found = f.run(vec![inside()], vec![fence.clone()], &[], &[], &[]);
@@ -1670,7 +1662,7 @@ mod tests {
         );
         assert_eq!(ids(&found.candidates), ["large"]);
         assert_eq!(
-            tag(&found.candidates[0], "freemapper:generalized"),
+            found.candidates[0].tag("freemapper:generalized"),
             Some("geoportal-berlin/anlagenbaeume/small")
         );
         assert!(found.areas.is_empty());
@@ -1697,7 +1689,7 @@ mod tests {
         );
         assert_eq!(ids(&found.candidates), ["z"]);
         assert_eq!(
-            tag(&found.candidates[0], "freemapper:generalized"),
+            found.candidates[0].tag("freemapper:generalized"),
             Some("osm/node/1")
         );
         let found = f.run(
@@ -1730,10 +1722,10 @@ mod tests {
         assert!(found.areas.is_empty());
         assert_eq!(ids(&found.candidates), ["a", "c"]);
         assert_eq!(
-            tag(&found.candidates[0], "freemapper:generalized"),
+            found.candidates[0].tag("freemapper:generalized"),
             Some("geoportal-berlin/anlagenbaeume/b")
         );
-        assert_eq!(tag(&found.candidates[1], "freemapper:generalized"), None);
+        assert_eq!(found.candidates[1].tag("freemapper:generalized"), None);
         // With b the largest, b stays and a and c go.
         let found = f.run(
             vec![
@@ -1748,14 +1740,14 @@ mod tests {
         );
         assert_eq!(ids(&found.candidates), ["b"]);
         assert_eq!(
-            tag(&found.candidates[0], "freemapper:generalized"),
+            found.candidates[0].tag("freemapper:generalized"),
             Some("geoportal-berlin/anlagenbaeume/a; geoportal-berlin/anlagenbaeume/c")
         );
     }
 
     /// The cover in per cent of a group area's `freemapper:generalized` (`9 trees, cover 87 %`).
     fn cover(area: &MapObject) -> u32 {
-        let text = tag(area, "freemapper:generalized").expect("the group");
+        let text = area.tag("freemapper:generalized").expect("the group");
         let (_, cover) = text.split_once("cover ").expect("a cover");
         cover.trim_end_matches(" %").parse().expect("a number")
     }
@@ -1778,17 +1770,17 @@ mod tests {
         assert_eq!(area.symbol_id, f.id("405"));
         assert_eq!(area.kind, MapObjectKind::Path);
         assert!(cover(area) >= 50, "{:?}", area.tags);
-        assert_eq!(tag(area, "freemapper:source"), Some(GENERALIZATION_SOURCE));
+        assert_eq!(area.tag("freemapper:source"), Some(GENERALIZATION_SOURCE));
         let merged: Vec<String> = (0..9)
             .map(|i| format!("geoportal-berlin/anlagenbaeume/t{i:02}"))
             .collect();
         assert_eq!(
-            tag(area, "freemapper:source_id"),
+            area.tag("freemapper:source_id"),
             Some(merged.join("; ").as_str())
         );
-        assert_eq!(tag(area, "freemapper:currency"), Some("2019-05-01"));
+        assert_eq!(area.tag("freemapper:currency"), Some("2019-05-01"));
         assert!(
-            tag(area, "freemapper:generalized")
+            area.tag("freemapper:generalized")
                 .unwrap()
                 .starts_with("9 trees, cover ")
         );
@@ -1832,7 +1824,7 @@ mod tests {
         // The boundary carries the area's tags: the merged trees and the generalization.
         assert_eq!(lines[0].tags, areas[0].tags);
         assert_eq!(
-            tag(lines[0], "freemapper:source"),
+            lines[0].tag("freemapper:source"),
             Some(GENERALIZATION_SOURCE)
         );
         // A closed ring round the area.
@@ -1925,7 +1917,7 @@ mod tests {
         let areas = group_areas_of(&f, &found.areas);
         assert_eq!(areas.len(), 1, "{areas:?}");
         assert_eq!(areas[0].symbol_id, f.id("405"));
-        let merged = tag(areas[0], "freemapper:source_id").unwrap();
+        let merged = areas[0].tag("freemapper:source_id").unwrap();
         assert_eq!(merged.split("; ").count(), 36, "{merged}");
         assert!(!merged.contains("/s"), "{merged}");
         assert!(boundaries(&f, &found.areas).is_empty());
@@ -2212,7 +2204,7 @@ mod tests {
             found
                 .areas
                 .iter()
-                .map(|o| (o.symbol_id, tag(o, "freemapper:generalized")))
+                .map(|o| (o.symbol_id, o.tag("freemapper:generalized")))
                 .collect::<Vec<_>>()
         );
         assert!(
@@ -2227,12 +2219,14 @@ mod tests {
         );
         assert!(on(forest[0], &lawn) > 150.0, "{}", on(forest[0], &lawn));
         assert!(
-            tag(paved[0], "freemapper:generalized")
+            paved[0]
+                .tag("freemapper:generalized")
                 .unwrap()
                 .starts_with("30 trees")
         );
         assert!(
-            tag(forest[0], "freemapper:generalized")
+            forest[0]
+                .tag("freemapper:generalized")
                 .unwrap()
                 .starts_with("20 trees")
         );
@@ -2272,13 +2266,13 @@ mod tests {
             found
                 .areas
                 .iter()
-                .map(|o| (o.symbol_id, tag(o, "freemapper:generalized")))
+                .map(|o| (o.symbol_id, o.tag("freemapper:generalized")))
                 .collect::<Vec<_>>()
         );
         // The grove is drawn as it is alone.
         assert_eq!(
-            tag(forest[0], "freemapper:generalized"),
-            tag(&alone.areas[0], "freemapper:generalized")
+            forest[0].tag("freemapper:generalized"),
+            alone.areas[0].tag("freemapper:generalized")
         );
         assert!(cover(forest[0]) >= 50 && cover(scattered[0]) < 50);
         // The two areas do not lie on each other.
@@ -2287,7 +2281,8 @@ mod tests {
             .unsigned_area();
         assert!(both < 1.0, "{both} m² are both forest and scattered trees");
         assert!(
-            tag(scattered[0], "freemapper:generalized")
+            scattered[0]
+                .tag("freemapper:generalized")
                 .unwrap()
                 .starts_with("36 trees")
         );
@@ -2303,12 +2298,14 @@ mod tests {
         assert_eq!(found.areas[0].symbol_id, f.id("402"));
         assert_eq!(ids(&found.candidates), ["large"]);
         assert!(
-            !tag(&found.areas[0], "freemapper:source_id")
+            !found.areas[0]
+                .tag("freemapper:source_id")
                 .unwrap()
                 .contains("large")
         );
         assert!(
-            tag(&found.areas[0], "freemapper:generalized")
+            found.areas[0]
+                .tag("freemapper:generalized")
                 .unwrap()
                 .starts_with("20 trees, ")
         );
@@ -2361,7 +2358,7 @@ mod tests {
         let left: Vec<(f64, f64)> = found
             .candidates
             .iter()
-            .filter(|o| tag(o, HIDDEN_KEY).is_none())
+            .filter(|o| o.tag(HIDDEN_KEY).is_none())
             .map(|o| {
                 let p = f.georef.map_to_projected(o.coords[0]);
                 (p.easting, p.northing)
@@ -2376,7 +2373,7 @@ mod tests {
         // No tree under the building (the columns at 10.5 and 14 m, t15 to t24) is merged; they
         // stay points, thinned (3.5 m apart).
         for area in &found.areas {
-            let merged = tag(area, "freemapper:source_id").unwrap();
+            let merged = area.tag("freemapper:source_id").unwrap();
             assert!(
                 (15..25).all(|k| !merged.contains(&format!("t{k:02}"))),
                 "{merged}"
@@ -2600,7 +2597,7 @@ mod tests {
         assert_eq!(ids(&found.map), ["node/1"]);
         // The map part names only the map points it dropped, no candidate.
         assert_eq!(
-            tag(&found.map[0], "freemapper:generalized"),
+            found.map[0].tag("freemapper:generalized"),
             Some("osm/node/2")
         );
     }
@@ -2657,7 +2654,8 @@ mod tests {
         assert_eq!(found.areas.len(), 1);
         assert_eq!(found.areas[0].symbol_id, f.id("405"));
         assert!(
-            !tag(&found.areas[0], "freemapper:source_id")
+            !found.areas[0]
+                .tag("freemapper:source_id")
                 .unwrap()
                 .contains("/l")
         );
@@ -2684,7 +2682,7 @@ mod tests {
         assert_eq!(found.areas.len(), 1);
         let area = &found.areas[0];
         assert_eq!(area.symbol_id, f.id("402"));
-        let merged = tag(area, "freemapper:source_id").unwrap();
+        let merged = area.tag("freemapper:source_id").unwrap();
         // The first tail trees lie in the block's own margin; the rest of the tail does not.
         assert!(
             (2..8).all(|k| !merged.contains(&format!("/u{k}"))),

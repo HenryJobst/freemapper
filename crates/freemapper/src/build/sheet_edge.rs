@@ -10,7 +10,7 @@ use geo_types::{Coord, Polygon, Rect};
 
 use crate::build::geometry::object_polygon;
 use crate::build::peripheral::PaperRect;
-use crate::omap::coord::{FLAG_CLOSE, FLAG_CURVE_START};
+use crate::omap::coord::FLAG_CURVE_START;
 use crate::omap::{MapObject, MapObjectKind, SymbolSet, closed_ring};
 
 /// Cuts the area objects of `objects` at `sheet`. One that falls into several pieces becomes as
@@ -65,10 +65,7 @@ pub fn cut_at_sheet_edge(
 /// A closed path without curves: its coordinates are the corners of the area.
 fn is_plain_ring(object: &MapObject) -> bool {
     matches!(object.kind, MapObjectKind::Path)
-        && object
-            .coords
-            .last()
-            .is_some_and(|c| c.flags & FLAG_CLOSE != 0)
+        && object.is_closed()
         && object
             .coords
             .iter()

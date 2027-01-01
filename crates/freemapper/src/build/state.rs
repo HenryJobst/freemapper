@@ -490,14 +490,6 @@ mod tests {
         .unwrap()
     }
 
-    fn tag<'a>(object: &'a MapObject, key: &str) -> Option<&'a str> {
-        object
-            .tags
-            .iter()
-            .find(|(k, _)| k == key)
-            .map(|(_, v)| v.as_str())
-    }
-
     /// The `Bauteil` features with a passage `funktion`, and those with `Auskragender
     /// Geschossteil`, counted straight from the properties.
     fn count(features: &[Value], function: &str) -> usize {
@@ -529,10 +521,13 @@ mod tests {
                 assert_eq!(found.len(), expected, "{state} {kind:?}");
                 for o in &found {
                     assert_eq!(Some(o.symbol_id), set.id_for_code("522"));
-                    assert_eq!(tag(o, "freemapper:source"), Some("alkis"));
-                    assert_eq!(tag(o, "alkis:type"), Some("GebaeudeBauwerk"));
-                    assert!(tag(o, "freemapper:source_id").is_some_and(|id| id.starts_with("DE")));
-                    let alkis = tag(o, "freemapper:alkis").unwrap();
+                    assert_eq!(o.tag("freemapper:source"), Some("alkis"));
+                    assert_eq!(o.tag("alkis:type"), Some("GebaeudeBauwerk"));
+                    assert!(
+                        o.tag("freemapper:source_id")
+                            .is_some_and(|id| id.starts_with("DE"))
+                    );
+                    let alkis = o.tag("freemapper:alkis").unwrap();
                     assert!(PASSAGES.contains(&alkis), "{state}: {alkis}");
                 }
             }
@@ -599,7 +594,7 @@ mod tests {
         all.push(control);
         let found = passages(Crs::Utm33, MapKind::Sprint, &all);
         assert_eq!(found.len(), 1);
-        assert_eq!(tag(&found[0], "freemapper:alkis"), Some("Arkade"));
+        assert_eq!(found[0].tag("freemapper:alkis"), Some("Arkade"));
         assert!(canopies(Crs::Utm33, &all).is_empty());
         // The stored Berlin fixture, as the Berlin source normalises it, yields nothing.
         let text = include_str!("../../../../tests/fixtures/berlin-building-parts.json");
@@ -944,7 +939,7 @@ mod tests {
                     let point = matches!(o.kind, crate::omap::MapObjectKind::Point { .. });
                     assert_eq!(point, as_point, "{case}");
                     assert_eq!(
-                        tag(o, "freemapper:alkis"),
+                        o.tag("freemapper:alkis"),
                         Some(label(nas_type, property, code).as_str()),
                         "{case}"
                     );
@@ -1044,7 +1039,7 @@ mod tests {
             let found = nas_run("sonstiges-bauwerk", &features, kind);
             let mut found: Vec<&str> = found
                 .iter()
-                .map(|o| tag(o, "freemapper:source_id").unwrap())
+                .map(|o| o.tag("freemapper:source_id").unwrap())
                 .collect();
             found.sort();
             found.dedup();
@@ -1150,14 +1145,15 @@ mod tests {
         // the label from the code list.
         let found = nas_run("dlm-turm", &features(TOWER), MapKind::Forest);
         let tower = &found[0];
-        assert_eq!(tag(tower, "freemapper:source"), Some("atkis-dlm/turm"));
+        assert_eq!(tower.tag("freemapper:source"), Some("atkis-dlm/turm"));
         assert!(
-            tag(tower, "freemapper:source_id")
+            tower
+                .tag("freemapper:source_id")
                 .unwrap()
                 .starts_with("DEBYBDLM")
         );
-        assert!(tag(tower, "freemapper:currency").unwrap().starts_with("20"));
-        assert_eq!(tag(tower, "freemapper:alkis"), Some("Aussichtsturm"));
+        assert!(tower.tag("freemapper:currency").unwrap().starts_with("20"));
+        assert_eq!(tower.tag("freemapper:alkis"), Some("Aussichtsturm"));
         // Church towers, town gates and castle towers are parts of buildings; a transmitter is
         // a high tower.
         let tower = |code: &str| {
@@ -1239,11 +1235,8 @@ mod tests {
             east(0.0, 0.0, 60.0),
         );
         let found = nas_run("dlm-fahrweg", &[way], MapKind::Forest);
-        assert_eq!(
-            tag(&found[0], "freemapper:source"),
-            Some("atkis-dlm/fahrweg")
-        );
-        assert_eq!(tag(&found[0], "freemapper:alkis"), Some("Wirtschaftsweg"));
+        assert_eq!(found[0].tag("freemapper:source"), Some("atkis-dlm/fahrweg"));
+        assert_eq!(found[0].tag("freemapper:alkis"), Some("Wirtschaftsweg"));
     }
 
     #[test]
@@ -1260,7 +1253,7 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert_eq!(code_of(MapKind::Sprint, &found[0]), "501.5");
         assert_eq!(
-            tag(&found[0], "alkis:geom"),
+            found[0].tag("alkis:geom"),
             None,
             "alkis:geom stays a rule tag"
         );
@@ -1295,16 +1288,16 @@ mod tests {
         let found = nas_run("sonstiges-bauwerk", &features, MapKind::Sprint);
         let wall = found
             .iter()
-            .find(|o| tag(o, "freemapper:source_id") == Some("DEBBAL540001vq5u"))
+            .find(|o| o.tag("freemapper:source_id") == Some("DEBBAL540001vq5u"))
             .expect("the 1701 wall edge");
         assert_eq!(
-            tag(wall, "freemapper:source"),
+            wall.tag("freemapper:source"),
             Some("alkis-nas/sonstiges-bauwerk")
         );
-        assert_eq!(tag(wall, "freemapper:currency"), Some("2013-01-29"));
-        assert_eq!(tag(wall, "freemapper:alkis"), Some("Mauerkante, rechts"));
+        assert_eq!(wall.tag("freemapper:currency"), Some("2013-01-29"));
+        assert_eq!(wall.tag("freemapper:alkis"), Some("Mauerkante, rechts"));
         assert_eq!(
-            tag(wall, "alkis:type"),
+            wall.tag("alkis:type"),
             Some("AX_SonstigesBauwerkOderSonstigeEinrichtung")
         );
         assert_eq!(code_of(MapKind::Sprint, wall), "515");
@@ -1320,15 +1313,12 @@ mod tests {
             .unwrap()
             .remove("beginnt");
         let found = nas_run("vegetationsmerkmal", &[hedge], MapKind::Schoolyard);
-        assert_eq!(tag(&found[0], "freemapper:currency"), Some("2026-11-09"));
+        assert_eq!(found[0].tag("freemapper:currency"), Some("2026-11-09"));
         assert_eq!(
-            tag(&found[0], "freemapper:source"),
+            found[0].tag("freemapper:source"),
             Some("alkis-nas/vegetationsmerkmal")
         );
-        assert_eq!(
-            tag(&found[0], "freemapper:alkis"),
-            Some("Heckenkante, links")
-        );
+        assert_eq!(found[0].tag("freemapper:alkis"), Some("Heckenkante, links"));
         // A monument area wider than 3 m is large; its point lies on the area.
         let monument = nas(
             "DEBBAL0000000005",
@@ -1337,7 +1327,7 @@ mod tests {
             square(0.0, 0.0, 5.0, 2.0, true),
         );
         let found = nas_run("sonstiges-bauwerk", &[monument], MapKind::Sprint);
-        assert_eq!(tag(&found[0], "freemapper:size"), Some("large"));
+        assert_eq!(found[0].tag("freemapper:size"), Some("large"));
     }
 
     #[test]
@@ -1357,7 +1347,7 @@ mod tests {
             hedge["properties"]["beginnt"] = beginnt.into();
             let found = nas_run("vegetationsmerkmal", &[hedge], MapKind::Sprint);
             assert_eq!(
-                tag(&found[0], "freemapper:currency"),
+                found[0].tag("freemapper:currency"),
                 Some("2026-11-09"),
                 "{beginnt}"
             );
@@ -1423,14 +1413,14 @@ mod tests {
         assert_eq!(found.len(), 1, "{found:?}");
         let wall = &found[0];
         assert_eq!(code_of(MapKind::Sprint, wall), "515");
-        assert_eq!(tag(wall, "freemapper:source_id"), Some("DEBBAL00000000r1"));
+        assert_eq!(wall.tag("freemapper:source_id"), Some("DEBBAL00000000r1"));
         assert_eq!(
-            tag(wall, "freemapper:also"),
+            wall.tag("freemapper:also"),
             Some("alkis-nas/sonstiges-bauwerk/DEBBAL00000000l1")
         );
-        assert_eq!(tag(wall, "freemapper:currency"), Some("2013-01-29"));
+        assert_eq!(wall.tag("freemapper:currency"), Some("2013-01-29"));
         assert_eq!(
-            tag(wall, "freemapper:alkis"),
+            wall.tag("freemapper:alkis"),
             Some("Mauer (Mauerkanten gepaart)")
         );
         // 2.5 m apart is more than 0.55 mm at 1:4000 (2.2 m): two lines.
@@ -1454,7 +1444,7 @@ mod tests {
             found
                 .iter()
                 .map(|o| {
-                    tag(o, "freemapper:source_id")
+                    o.tag("freemapper:source_id")
                         .unwrap_or_default()
                         .to_string()
                 })
@@ -1526,11 +1516,11 @@ mod tests {
         let found = nas_run("sonstiges-bauwerk", &features, MapKind::Sprint);
         assert_eq!(found.len(), 1, "{found:?}");
         assert_eq!(
-            tag(&found[0], "freemapper:source_id"),
+            found[0].tag("freemapper:source_id"),
             Some("DEBBAL00000000a1")
         );
         assert_eq!(
-            tag(&found[0], "freemapper:also"),
+            found[0].tag("freemapper:also"),
             Some(
                 "alkis-nas/sonstiges-bauwerk/DEBBAL00000000a2; \
                  alkis-nas/sonstiges-bauwerk/DEBBAL00000000a3"
@@ -1587,14 +1577,14 @@ mod tests {
             for o in &found {
                 // No crown diameter in the data: every tree is the small one.
                 assert_eq!(code_of(kind, o), "418");
-                assert_eq!(tag(o, "freemapper:source"), Some("trees/potsdam"));
-                assert_eq!(tag(o, "freemapper:currency"), Some("2009-06-10"));
-                assert_eq!(tag(o, "freemapper:baum"), Some("Laubbaum"));
-                assert_eq!(tag(o, "tree:dataset"), Some("potsdam"));
+                assert_eq!(o.tag("freemapper:source"), Some("trees/potsdam"));
+                assert_eq!(o.tag("freemapper:currency"), Some("2009-06-10"));
+                assert_eq!(o.tag("freemapper:baum"), Some("Laubbaum"));
+                assert_eq!(o.tag("tree:dataset"), Some("potsdam"));
             }
             let mut ids: Vec<&str> = found
                 .iter()
-                .filter_map(|o| tag(o, "freemapper:source_id"))
+                .filter_map(|o| o.tag("freemapper:source_id"))
                 .collect();
             ids.sort_unstable();
             assert_eq!(ids, ["2005108M-305FD", "2005108M-30600", "2005108M-30603"]);
@@ -1616,7 +1606,7 @@ mod tests {
             .map(|o| {
                 (
                     code_of(MapKind::Sprint, o),
-                    tag(o, "freemapper:source_id").unwrap(),
+                    o.tag("freemapper:source_id").unwrap(),
                 )
             })
             .collect();
@@ -1629,12 +1619,12 @@ mod tests {
             ]
         );
         assert_eq!(
-            tag(&found[0], "freemapper:baum"),
+            found[0].tag("freemapper:baum"),
             Some("Laubbaum, Krone 12 m")
         );
-        assert_eq!(tag(&found[0], "freemapper:crown_m"), Some("12"));
-        assert_eq!(tag(&found[1], "freemapper:crown_m"), Some("9.9"));
-        assert_eq!(tag(&found[2], "freemapper:crown_m"), None);
+        assert_eq!(found[0].tag("freemapper:crown_m"), Some("12"));
+        assert_eq!(found[1].tag("freemapper:crown_m"), Some("9.9"));
+        assert_eq!(found[2].tag("freemapper:crown_m"), None);
     }
 
     #[test]
@@ -1744,7 +1734,7 @@ mod tests {
         let (_, kept) = drop_trees_by_rank(vec![], cadastre, &set, georef.scale_denominator);
         let sources: Vec<&str> = kept
             .iter()
-            .map(|o| tag(o, "freemapper:source_id").unwrap())
+            .map(|o| o.tag("freemapper:source_id").unwrap())
             .collect();
         // The NAS tree 1.4 m from the city tree goes; the one 10 m away stays.
         assert_eq!(sources, ["a", "DEBBAL0000000002"]);

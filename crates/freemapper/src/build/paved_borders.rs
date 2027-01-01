@@ -190,6 +190,7 @@ mod tests {
     use super::*;
     use crate::build::points::test_support::{Fixture, fixture};
     use crate::map_kind::MapKind;
+    use crate::omap::model::closed_ring;
 
     fn square(f: &Fixture, code: &str, from: (f64, f64), side: f64) -> MapObject {
         let corners = [
@@ -198,14 +199,12 @@ mod tests {
             (from.0 + side, from.1 + side),
             (from.0, from.1 + side),
         ];
-        let mut o = MapObject {
+        MapObject {
             symbol_id: f.id(code),
             kind: MapObjectKind::Path,
-            coords: corners.iter().map(|&p| f.at(p)).collect(),
+            coords: closed_ring(&corners.map(|p| (f.at(p).x, f.at(p).y))),
             tags: Vec::new(),
-        };
-        o.coords.last_mut().unwrap().flags = crate::omap::coord::FLAG_CLOSE;
-        o
+        }
     }
 
     fn edge_count(f: &Fixture, list: &[MapObject]) -> usize {
@@ -250,12 +249,7 @@ mod tests {
         assert!(edge_count(&f, &map) >= 1);
         assert_eq!(edge_count(&f, &candidates), 0);
         let border = map.iter().find(|o| o.symbol_id == f.id("501.1")).unwrap();
-        assert!(
-            border
-                .tags
-                .iter()
-                .any(|(k, v)| k == "freemapper:source" && v == "generalization")
-        );
+        assert!(border.has_tag("freemapper:source", "generalization"));
     }
 
     #[test]

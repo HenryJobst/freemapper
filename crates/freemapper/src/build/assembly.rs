@@ -1320,18 +1320,16 @@ mod tests {
     }
 
     fn square(f: &Fixture, code: &str, from: (f64, f64), side: f64) -> MapObject {
-        let mut o = path(
-            f,
-            code,
-            &[
-                from,
-                (from.0 + side, from.1),
-                (from.0 + side, from.1 + side),
-                (from.0, from.1 + side),
-            ],
-        );
-        o.coords.last_mut().unwrap().flags = crate::omap::coord::FLAG_CLOSE;
-        o
+        let corners = [
+            from,
+            (from.0 + side, from.1),
+            (from.0 + side, from.1 + side),
+            (from.0, from.1 + side),
+        ];
+        MapObject {
+            coords: crate::omap::model::closed_ring(&corners.map(|p| (f.at(p).x, f.at(p).y))),
+            ..path(f, code, &[])
+        }
     }
 
     /// The frame of the fixture: a map area of about 200 m around the reference point, taken
@@ -1458,12 +1456,7 @@ mod tests {
     fn source_ids(objects: &[MapObject]) -> Vec<&str> {
         objects
             .iter()
-            .filter_map(|o| {
-                o.tags
-                    .iter()
-                    .find(|(k, _)| k == "freemapper:source_id")
-                    .map(|(_, v)| v.as_str())
-            })
+            .filter_map(|o| o.tag("freemapper:source_id"))
             .collect()
     }
 
@@ -1581,12 +1574,7 @@ mod tests {
         assert_eq!(taken.len(), 1);
         assert_eq!(taken[0].coords, bank.coords);
         assert!(taken[0].tags.iter().all(|(k, _)| k != HIDDEN_KEY));
-        assert!(
-            taken[0]
-                .tags
-                .iter()
-                .any(|(k, v)| k == "freemapper:generalized" && v == "hidden by path")
-        );
+        assert!(taken[0].has_tag("freemapper:generalized", "hidden by path"));
         assert_eq!(placed.light.gave_way, 1);
         // In the terrain layer, and the training map starts from the map before it.
         let layers = split(&placed.candidates, &[], &f.set);
@@ -2607,12 +2595,7 @@ mod tests {
         let counts: Vec<&str> = placed
             .candidates
             .iter()
-            .filter_map(|o| {
-                o.tags
-                    .iter()
-                    .find(|(k, _)| k == "freemapper:boulders")
-                    .map(|(_, v)| v.as_str())
-            })
+            .filter_map(|o| o.tag("freemapper:boulders"))
             .collect();
         assert_eq!(counts.len(), 2);
         assert!(counts.contains(&"3") && counts.contains(&"4"), "{counts:?}");
@@ -2696,7 +2679,7 @@ mod tests {
         let found: Vec<u32> = placed
             .candidates
             .iter()
-            .filter(|o| o.tags.iter().any(|(k, _)| k == "freemapper:height"))
+            .filter(|o| o.tag("freemapper:height").is_some())
             .map(|o| o.symbol_id)
             .collect();
         assert_eq!(found, [f.id("207")]);
