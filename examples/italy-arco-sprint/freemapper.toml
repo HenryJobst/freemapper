@@ -1,0 +1,66 @@
+map_kind = "sprint"
+scale_denominator = 4000
+declination_date = "2027-01-01"
+buffer_m = 50.0
+crs = 25832
+provider = "pat"
+title = "Arco"
+map_language = "de"
+tiles = []
+
+[map_area]
+coordinates = [[[10.8815, 45.9175], [10.892, 45.9175], [10.892, 45.9226], [10.8815, 45.9226], [10.8815, 45.9175]]]
+type = "Polygon"
+
+[buildings]
+bbox = [645841.0, 5086552.0, 646769.0, 5087239.0]
+fetched = "2027-01-01"
+count = 793
+
+[osm]
+extract = "2026-12-25"
+area = [45.91705084, 10.88085435, 45.92304916, 10.89264565]
+count = 2704
+
+[orthophoto]
+flight = "2015"
+fetched = "2027-01-01"
+bbox = [645841.098, 5086552.425, 646768.703, 5087238.32]
+
+[terrain]
+fetched = "2027-01-01"
+bbox = [645841.098, 5086552.425, 646768.703, 5087238.32]
+
+[surface]
+fetched = "2027-01-01"
+bbox = [645841.098, 5086552.425, 646768.703, 5087238.32]
+
+[[point_clouds]]
+tile = "5h645550865"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h645550865.laz"
+published = "2014-01-25"
+
+[[point_clouds]]
+tile = "5h646050865"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h646050865.laz"
+published = "2014-01-25"
+
+[[point_clouds]]
+tile = "5h646550865"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h646550865.laz"
+published = "2014-01-25"
+
+[[point_clouds]]
+tile = "5h645550870"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h645550870.laz"
+published = "2014-01-25"
+
+[[point_clouds]]
+tile = "5h646050870"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h646050870.laz"
+published = "2014-01-25"
+
+[[point_clouds]]
+tile = "5h646550870"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h646550870.laz"
+published = "2014-01-25"
