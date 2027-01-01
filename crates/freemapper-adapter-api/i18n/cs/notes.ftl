@@ -5,6 +5,7 @@
 note-warning = upozornění: { $text }
 
 warning-other-zone = území mapy leží v zóně UTM { $zone } (EPSG:{ $epsg }); freemapper v této zóně stáhne vše znovu
+warning-other-crs = území mapy leží v jiné souřadnicové síti (EPSG:{ $epsg }); freemapper v ní stáhne vše znovu
 warning-other-state = území mapy nyní leží v datech jiné spolkové země; freemapper stáhne vše znovu
 warning-no-orthophoto = pro tento výřez mapy není ortofoto; mapa nemá šablonu s ortofotem
 warning-open-sources-buildings = budovy pocházejí z OpenStreetMap: rejstřík budov omezuje zveřejnění

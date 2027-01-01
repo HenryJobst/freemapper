@@ -5,6 +5,7 @@
 note-warning = warning: { $text }
 
 warning-other-zone = the map area lies in UTM zone { $zone } (EPSG:{ $epsg }); freemapper fetches everything again in that zone
+warning-other-crs = the map area lies in another grid (EPSG:{ $epsg }); freemapper fetches everything again in it
 warning-other-state = the map area now lies in another state's data; freemapper fetches everything again
 warning-no-orthophoto = there is no orthophoto for this map area; the map has no orthophoto template
 warning-open-sources-buildings = the buildings come from OpenStreetMap: the building register carries a restriction on publication

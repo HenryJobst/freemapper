@@ -5,6 +5,7 @@
 note-warning = avertissement : { $text }
 
 warning-other-zone = la zone de la carte se trouve dans le fuseau UTM { $zone } (EPSG:{ $epsg }) ; freemapper télécharge tout à nouveau dans ce fuseau
+warning-other-crs = la zone de la carte se trouve dans une autre grille (EPSG:{ $epsg }) ; freemapper télécharge tout à nouveau dans celle-ci
 warning-other-state = la zone de la carte se trouve maintenant dans les données d'un autre Land ; freemapper télécharge tout à nouveau
 warning-no-orthophoto = il n'y a pas d'orthophoto pour cette emprise ; la carte n'a pas de fond d'orthophoto
 warning-open-sources-buildings = les bâtiments viennent d’OpenStreetMap : le registre des bâtiments est soumis à une restriction de publication

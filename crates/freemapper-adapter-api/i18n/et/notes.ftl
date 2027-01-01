@@ -5,6 +5,7 @@
 note-warning = hoiatus: { $text }
 
 warning-other-zone = kaardiala asub UTM-tsoonis { $zone } (EPSG:{ $epsg }); freemapper laadib kõik selles tsoonis uuesti alla
+warning-other-crs = kaardiala asub teises koordinaatvõrgus (EPSG:{ $epsg }); freemapper laadib kõik selles uuesti alla
 warning-other-state = kaardiala asub nüüd teise liidumaa andmetes; freemapper laadib kõik uuesti alla
 warning-no-orthophoto = selle kaardiala kohta pole ortofotot; kaardil pole ortofoto mallikihti
 warning-open-sources-buildings = hooned pärinevad OpenStreetMapist: hooneregistril on avaldamispiirang

@@ -5,6 +5,7 @@
 note-warning = advarsel: { $text }
 
 warning-other-zone = kortområdet ligger i UTM-zone { $zone } (EPSG:{ $epsg }); freemapper henter alt igen i den zone
+warning-other-crs = kortområdet ligger i et andet koordinatnet (EPSG:{ $epsg }); freemapper henter alt igen i det
 warning-other-state = kortområdet ligger nu i en anden delstats data; freemapper henter alt igen
 warning-no-orthophoto = der findes intet ortofoto for dette kortudsnit; kortet har ingen ortofotoskabelon
 warning-open-sources-buildings = bygningerne kommer fra OpenStreetMap: bygningsregistret har en begrænsning på offentliggørelse

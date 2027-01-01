@@ -3,6 +3,7 @@
 note-warning = Warnung: { $text }
 
 warning-other-zone = Das Kartengebiet liegt in UTM-Zone { $zone } (EPSG:{ $epsg }); freemapper lädt alles in dieser Zone neu
+warning-other-crs = Das Kartengebiet liegt in einem anderen Gitter (EPSG:{ $epsg }); freemapper lädt alles in diesem Gitter neu
 warning-other-state = Das Kartengebiet liegt jetzt in den Daten eines anderen Bundeslands; freemapper lädt alles neu
 warning-no-orthophoto = Für diesen Kartenausschnitt gibt es kein Orthofoto; die Karte hat keine Orthofoto-Vorlage
 warning-open-sources-buildings = die Gebäude kommen aus OpenStreetMap: Das Gebäuderegister trägt eine Veröffentlichungsbeschränkung

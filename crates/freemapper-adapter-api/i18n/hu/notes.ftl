@@ -5,6 +5,7 @@
 note-warning = figyelmeztetés: { $text }
 
 warning-other-zone = a térképterület a { $zone } UTM-zónában fekszik (EPSG:{ $epsg }); a freemapper ebben a zónában mindent újra letölt
+warning-other-crs = a térképterület egy másik koordináta-hálózatban fekszik (EPSG:{ $epsg }); a freemapper abban mindent újra letölt
 warning-other-state = a térképterület most egy másik tartomány adataihoz tartozik; a freemapper mindent újra letölt
 warning-no-orthophoto = ehhez a térképkivágáshoz nincs ortofotó; a térképnek nincs ortofotó-sablonja
 warning-open-sources-buildings = az épületek az OpenStreetMapből származnak: az épületnyilvántartás közzétételi korlátozás alatt áll

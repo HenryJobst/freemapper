@@ -5,6 +5,7 @@
 note-warning = aviso: { $text }
 
 warning-other-zone = a área do mapa fica na zona UTM { $zone } (EPSG:{ $epsg }); o freemapper volta a obter tudo nessa zona
+warning-other-crs = a área do mapa fica noutra quadrícula (EPSG:{ $epsg }); o freemapper volta a obter tudo nela
 warning-other-state = a área do mapa fica agora nos dados de outro estado federado; o freemapper volta a obter tudo
 warning-no-orthophoto = não há ortofoto para esta área do mapa; o mapa não tem modelo de ortofoto
 warning-open-sources-buildings = os edifícios vêm do OpenStreetMap: o registo de edifícios tem uma restrição de publicação
