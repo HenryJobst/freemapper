@@ -17,6 +17,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - Internal: the adapter of a country is now a shared shell plus what is its own. A new country changes only a few places outside its crate, and `docs/adapters/en.md` describes the way (ADR 0324).
 - Internal: every list a service gives out page by page goes through two shared drivers. A service that repeats a page, or whose link leads in a circle, now stops the run at once with an error (ADR 0325).
 - Internal: two tests had the year 2026 written into the expected credit line and failed from the new year on.
+- Internal: tests for the mutants that had survived in three nightly runs (#693, #708, #741).
 
 ## [0.42.0] - 2026-12-31
 

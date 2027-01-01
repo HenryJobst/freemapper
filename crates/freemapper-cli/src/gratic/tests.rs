@@ -15,6 +15,8 @@ pub(crate) enum Reply {
     Json(u16, &'static str),
     /// With `Retry-After: 1`.
     Later(u16, &'static str),
+    /// With this `Retry-After`.
+    Wait(u32, u16, &'static str),
     /// A page of something in between.
     Html,
     /// The connection breaks off.
@@ -90,9 +92,12 @@ impl Stub {
                     replies.front().cloned().unwrap_or(Reply::Drop)
                 };
                 let (status, more, text) = match reply {
-                    Reply::Json(status, text) => (status, "", text),
-                    Reply::Later(status, text) => (status, "Retry-After: 1\r\n", text),
-                    Reply::Html => (403, "", "<html>sign in</html>"),
+                    Reply::Json(status, text) => (status, String::new(), text),
+                    Reply::Later(status, text) => (status, "Retry-After: 1\r\n".into(), text),
+                    Reply::Wait(seconds, status, text) => {
+                        (status, format!("Retry-After: {seconds}\r\n"), text)
+                    }
+                    Reply::Html => (403, String::new(), "<html>sign in</html>"),
                     Reply::Drop => continue,
                 };
                 let _ = write!(
@@ -543,4 +548,69 @@ fn a_lost_answer_to_the_fallback_is_tried_once_more() {
         assert_eq!(end_of(&gratic), expected);
         assert_eq!(stub.count("POST"), 3);
     }
+}
+
+/// What `ask` makes of one answer.
+fn asked(reply: Reply) -> State {
+    let stub = Stub::new(&[reply], &[]);
+    let gratic = Gratic::with_base(&stub.base);
+    gratic.service.ask(&Code::new().unwrap())
+}
+
+#[test]
+fn an_answer_that_names_a_time_means_busy() {
+    let reply = Reply::Wait(7, 429, r#"{"error":"Slow down."}"#);
+    assert!(matches!(asked(reply), State::Busy(7)));
+}
+
+/// A fault of the server does not end the transfer; its words about the request do.
+#[test]
+fn only_an_error_below_500_ends_the_transfer() {
+    let error = r#"{"error":"No."}"#;
+    assert!(matches!(asked(Reply::Json(499, error)), State::Over(m) if m == "No."));
+    assert!(matches!(asked(Reply::Json(500, error)), State::Unknown));
+    assert!(matches!(asked(Reply::Json(503, error)), State::Unknown));
+}
+
+#[test]
+fn an_answer_of_some_kilobytes_is_read() {
+    let long = format!(r#"{{"status":"waiting","more":"{}"}}"#, "x".repeat(4000));
+    let reply = Reply::Json(200, Box::leak(long.into_boxed_str()));
+    assert!(matches!(asked(reply), State::Waiting));
+}
+
+#[test]
+fn a_person_has_ten_minutes_to_accept() {
+    assert_eq!(PACE.person_has, Duration::from_secs(600));
+}
+
+/// A pause that would end past the time the person has is not waited out.
+#[test]
+fn a_pause_beyond_the_limit_ends_the_wait_at_once() {
+    let (_root, dir) = project(None);
+    let stub = Stub::new(&[WAITING], &[MADE]);
+    let mut gratic = Gratic::with_base(&stub.base);
+    gratic.pace.ask_every = Duration::from_secs(30);
+    gratic.start(&dir, &en(), nobody()).unwrap();
+    assert_eq!(end_of(&gratic), failed("cli-gratic-not-accepted"));
+    assert_eq!(stub.count("GET"), 1);
+}
+
+/// The file is not sent again before the time Gratic names; one past the limit ends it.
+#[test]
+fn a_time_to_wait_beyond_the_limit_ends_the_sending() {
+    let busy = Reply::Wait(3600, 503, r#"{"error":"Busy."}"#);
+    let (end, stub) = transfer(&[ACCEPTED], &[busy]);
+    assert_eq!(end, refused("Busy."));
+    assert_eq!(stub.count("POST"), 1);
+}
+
+#[test]
+fn a_map_that_cannot_be_read_is_not_said_to_be_missing() {
+    let path = Path::new("a\0b");
+    let error = std::fs::metadata(path).unwrap_err();
+    assert_eq!(
+        check_map(path, &en()),
+        Err(TEXTS.text(&en(), "cli-gratic-unreadable", &[("error", v(error))]))
+    );
 }

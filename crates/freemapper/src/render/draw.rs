@@ -959,4 +959,23 @@ mod tests {
             "{path:?}"
         );
     }
+
+    /// Rows counted from a wrong bound do not end; this fails instead of waiting for them.
+    #[test]
+    fn pattern_lines_without_an_offset_end_at_the_area() {
+        let (done, ended) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let square = vec![vec![(0.0, 1.0), (10.0, 1.0), (10.0, 9.0), (0.0, 9.0)]];
+            let level = LinePattern {
+                angle: 0.0,
+                line_spacing: 2000.0,
+                line_offset: 0.0,
+                color: 0,
+                width: 250.0,
+            };
+            done.send(pattern_lines(&square, &level).len()).unwrap();
+        });
+        let lines = ended.recv_timeout(std::time::Duration::from_secs(20));
+        assert_eq!(lines, Ok(4), "rows 2, 4, 6 and 8");
+    }
 }

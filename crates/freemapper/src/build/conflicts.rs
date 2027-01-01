@@ -1090,6 +1090,12 @@ mod tests {
     }
 
     #[test]
+    fn a_stroke_of_a_symbol_that_is_no_line_gives_no_half_width() {
+        // The power line is drawn with a stroke along its path, but is not a line of the classes.
+        assert_eq!(half_width(&isom(), "511"), 0.0);
+    }
+
+    #[test]
     fn an_earth_bank_on_a_ditch_is_an_overlap() {
         let set = isom();
         let objects = [

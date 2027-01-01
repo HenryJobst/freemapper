@@ -169,4 +169,16 @@ mod tests {
         assert!(started.elapsed() < STOP_WAIT);
         run.join().unwrap();
     }
+
+    /// On a clock that only moves when everything sleeps, the wait ends at its limit and not
+    /// one step later.
+    #[tokio::test(start_paused = true)]
+    async fn a_run_that_does_not_end_is_left_behind_at_the_limit() {
+        let hub = JobHub::default();
+        hub.register(std::path::Path::new("/p")).unwrap();
+        let started = tokio::time::Instant::now();
+        assert!(stop_runs(&hub).await);
+        assert!(!hub.idle());
+        assert_eq!(started.elapsed(), STOP_WAIT);
+    }
 }

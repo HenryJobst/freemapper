@@ -885,4 +885,41 @@ mod tests {
             .collect();
         assert!(left.is_empty(), "{left:?}");
     }
+
+    /// The source of Poland names no country: stored in a project on a German map it gets that
+    /// of its own region.
+    #[test]
+    fn a_stored_source_gets_the_country_of_the_region_it_belongs_to() {
+        let dir = tempfile::tempdir().unwrap();
+        let info = crate::adapters::registry()
+            .get("polska")
+            .unwrap()
+            .permit_sources()[0]
+            .info();
+        let raw = RawInputs {
+            bbox: LatLonBox {
+                min_lon: 14.5,
+                min_lat: 52.3,
+                max_lon: 14.6,
+                max_lat: 52.4,
+            },
+            area: "area".to_string(),
+            national: true,
+            admin: SourceInput::NotRead,
+            protected: SourceInput::NotRead,
+            osm: SourceInput::Read {
+                items: Vec::new(),
+                fetched: NaiveDate::from_ymd_opt(2026, 12, 31).unwrap(),
+            },
+            regional: vec![RawRegional {
+                adapter: "polska".to_string(),
+                source: RegionalSource::from(info),
+                layers: SourceInput::NotRead,
+            }],
+        };
+        store_inputs(dir.path(), &raw).unwrap();
+        let inputs = load_inputs(dir.path()).unwrap();
+        assert_eq!(inputs.regional.len(), 1);
+        assert_eq!(inputs.regional[0].source.country.as_deref(), Some("pl"));
+    }
 }

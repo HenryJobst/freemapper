@@ -948,4 +948,65 @@ mod tests {
         let gone: Vec<(i32, i32)> = gone[0].coords.iter().map(|c| (c.x, c.y)).collect();
         assert_eq!(gone, [(0, 1_000), (0, 0), (3_000, 0)]);
     }
+
+    /// The coordinates of `object` as pairs.
+    fn xy(object: &MapObject) -> Vec<(i32, i32)> {
+        object.coords.iter().map(|c| (c.x, c.y)).collect()
+    }
+
+    #[test]
+    fn the_cut_lies_the_loser_s_half_width_and_the_tolerance_past_the_winner() {
+        let set = isom();
+        let path = line(&set, "505", &[(-5.0, 0.0), (6.0, 0.0)]);
+        let bank = line(&set, "104", &[(0.0, 0.0), (20.0, 0.0)]);
+        let (map, _) = run(&set, vec![path, bank]);
+        let start = of_code(&set, &map, "104")[0].coords[0];
+        let expected = (6.0 + half_width(&set, "104") + TOLERANCE_MM.0) * 1000.0;
+        assert!(
+            (f64::from(start.x) - expected).abs() <= 1.5,
+            "{start:?}, expected {expected}"
+        );
+    }
+
+    #[test]
+    fn a_stretch_of_just_one_millimetre_is_no_conflict() {
+        let set = isom();
+        let object = line(&set, "104", &[(0.0, 0.0), (10.0, 0.0)]);
+        assert_eq!(split(&object, &[zone(-1.0, 1.0)], 1.0), Split::Untouched);
+        assert_ne!(split(&object, &[zone(-1.0, 1.005)], 1.0), Split::Untouched);
+    }
+
+    #[test]
+    fn half_a_map_unit_before_the_zone_is_the_start_of_the_line() {
+        // The zone begins half a map unit after the start, and a vertex lies one unit after it:
+        // nothing of the line stays before the zone, and the vertex is at the cut end.
+        let set = isom();
+        let object = line(&set, "104", &[(0.0, 0.0), (0.001, 0.0), (10.0, 0.0)]);
+        let Split::Pieces { kept, gone } = split(&object, &[zone(0.0005, 3.0)], 1.0) else {
+            panic!("pieces");
+        };
+        assert_eq!(kept.len(), 1);
+        assert_eq!(xy(&kept[0]), [(3_000, 0), (10_000, 0)]);
+        assert_eq!(gone.len(), 1);
+        assert_eq!(xy(&gone[0]), [(0, 0), (3_000, 0)]);
+    }
+
+    #[test]
+    fn a_stretch_ending_half_a_unit_past_a_ring_s_start_does_not_go_round() {
+        let points: Vec<MapCoord> = [(0, 0), (2_000, 0), (2_000, 2_000), (0, 2_000), (0, 0)]
+            .into_iter()
+            .map(|(x, y)| MapCoord::new(x, y))
+            .collect();
+        let mm: Vec<Coord<f64>> = points
+            .iter()
+            .map(|c| Coord {
+                x: f64::from(c.x) / 1000.0,
+                y: f64::from(c.y) / 1000.0,
+            })
+            .collect();
+        let along = [0.0, 2.0, 4.0, 6.0, 8.0];
+        let found = stretch(&points, &mm, &along, 5.0, 8.0 + SAME_MM.0, true);
+        let found: Vec<(i32, i32)> = found.iter().map(|c| (c.x, c.y)).collect();
+        assert_eq!(found, [(1_000, 2_000), (0, 2_000), (0, 0)]);
+    }
 }

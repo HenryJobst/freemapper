@@ -1611,6 +1611,30 @@ mod tests {
         assert_eq!(source, format!("{ENGLISH} and {COARSE}"));
     }
 
+    /// The nation of the centre must answer: its failure is no reason to fall back to the 50 m
+    /// model.
+    #[test]
+    fn the_nation_of_the_centre_that_cannot_be_read_fails_the_fetch() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = project(scratch.path(), region(120.0, 180.0));
+        let fetcher = MapFetcher::default();
+        fetcher.insert(&format!("{HOST}/ostn15.tif"), shift_grid(-1.0, 52.0));
+        fetcher.insert_prefix(&format!("{HOST}/wcs"), b"nothing".to_vec());
+        with_terrain50(&fetcher, "4242.5");
+        let result = fetch(
+            &fetcher,
+            &mut project,
+            FetchMode::Online,
+            &london(),
+            &mut Vec::new(),
+        );
+        assert!(
+            matches!(result, Err(AdapterError::Fetch(FetchError::Http { .. }))),
+            "{result:?}"
+        );
+        assert!(project.terrain.is_none());
+    }
+
     /// An area inside one nation asks no other: no request for the Welsh model.
     #[test]
     fn an_area_inside_one_nation_asks_no_other() {

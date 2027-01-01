@@ -1172,4 +1172,10 @@ mod tests {
             "{paved:?}"
         );
     }
+
+    /// Letters that the tables by code point do not give: ligatures and `ș` outside them.
+    #[test]
+    fn letters_outside_the_tables_keep_their_base() {
+        assert_eq!(ascii("Œ ĳ ș ş"), "OE ij s s");
+    }
 }
