@@ -15,6 +15,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Die Beispielübersicht ist wie auf der Website gegliedert: alle Länder alphabetisch in [`examples/README.md`](examples/README.md), die 16 Bundesländer und die MTBO-Karten auf der Seite [Beispiele aus Deutschland](examples/deutschland.md). `international.md` verweist nur noch dorthin.
 - Intern: Ein Adapter für ein Land besteht jetzt aus einer gemeinsamen Hülle und dem, was nur ihm gehört. Ein neues Land ändert außerhalb seines Pakets nur noch wenige Stellen, und `docs/adapters/en.md` beschreibt den Weg (ADR 0324).
 - Intern: Alle Listen, die ein Dienst seitenweise liefert, laufen über zwei gemeinsame Treiber. Wiederholt ein Dienst eine Seite oder führt sein Link im Kreis, bricht der Lauf sofort mit einem Fehler ab (ADR 0325).
+- Intern: Zwei Tests hatten das Jahr 2026 in der Quellenangabe fest eingetragen und schlugen seit dem Jahreswechsel fehl.
 
 ## [0.42.0] - 2026-12-31
 
