@@ -13,7 +13,9 @@ use freemapper_adapter_api::cache::CacheDir;
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
-use freemapper_adapter_api::fetch::{ByteRange, FetchMode, Fetcher, get_range_with_retries};
+use freemapper_adapter_api::fetch::{
+    ByteRange, FetchMode, Fetcher, get_range_with_retries, get_with_retries,
+};
 use freemapper_adapter_api::note::Arg;
 use freemapper_adapter_api::pointcloud::{
     PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
@@ -303,8 +305,10 @@ fn open(
     window: &Cloud,
 ) -> Result<Option<Octree>, FetchError> {
     let meta_url = url(dataset, "metadata.json");
-    let metadata = match fetcher.get(&meta_url) {
-        Ok(bytes) => Metadata::parse(&bytes).map_err(|m| corrupt(&meta_url, m))?,
+    let metadata = match get_with_retries(fetcher, &meta_url, |bytes| {
+        Metadata::parse(bytes).map_err(|m| corrupt(&meta_url, m))
+    }) {
+        Ok(metadata) => metadata,
         Err(FetchError::NotFound(_)) => return Ok(None),
         Err(e) => return Err(e),
     };
@@ -1555,5 +1559,51 @@ mod tests {
         std::fs::remove_file(&tile.path).unwrap();
         std::fs::create_dir_all(&tile.path).unwrap();
         assert!(AhnClouds::new().cached(&cache, &tile.record).is_none());
+    }
+
+    /// `inner`, but the first request for `url` fails with a server error.
+    struct FailsOnce {
+        inner: MapFetcher,
+        url: String,
+        left: std::cell::Cell<bool>,
+    }
+
+    impl Fetcher for FailsOnce {
+        fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+            if url == self.url && self.left.replace(false) {
+                return Err(FetchError::Http {
+                    url: url.to_string(),
+                    message: "http status: 503".to_string(),
+                });
+            }
+            self.inner.get(url)
+        }
+
+        fn get_range(&self, url: &str, range: ByteRange) -> Result<Vec<u8>, FetchError> {
+            self.inner.get_range(url, range)
+        }
+
+        fn download_to(
+            &self,
+            url: &str,
+            path: &Path,
+            max_bytes: u64,
+            progress: &mut dyn FnMut(Note),
+        ) -> Result<(), FetchError> {
+            self.inner.download_to(url, path, max_bytes, progress)
+        }
+    }
+
+    #[test]
+    fn the_metadata_of_a_cloud_that_fails_once_is_asked_again() {
+        let inner = MapFetcher::default();
+        serve(&inner, "AHN5", true);
+        let fetcher = FailsOnce {
+            inner,
+            url: url("AHN5", "metadata.json"),
+            left: std::cell::Cell::new(true),
+        };
+        let octree = open(&fetcher, "AHN5", &in_rd(&area()).unwrap()).unwrap();
+        assert!(octree.is_some());
     }
 }

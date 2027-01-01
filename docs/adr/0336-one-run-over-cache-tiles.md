@@ -27,6 +27,10 @@ and the German backends keep dated copies and fall back to an older one. Those k
 use the first two rules. The counting of tiles along a side (`cells` in the issue) stays in each
 backend, because the countries count the tile at a border differently.
 
+`zip_range::stream_member`, which takes members out of large archives, uses `part_name` too and moves
+the finished file to its place, so the Swiss landscape model is never half there. The Dutch metadata
+of a cloud, its tile index, is asked again like the other indexes.
+
 ## Consequences
 
 No map changes. Part files of killed runs now have different names and stay until a later download
