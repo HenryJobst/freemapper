@@ -1085,7 +1085,7 @@ mod tests {
             progress: &mut |_| {},
         };
         let area = FetchArea::new(
-            RegionBox::in_region_crs(BoundingBox {
+            RegionBox::utm33(BoundingBox {
                 min_e: 511_780.0,
                 min_n: 5_403_760.0,
                 max_e: 511_920.0,
@@ -1441,7 +1441,7 @@ mod tests {
         }
 
         fn region_bbox(&self) -> RegionBox {
-            RegionBox::in_region_crs(stuttgart())
+            RegionBox::utm33(stuttgart())
         }
 
         fn crs(&self) -> Crs {

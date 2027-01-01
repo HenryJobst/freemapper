@@ -64,7 +64,7 @@ fn needs(adapter: &dyn RegionAdapter, dataset: &TreeDataset, region_bbox: &Regio
         max_e: area.max_e.min(e.max_e),
         max_n: area.max_n.min(e.max_n),
     };
-    touches_region_in(adapter, &RegionBox::in_region_crs(clip))
+    touches_region_in(adapter, &RegionBox::utm33(clip))
 }
 
 fn intersects(a: &BoundingBox, b: &BoundingBox) -> bool {
@@ -151,11 +151,7 @@ mod tests {
         let urls: Vec<String> = POTSDAM
             .endpoints
             .iter()
-            .map(|e| {
-                POTSDAM
-                    .url(e, &RegionBox::in_region_crs(sanssouci()))
-                    .unwrap()
-            })
+            .map(|e| POTSDAM.url(e, &RegionBox::utm33(sanssouci())).unwrap())
             .collect();
         assert_eq!(urls.len(), 3);
         for (i, url) in urls.iter().enumerate() {
@@ -191,7 +187,7 @@ mod tests {
     #[test]
     fn trees_only_inside_the_dataset_envelope() {
         let names = |bbox: &BoundingBox| -> Vec<&str> {
-            tree_datasets_for(&RegionBox::in_region_crs(*bbox))
+            tree_datasets_for(&RegionBox::utm33(*bbox))
                 .iter()
                 .map(|d| d.id.as_ref())
                 .collect()
@@ -239,7 +235,7 @@ mod tests {
             assert!(
                 fetch_tree_layers(
                     &fetcher,
-                    &FetchArea::new(RegionBox::in_region_crs(outside), Crs::Utm33),
+                    &FetchArea::new(RegionBox::utm33(outside), Crs::Utm33),
                     &part
                 )
                 .is_empty()
@@ -261,7 +257,7 @@ mod tests {
         );
         let layers = fetch_tree_layers(
             &fetcher,
-            &FetchArea::new(RegionBox::in_region_crs(sanssouci()), Crs::Utm33),
+            &FetchArea::new(RegionBox::utm33(sanssouci()), Crs::Utm33),
             &part,
         );
         assert_eq!(fetcher.calls.get(), 3);
@@ -284,7 +280,7 @@ mod tests {
         let scratch = tempfile::tempdir().unwrap();
         let part_path = scratch.path().join("answer.geojson.part");
         let part = || -> Result<PathBuf, FetchError> { Ok(part_path.clone()) };
-        let area = FetchArea::new(RegionBox::in_region_crs(sanssouci()), Crs::Utm33);
+        let area = FetchArea::new(RegionBox::utm33(sanssouci()), Crs::Utm33);
         let fetched = |hosts: Option<&[&str]>| {
             let registry = square(None, hosts);
             let fetcher = MapFetcher::default();
@@ -321,7 +317,7 @@ mod tests {
         let scratch = tempfile::tempdir().unwrap();
         let part_path = scratch.path().join("answer.geojson.part");
         let part = || -> Result<PathBuf, FetchError> { Ok(part_path.clone()) };
-        let area = FetchArea::new(RegionBox::in_region_crs(sanssouci()), Crs::Utm33);
+        let area = FetchArea::new(RegionBox::utm33(sanssouci()), Crs::Utm33);
         let registry = square(None, Some(&["geo.example.org"]));
         let fetcher = MapFetcher::default();
         fetcher.insert_prefix(
@@ -364,7 +360,7 @@ mod tests {
                 max_e: min_e + 500.0,
                 max_n: 4_500.0,
             };
-            FetchArea::new(RegionBox::in_region_crs(bbox), Crs::Utm33)
+            FetchArea::new(RegionBox::utm33(bbox), Crs::Utm33)
         };
         // The far region may ask the host of the dataset: that must not help the square.
         let fetched = |hosts: &[&str], area: &FetchArea| {
@@ -404,7 +400,7 @@ mod tests {
         let scratch = tempfile::tempdir().unwrap();
         let part_path = scratch.path().join("answer.geojson.part");
         let part = || -> Result<PathBuf, FetchError> { Ok(part_path.clone()) };
-        let area = FetchArea::new(RegionBox::in_region_crs(sanssouci()), Crs::Utm33);
+        let area = FetchArea::new(RegionBox::utm33(sanssouci()), Crs::Utm33);
         let size = test_support::POTSDAM.len() as u64;
         let fetcher = MapFetcher::default();
         for endpoint in POTSDAM.endpoints.iter() {
@@ -454,7 +450,7 @@ mod tests {
             needs(
                 registry().get(region.id()).unwrap(),
                 &dataset,
-                &RegionBox::in_region_crs(area),
+                &RegionBox::utm33(area),
             )
         };
         // The area touches both states, but the envelope covers only the Berlin side.

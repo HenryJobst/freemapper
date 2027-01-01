@@ -553,7 +553,7 @@ mod tests {
             max_n: 5_003_000.0,
         };
         let asked = EstimateArea {
-            region_bbox: RegionBox::in_region_crs(bbox),
+            region_bbox: RegionBox::utm33(bbox),
             map_bbox: bbox,
             today: NaiveDate::from_ymd_opt(2026, 12, 4).unwrap(),
         };
@@ -691,7 +691,7 @@ mod tests {
             &self.dir
         }
         fn region_bbox(&self) -> RegionBox {
-            RegionBox::in_region_crs(area())
+            RegionBox::utm33(area())
         }
         fn crs(&self) -> Crs {
             Crs::Utm31

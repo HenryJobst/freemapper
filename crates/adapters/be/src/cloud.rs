@@ -736,7 +736,7 @@ mod tests {
             let cache = CacheDir::new(scratch.path().to_path_buf());
             let estimate = clouds().estimate(
                 &EstimateArea {
-                    region_bbox: RegionBox::in_region_crs(bbox),
+                    region_bbox: RegionBox::utm33(bbox),
                     map_bbox: bbox,
                     today: NaiveDate::from_ymd_opt(2026, 12, 24).unwrap(),
                 },
@@ -753,7 +753,7 @@ mod tests {
         let estimate = |bbox: BoundingBox| {
             clouds().estimate(
                 &EstimateArea {
-                    region_bbox: RegionBox::in_region_crs(bbox),
+                    region_bbox: RegionBox::utm33(bbox),
                     map_bbox: bbox,
                     today: NaiveDate::from_ymd_opt(2026, 12, 24).unwrap(),
                 },
@@ -860,7 +860,7 @@ mod tests {
         assert!(backend.cached(&cache, &record("Tile_other")).is_none());
         let estimate = backend.estimate(
             &EstimateArea {
-                region_bbox: RegionBox::in_region_crs(area()),
+                region_bbox: RegionBox::utm33(area()),
                 map_bbox: area(),
                 today: NaiveDate::from_ymd_opt(2026, 12, 24).unwrap(),
             },

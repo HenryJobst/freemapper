@@ -192,7 +192,7 @@ mod tests {
     fn fetch_buildings(fetcher: &dyn Fetcher, bbox: &BoundingBox) -> Result<String, FetchError> {
         fetch_buildings_in(
             fetcher,
-            &FetchArea::new(RegionBox::in_region_crs(*bbox), Crs::Utm33),
+            &FetchArea::new(RegionBox::utm33(*bbox), Crs::Utm33),
         )
     }
 
@@ -200,7 +200,7 @@ mod tests {
     fn fetch_land_use(fetcher: &dyn Fetcher, bbox: &BoundingBox) -> Result<String, FetchError> {
         fetch_land_use_in(
             fetcher,
-            &FetchArea::new(RegionBox::in_region_crs(*bbox), Crs::Utm33),
+            &FetchArea::new(RegionBox::utm33(*bbox), Crs::Utm33),
         )
     }
 
@@ -365,7 +365,7 @@ mod tests {
     fn first_state_wins_for_an_object_in_both_services() {
         // Brüssow: Brandenburg and Mecklenburg-Vorpommern.
         let area = FetchArea::new(
-            RegionBox::in_region_crs(BoundingBox {
+            RegionBox::utm33(BoundingBox {
                 min_e: 436_900.0,
                 min_n: 5_917_900.0,
                 max_e: 437_100.0,
@@ -586,10 +586,7 @@ mod tests {
             max_e: 272_197.0,
             max_n: 5_881_973.0,
         };
-        let area = FetchArea::new(
-            RegionBox::in_region_crs(region_bbox),
-            crate::crs::Crs::Utm32,
-        );
+        let area = FetchArea::new(RegionBox::utm33(region_bbox), crate::crs::Crs::Utm32);
         assert!(
             (area.bbox.min_e - 700_000.0).abs() < 50_000.0,
             "{:?}",
@@ -651,7 +648,7 @@ mod tests {
             max_e: 48_038.0,
             max_n: 5_571_940.0,
         };
-        let area = FetchArea::new(RegionBox::in_region_crs(region_bbox), Crs::Utm32);
+        let area = FetchArea::new(RegionBox::utm33(region_bbox), Crs::Utm32);
         let fetcher = MapFetcher::default();
         fetcher.insert_prefix(
             &alkis_wfs::HVBG.url,
@@ -688,10 +685,10 @@ mod tests {
             max_n: centre.northing + 400.0,
         };
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(region_bbox)),
+            regions_for(&RegionBox::utm33(region_bbox)),
             vec![regions::HAMBURG, regions::SCHLESWIG_HOLSTEIN]
         );
-        let area = FetchArea::new(RegionBox::in_region_crs(region_bbox), Crs::Utm32);
+        let area = FetchArea::new(RegionBox::utm33(region_bbox), Crs::Utm32);
         let fetcher = MapFetcher::default();
         fetcher.insert_prefix(
             freemapper_adapters_de::lgv::BUILDINGS_ENDPOINT,
@@ -782,10 +779,10 @@ mod tests {
             max_n: c.northing + 200.0,
         };
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(region_bbox)),
+            regions_for(&RegionBox::utm33(region_bbox)),
             vec![regions::NORDRHEIN_WESTFALEN]
         );
-        let area = FetchArea::new(RegionBox::in_region_crs(region_bbox), Crs::Utm32);
+        let area = FetchArea::new(RegionBox::utm33(region_bbox), Crs::Utm32);
         let fetcher = MapFetcher::default();
         fetcher.insert_prefix(
             &alkis_wfs::GEOBASIS_NRW.url,
@@ -844,10 +841,10 @@ mod tests {
             max_n: 5_735_651.0 + 250.0,
         };
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(region_bbox)),
+            regions_for(&RegionBox::utm33(region_bbox)),
             vec![regions::HESSEN, regions::NORDRHEIN_WESTFALEN]
         );
-        let area = FetchArea::new(RegionBox::in_region_crs(region_bbox), Crs::Utm32);
+        let area = FetchArea::new(RegionBox::utm33(region_bbox), Crs::Utm32);
         let fetcher = MapFetcher::default();
         fetcher.insert_prefix(
             &alkis_wfs::HVBG.url,
@@ -930,10 +927,10 @@ mod tests {
             max_n: c.northing + 200.0,
         };
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(region_bbox)),
+            regions_for(&RegionBox::utm33(region_bbox)),
             vec![regions::NIEDERSACHSEN]
         );
-        let area = FetchArea::new(RegionBox::in_region_crs(region_bbox), Crs::Utm32);
+        let area = FetchArea::new(RegionBox::utm33(region_bbox), Crs::Utm32);
         let fetcher = MapFetcher::default();
         fetcher.insert_prefix(
             &alkis_wfs::LGLN.url,
@@ -998,10 +995,10 @@ mod tests {
             max_n: 5_561_995.0 + 250.0,
         };
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(region_bbox)),
+            regions_for(&RegionBox::utm33(region_bbox)),
             vec![regions::HESSEN, regions::RHEINLAND_PFALZ]
         );
-        let area = FetchArea::new(RegionBox::in_region_crs(region_bbox), Crs::Utm32);
+        let area = FetchArea::new(RegionBox::utm33(region_bbox), Crs::Utm32);
         let fetcher = MapFetcher::default();
         fetcher.insert_prefix(
             &alkis_wfs::LVERMGEO_RP.url,
@@ -1085,10 +1082,10 @@ mod tests {
             max_n: centre.northing + 250.0,
         };
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(region_bbox)),
+            regions_for(&RegionBox::utm33(region_bbox)),
             vec![regions::HAMBURG, regions::NIEDERSACHSEN]
         );
-        let area = FetchArea::new(RegionBox::in_region_crs(region_bbox), Crs::Utm32);
+        let area = FetchArea::new(RegionBox::utm33(region_bbox), Crs::Utm32);
         let fetcher = MapFetcher::default();
         // LGV also returns the first object of the LGLN answer, a building on the border.
         let shared = "DENIAL4300009S1dBL";
@@ -1161,7 +1158,7 @@ mod tests {
     /// The Gymnasium Eppendorf (25833 region box), mapped in zone 32.
     fn eppendorf_area() -> FetchArea {
         FetchArea::new(
-            RegionBox::in_region_crs(BoundingBox {
+            RegionBox::utm33(BoundingBox {
                 min_e: 167_878.0,
                 min_n: 5_948_879.0,
                 max_e: 168_278.0,
@@ -1246,7 +1243,7 @@ mod tests {
             max_e: 168_278.0,
             max_n: 5_949_279.0,
         };
-        let area = FetchArea::new(RegionBox::in_region_crs(region_bbox), Crs::Utm32);
+        let area = FetchArea::new(RegionBox::utm33(region_bbox), Crs::Utm32);
         let fetcher = MapFetcher::default();
         fetcher.insert_prefix(
             freemapper_adapters_de::lgv::BUILDINGS_ENDPOINT,
@@ -1331,7 +1328,7 @@ mod tests {
                 .iter()
                 .any(|u| u.starts_with(freemapper_adapters_de::berlin::BUILDINGS_SERVICE));
             assert_eq!(
-                freemapper_adapters_de::berlin::near_berlin(&RegionBox::in_region_crs(area)),
+                freemapper_adapters_de::berlin::near_berlin(&RegionBox::utm33(area)),
                 asked_berlin,
                 "{area:?}"
             );
@@ -1368,7 +1365,7 @@ mod tests {
     /// The Innerstaedtisches Gymnasium Rostock (25833).
     fn rostock_area() -> FetchArea {
         FetchArea::new(
-            RegionBox::in_region_crs(BoundingBox {
+            RegionBox::utm33(BoundingBox {
                 min_e: 311_957.0,
                 min_n: 5_996_167.0,
                 max_e: 312_357.0,
@@ -1440,7 +1437,7 @@ mod tests {
     #[test]
     fn brussow_border_reads_brandenburg_and_mv() {
         let area = FetchArea::new(
-            RegionBox::in_region_crs(BoundingBox {
+            RegionBox::utm33(BoundingBox {
                 min_e: 436_007.0,
                 min_n: 5_917_677.0,
                 max_e: 438_007.0,
@@ -1509,7 +1506,7 @@ mod tests {
     #[test]
     fn border_object_returned_by_both_states_is_kept_once() {
         let area = FetchArea::new(
-            RegionBox::in_region_crs(BoundingBox {
+            RegionBox::utm33(BoundingBox {
                 min_e: 436_007.0,
                 min_n: 5_917_677.0,
                 max_e: 438_007.0,

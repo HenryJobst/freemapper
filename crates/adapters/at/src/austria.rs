@@ -498,7 +498,7 @@ mod tests {
         let at = Austria::new(&[]);
         let service = |lat, lon| {
             at.buildings
-                .service_for(&RegionBox::in_region_crs(window_at(lat, lon)))
+                .service_for(&RegionBox::utm33(window_at(lat, lon)))
         };
         // Innsbruck and Vienna have a service of their state, Salzburg and Graz have the BEV.
         assert_eq!(service(47.2692, 11.4041), buildings::Service::Tirol);
@@ -510,7 +510,7 @@ mod tests {
         // No building comes from OpenStreetMap, anywhere.
         for (lat, lon) in [(47.2692, 11.4041), (48.2082, 16.3738), (47.8095, 13.0550)] {
             let area = freemapper_adapter_api::alkis::FetchArea::new(
-                RegionBox::in_region_crs(window_at(lat, lon)),
+                RegionBox::utm33(window_at(lat, lon)),
                 Crs::Utm33,
             );
             assert!(!at.buildings_from_osm_in(&area));
@@ -602,7 +602,7 @@ mod tests {
         let cache = freemapper_adapter_api::cache::CacheDir::new(scratch.path().join("cache"));
         let items = at.estimate(
             &EstimateArea {
-                region_bbox: RegionBox::in_region_crs(bbox),
+                region_bbox: RegionBox::utm33(bbox),
                 map_bbox: bbox,
                 today: NaiveDate::from_ymd_opt(2026, 11, 29).unwrap(),
             },
@@ -625,7 +625,7 @@ mod tests {
         let cache = freemapper_adapter_api::cache::CacheDir::new(scratch.path().join("cache"));
         let items = at.estimate(
             &EstimateArea {
-                region_bbox: RegionBox::in_region_crs(bbox),
+                region_bbox: RegionBox::utm33(bbox),
                 map_bbox: bbox,
                 today: NaiveDate::from_ymd_opt(2026, 11, 30).unwrap(),
             },

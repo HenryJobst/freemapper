@@ -187,12 +187,9 @@ fn in_bavaria(tile: (u32, u32)) -> bool {
         easting: f64::from(tile.0 + 1) * 1000.0,
         northing: f64::from(tile.1 + 1) * 1000.0,
     };
-    Crs::Utm33.reproject(Crs::Utm32, centre).is_some_and(|p| {
-        touches(
-            BAYERN,
-            &RegionBox::in_region_crs(point_box(p.easting, p.northing)),
-        )
-    })
+    Crs::Utm33
+        .reproject(Crs::Utm32, centre)
+        .is_some_and(|p| touches(BAYERN, &RegionBox::utm33(point_box(p.easting, p.northing))))
 }
 
 /// The GeoJSON geometry of polygons: a `Polygon` for one, a `MultiPolygon` for several.
@@ -628,7 +625,7 @@ mod tests {
         }
         let mut bbox = bbox.unwrap().buffered(10.0);
         bbox.min_e -= west;
-        FetchArea::new(RegionBox::in_region_crs(bbox), Crs::Utm32)
+        FetchArea::new(RegionBox::utm33(bbox), Crs::Utm32)
     }
 
     /// Puts the tiles of `area` on the server, last changed on `changed`: `body` for the tile
@@ -668,7 +665,7 @@ mod tests {
     /// the edge they share.
     fn kreis_area(gap: f64) -> FetchArea {
         FetchArea::new(
-            RegionBox::in_region_crs(BoundingBox {
+            RegionBox::utm33(BoundingBox {
                 min_e: 290_000.0 - gap - 200.0,
                 min_n: 5_434_000.0,
                 max_e: 290_000.0 - gap,
@@ -893,7 +890,7 @@ mod tests {
             )
             .unwrap();
         let area = FetchArea::new(
-            RegionBox::in_region_crs(BoundingBox {
+            RegionBox::utm33(BoundingBox {
                 min_e: p.easting - 1.0,
                 min_n: p.northing - 1.0,
                 max_e: p.easting + 1.0,
@@ -1078,7 +1075,7 @@ mod tests {
         assert!(notes[0].contains("726_5434"), "{:?}", notes[0]);
         // Stuttgart: beyond the border nothing is said.
         let stuttgart = FetchArea::new(
-            RegionBox::in_region_crs(BoundingBox {
+            RegionBox::utm33(BoundingBox {
                 min_e: 72_600.0,
                 min_n: 5_418_800.0,
                 max_e: 72_800.0,
@@ -1117,7 +1114,7 @@ mod tests {
             max_e: 100_200.0,
             max_n: 5_400_200.0,
         };
-        assert!(kreise.near(&RegionBox::in_region_crs(far)).is_empty());
+        assert!(kreise.near(&RegionBox::utm33(far)).is_empty());
         assert!(KreisIndex::parse("{}").is_err());
         assert!(
             KreisIndex::parse(r#"{"type":"FeatureCollection","features":[{"type":"Feature","properties":{},"geometry":null}]}"#)
@@ -1135,10 +1132,7 @@ mod tests {
             max_e: 287_900.0,
             max_n: 5_434_100.0,
         };
-        assert_eq!(
-            kreise.near(&RegionBox::in_region_crs(regensburg)),
-            ["09362"]
-        );
+        assert_eq!(kreise.near(&RegionBox::utm33(regensburg)), ["09362"]);
         // The whole state touches all of them.
         let state = BoundingBox {
             min_e: 60_000.0,
@@ -1146,7 +1140,7 @@ mod tests {
             max_e: 420_000.0,
             max_n: 5_620_000.0,
         };
-        let all = kreise.near(&RegionBox::in_region_crs(state));
+        let all = kreise.near(&RegionBox::utm33(state));
         assert_eq!(all.len(), 96);
         assert!(
             all.iter()

@@ -492,7 +492,7 @@ mod tests {
         let estimate = || {
             MaaametClouds::new().estimate(
                 &EstimateArea {
-                    region_bbox: RegionBox::in_region_crs(area()),
+                    region_bbox: RegionBox::utm33(area()),
                     map_bbox: area(),
                     today: NaiveDate::from_ymd_opt(2026, 12, 30).unwrap(),
                 },

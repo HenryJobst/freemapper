@@ -449,7 +449,7 @@ mod tests {
     fn a_map_wholly_inside_a_state_with_a_service_is_its_service() {
         let tirol = state(0.0, 0.0, 100_000.0);
         let wien = state(500_000.0, 0.0, 20_000.0);
-        let inside = |w: &BoundingBox| service_in(&tirol, &wien, &RegionBox::in_region_crs(*w));
+        let inside = |w: &BoundingBox| service_in(&tirol, &wien, &RegionBox::utm33(*w));
         assert_eq!(
             inside(&window(40_000.0, 40_000.0, 2_000.0)),
             Some(Service::Tirol)
@@ -473,7 +473,7 @@ mod tests {
             service_in(
                 &tirol,
                 &wien,
-                &RegionBox::in_region_crs(window(999.0, 40_000.0, 2_000.0))
+                &RegionBox::utm33(window(999.0, 40_000.0, 2_000.0))
             ),
             None
         );
@@ -481,7 +481,7 @@ mod tests {
             service_in(
                 &tirol,
                 &wien,
-                &RegionBox::in_region_crs(window(1_001.0, 40_000.0, 2_000.0))
+                &RegionBox::utm33(window(1_001.0, 40_000.0, 2_000.0))
             ),
             Some(Service::Tirol)
         );
@@ -489,7 +489,7 @@ mod tests {
             service_in(
                 &tirol,
                 &wien,
-                &RegionBox::in_region_crs(window(40_000.0, 97_001.0, 2_000.0))
+                &RegionBox::utm33(window(40_000.0, 97_001.0, 2_000.0))
             ),
             None
         );
@@ -498,7 +498,7 @@ mod tests {
             service_in(
                 &tirol,
                 &wien,
-                &RegionBox::in_region_crs(window(40_000.0, 999.0, 2_000.0))
+                &RegionBox::utm33(window(40_000.0, 999.0, 2_000.0))
             ),
             None
         );
@@ -506,7 +506,7 @@ mod tests {
             service_in(
                 &tirol,
                 &wien,
-                &RegionBox::in_region_crs(window(40_000.0, 1_001.0, 2_000.0))
+                &RegionBox::utm33(window(40_000.0, 1_001.0, 2_000.0))
             ),
             Some(Service::Tirol)
         );
@@ -514,7 +514,7 @@ mod tests {
             service_in(
                 &tirol,
                 &wien,
-                &RegionBox::in_region_crs(window(97_001.0, 40_000.0, 2_000.0))
+                &RegionBox::utm33(window(97_001.0, 40_000.0, 2_000.0))
             ),
             None
         );
@@ -522,7 +522,7 @@ mod tests {
             service_in(
                 &tirol,
                 &wien,
-                &RegionBox::in_region_crs(window(40_000.0, 96_999.0, 2_000.0))
+                &RegionBox::utm33(window(40_000.0, 96_999.0, 2_000.0))
             ),
             Some(Service::Tirol)
         );
@@ -692,7 +692,7 @@ mod tests {
                 max_e: c.easting + half,
                 max_n: c.northing + half,
             };
-            let area = FetchArea::new(RegionBox::in_region_crs(region), crs);
+            let area = FetchArea::new(RegionBox::utm33(region), crs);
             let cache = CacheDir::new("no-cache".into());
             let regions = Registry::new();
             let mut progress = |_| {};

@@ -932,7 +932,7 @@ mod tests {
         let estimate = |bbox: BoundingBox| {
             SwisstopoClouds::new().estimate(
                 &EstimateArea {
-                    region_bbox: RegionBox::in_region_crs(bbox),
+                    region_bbox: RegionBox::utm33(bbox),
                     map_bbox: bbox,
                     today: NaiveDate::from_ymd_opt(2026, 11, 29).unwrap(),
                 },

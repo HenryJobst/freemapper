@@ -28,7 +28,7 @@ fn area() -> FetchArea {
     let at = |lat: f64, lon: f64| Crs::Utm33.forward(LatLon { lat, lon });
     let c = at(52.3515, 14.56);
     FetchArea::new(
-        RegionBox::in_region_crs(BoundingBox {
+        RegionBox::utm33(BoundingBox {
             min_e: c.easting - 250.0,
             min_n: c.northing - 250.0,
             max_e: c.easting + 250.0,

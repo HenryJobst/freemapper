@@ -92,7 +92,7 @@ mod tests {
             let scratch = tempfile::tempdir().unwrap();
             let part_path = scratch.path().join("answer.gml.part");
             let part = || -> Result<PathBuf, FetchError> { Ok(part_path.clone()) };
-            let area = FetchArea::new(RegionBox::in_region_crs(bbox), Crs::Utm33);
+            let area = FetchArea::new(RegionBox::utm33(bbox), Crs::Utm33);
             let fetched = fetch_nas_layers(&fetcher, &area, kind, &part);
             let files: Vec<&str> = fetched
                 .iter()
@@ -144,10 +144,7 @@ mod tests {
             max_e: 393_500.0,
             max_n: 5_821_000.0,
         };
-        assert_eq!(
-            regions_for(&RegionBox::in_region_crs(mitte)),
-            [regions::BERLIN]
-        );
+        assert_eq!(regions_for(&RegionBox::utm33(mitte)), [regions::BERLIN]);
         let dresden = BoundingBox {
             min_e: 415_800.0,
             min_n: 5_655_600.0,
@@ -172,7 +169,7 @@ mod tests {
             ..LGB_NAS
         };
         let area = FetchArea::new(
-            RegionBox::in_region_crs(BoundingBox {
+            RegionBox::utm33(BoundingBox {
                 min_e: 4_000.0,
                 min_n: 4_000.0,
                 max_e: 5_000.0,

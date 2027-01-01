@@ -680,7 +680,7 @@ mod tests {
             ..BBOX
         };
         let area = EstimateArea {
-            region_bbox: RegionBox::in_region_crs(bbox),
+            region_bbox: RegionBox::utm33(bbox),
             map_bbox: bbox,
             today: "2026-11-12".parse().unwrap(),
         };

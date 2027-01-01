@@ -483,13 +483,13 @@ fn live(checked: Checked, live_box: &LiveBox, cache: &Cache) -> Result<Live, Can
     // What the fetch stored before it ended, with or without an error.
     let project = ProjectFile::load(&dir).ok();
     let asked_trees: Vec<String> =
-        freemapper::sources::trees::tree_datasets_for(&RegionBox::in_region_crs(bbox))
+        freemapper::sources::trees::tree_datasets_for(&RegionBox::utm33(bbox))
             .into_iter()
             .map(|dataset| dataset.id.to_string())
             .collect();
     live.rows = rows(adapter, project.as_ref(), failure, &asked_trees);
     live.rows
-        .extend(osm_rows(&fetcher, &RegionBox::in_region_crs(bbox)));
+        .extend(osm_rows(&fetcher, &RegionBox::utm33(bbox)));
     Ok(live)
 }
 

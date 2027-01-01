@@ -691,11 +691,7 @@ mod tests {
             let fetcher = MapFetcher::default();
             fetcher.insert_prefix(INDEX_ENDPOINT, index_of(count).into_bytes());
             fetcher.insert(ARCHIVE_URL, archive.clone());
-            let fetched = Roads.fetch(
-                &fetcher,
-                &RegionBox::in_region_crs(region()),
-                MapKind::Forest,
-            );
+            let fetched = Roads.fetch(&fetcher, &RegionBox::utm33(region()), MapKind::Forest);
             assert_eq!(fetched.len(), 2);
             for f in &fetched {
                 let error = f.features.as_ref().unwrap_err().to_string();
@@ -708,11 +704,7 @@ mod tests {
         let fetcher = MapFetcher::default();
         fetcher.insert_prefix(INDEX_ENDPOINT, index_of(MAX_PACKAGES).into_bytes());
         fetcher.insert(ARCHIVE_URL, archive);
-        let fetched = Roads.fetch(
-            &fetcher,
-            &RegionBox::in_region_crs(region()),
-            MapKind::Forest,
-        );
+        let fetched = Roads.fetch(&fetcher, &RegionBox::utm33(region()), MapKind::Forest);
         assert!(fetched.iter().all(|f| f.features.is_ok()));
     }
 
@@ -760,11 +752,7 @@ mod tests {
 
     #[test]
     fn a_forest_map_gets_both_layers_from_two_members_of_the_archive() {
-        let fetched = Roads.fetch(
-            &served(),
-            &RegionBox::in_region_crs(region()),
-            MapKind::Forest,
-        );
+        let fetched = Roads.fetch(&served(), &RegionBox::utm33(region()), MapKind::Forest);
         let counts: Vec<(&str, Option<usize>)> = fetched
             .iter()
             .map(|f| (f.key, f.features.as_ref().ok().map(Vec::len)))
@@ -782,7 +770,7 @@ mod tests {
             assert!(Roads.layers(kind).is_empty());
             assert!(
                 Roads
-                    .fetch(&fetcher, &RegionBox::in_region_crs(region()), kind)
+                    .fetch(&fetcher, &RegionBox::utm33(region()), kind)
                     .is_empty()
             );
         }
@@ -799,11 +787,7 @@ mod tests {
             ARCHIVE_URL,
             archive(&[("0805/PL__OT_BUBD_A.xml", b"x".to_vec(), true)]),
         );
-        let fetched = Roads.fetch(
-            &fetcher,
-            &RegionBox::in_region_crs(region()),
-            MapKind::Forest,
-        );
+        let fetched = Roads.fetch(&fetcher, &RegionBox::utm33(region()), MapKind::Forest);
         assert!(
             fetched
                 .iter()
@@ -815,7 +799,7 @@ mod tests {
     fn an_index_that_is_down_fails_both_layers_and_a_broken_member_one() {
         let down = MapFetcher::default();
         down.failing.borrow_mut().push(INDEX_ENDPOINT.to_string());
-        let fetched = Roads.fetch(&down, &RegionBox::in_region_crs(region()), MapKind::Forest);
+        let fetched = Roads.fetch(&down, &RegionBox::utm33(region()), MapKind::Forest);
         assert_eq!(fetched.len(), 2);
         assert!(fetched.iter().all(|f| f.features.is_err()));
 
@@ -828,11 +812,7 @@ mod tests {
                 ("0805/PL__OT_SKRP_L.xml", SKRP.as_bytes().to_vec(), true),
             ]),
         );
-        let fetched = Roads.fetch(
-            &fetcher,
-            &RegionBox::in_region_crs(region()),
-            MapKind::Forest,
-        );
+        let fetched = Roads.fetch(&fetcher, &RegionBox::utm33(region()), MapKind::Forest);
         assert!(fetched[0].features.is_err(), "the broken class fails");
         assert_eq!(fetched[1].features.as_ref().map(Vec::len).ok(), Some(9));
     }

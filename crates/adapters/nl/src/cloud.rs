@@ -1078,7 +1078,7 @@ mod tests {
         let (_dir, cache) = scratch();
         let backend = AhnClouds::new();
         let area = EstimateArea {
-            region_bbox: RegionBox::in_region_crs(area()),
+            region_bbox: RegionBox::utm33(area()),
             map_bbox: area(),
             today: chrono::NaiveDate::from_ymd_opt(2026, 12, 20).unwrap(),
         };

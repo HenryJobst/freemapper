@@ -13,14 +13,27 @@ use geo_types::{MultiPolygon, Point, Polygon, Rect, coord};
 use crate::adapter::RegionAdapter;
 use crate::registry::Registry;
 
-/// The grid of the region boundaries and of every [`RegionBox`].
-pub const REGION_CRS: crs::Crs = crs::Crs::Utm33;
+/// A check frame: the grid in which the boundaries of regions and the boxes that ask about them
+/// are held. A part of the world has one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Frame {
+    /// ETRS89 / UTM zone 33N (EPSG:25833): Europe.
+    Utm33,
+}
 
-/// A box in [`REGION_CRS`], the grid that decides the regions. A box in the CRS of a map is a
-/// plain [`BoundingBox`], so the two cannot be mistaken for each other:
+impl Frame {
+    pub fn crs(self) -> crs::Crs {
+        match self {
+            Self::Utm33 => crs::Crs::Utm33,
+        }
+    }
+}
+
+/// A box in a check [`Frame`]. A box in the CRS of a map is a plain [`BoundingBox`], so the two
+/// cannot be mistaken for each other:
 ///
 /// ```compile_fail
-/// use freemapper_adapter_api::geometry::{REGION_CRS, RegionBox, point_box};
+/// use freemapper_adapter_api::geometry::{RegionBox, point_box};
 /// fn regions(_: &RegionBox) {}
 /// regions(&point_box(0.0, 0.0));
 /// ```
@@ -28,25 +41,37 @@ pub const REGION_CRS: crs::Crs = crs::Crs::Utm33;
 /// ```
 /// use freemapper_adapter_api::geometry::{RegionBox, point_box};
 /// fn regions(_: &RegionBox) {}
-/// regions(&RegionBox::in_region_crs(point_box(0.0, 0.0)));
+/// regions(&RegionBox::utm33(point_box(0.0, 0.0)));
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct RegionBox(BoundingBox);
+pub struct RegionBox {
+    bbox: BoundingBox,
+    frame: Frame,
+}
 
 impl RegionBox {
-    /// Takes a box whose numbers already are in [`REGION_CRS`].
-    pub fn in_region_crs(bbox: BoundingBox) -> Self {
-        Self(bbox)
+    /// Takes a box whose numbers already are in `frame`.
+    pub fn new(bbox: BoundingBox, frame: Frame) -> Self {
+        Self { bbox, frame }
     }
 
-    /// The numbers, for arithmetic and requests in [`REGION_CRS`].
+    /// Takes a box whose numbers already are in EPSG:25833.
+    pub fn utm33(bbox: BoundingBox) -> Self {
+        Self::new(bbox, Frame::Utm33)
+    }
+
+    pub fn frame(&self) -> Frame {
+        self.frame
+    }
+
+    /// The numbers, for arithmetic and requests in the CRS of [`Self::frame`].
     pub fn get(&self) -> BoundingBox {
-        self.0
+        self.bbox
     }
 
     /// The box grown by `metres` on every side.
     pub fn buffered(&self, metres: f64) -> Self {
-        Self(self.0.buffered(metres))
+        Self::new(self.bbox.buffered(metres), self.frame)
     }
 }
 
@@ -117,10 +142,8 @@ pub fn touches_region_in<O: Outline + ?Sized>(adapter: &O, bbox: &RegionBox) -> 
 
 /// Whether the point (EPSG:25833) lies inside the boundary of `adapter` itself (no margin).
 pub fn contains_point_in<O: Outline + ?Sized>(adapter: &O, easting: f64, northing: f64) -> bool {
-    near_bounds(
-        adapter,
-        &RegionBox::in_region_crs(point_box(easting, northing)),
-    ) && adapter.boundary().contains(&Point::new(easting, northing))
+    near_bounds(adapter, &RegionBox::utm33(point_box(easting, northing)))
+        && adapter.boundary().contains(&Point::new(easting, northing))
 }
 
 /// Whether the centre of the 1 km zone-32 tile (EPSG:25832) lies in or near the region of
@@ -133,10 +156,7 @@ pub fn tile_centre_near<O: Outline + ?Sized>(adapter: &O, tile: TileId) -> bool 
     crs::Crs::Utm33
         .reproject(crs::Crs::Utm32, centre)
         .is_some_and(|p| {
-            touches_region_in(
-                adapter,
-                &RegionBox::in_region_crs(point_box(p.easting, p.northing)),
-            )
+            touches_region_in(adapter, &RegionBox::utm33(point_box(p.easting, p.northing)))
         })
 }
 
@@ -171,7 +191,7 @@ pub fn tile_touches_in<O: Outline + ?Sized>(adapter: &O, tile: TileId) -> bool {
             max_n: b.max_n.max(p.northing),
         },
     );
-    if !near_bounds(adapter, &RegionBox::in_region_crs(around)) {
+    if !near_bounds(adapter, &RegionBox::utm33(around)) {
         return false;
     }
     let ring: Vec<_> = corners
@@ -201,24 +221,23 @@ pub fn raster_region_in<'a>(
         // The boundaries are simplified separately, so a few metres along a border belong to no
         // region: take a region within the margin.
         .or_else(|| {
-            regions_for_in(registry, &RegionBox::in_region_crs(point_box(e, n)))
+            regions_for_in(registry, &RegionBox::utm33(point_box(e, n)))
                 .into_iter()
                 .next()
         })
 }
 
-/// The CRS of a map of `bbox` (EPSG:25833): that its raster region asks for at the centre of the
-/// area ([`RegionAdapter::crs_for`]), zone 33 for an area no region holds.
+/// The CRS of a map of `bbox`: that its raster region asks for at the centre of the
+/// area ([`RegionAdapter::crs_for`]), that of the frame for an area no region holds.
 pub fn map_crs_in(registry: &Registry, bbox: &RegionBox) -> crs::Crs {
     let centre = crs::ProjectedPoint {
         easting: (bbox.get().min_e + bbox.get().max_e) / 2.0,
         northing: (bbox.get().min_n + bbox.get().max_n) / 2.0,
     };
-    let (Some(adapter), Some(position)) = (
-        raster_region_in(registry, bbox),
-        crs::Crs::Utm33.inverse(centre),
-    ) else {
-        return crs::Crs::Utm33;
+    let frame = bbox.frame().crs();
+    let (Some(adapter), Some(position)) = (raster_region_in(registry, bbox), frame.inverse(centre))
+    else {
+        return frame;
     };
     adapter.crs_for(position)
 }
@@ -250,7 +269,7 @@ pub fn tiles_touching<O: Outline + ?Sized>(
             let bounds = tile.bounds_km(km);
             let rect = rectangle(&bounds);
             outlines.iter().any(|outline| {
-                near_bounds(*outline, &RegionBox::in_region_crs(bounds))
+                near_bounds(*outline, &RegionBox::utm33(bounds))
                     && outline.boundary().intersects(&rect)
             })
         })
@@ -276,7 +295,7 @@ pub fn reaches_beyond_coverage_in(registry: &Registry, bbox: &RegionBox) -> bool
 /// does not cover (up to 570 m beside a map of 3900 m in Porto).
 pub fn ground_reaches_beyond_coverage_in(registry: &Registry, ground: &Polygon<f64>) -> bool {
     bounds_of(ground)
-        .map(RegionBox::in_region_crs)
+        .map(RegionBox::utm33)
         .is_some_and(|bbox| uncovered_point_in(registry, &bbox, |point| ground.intersects(point)))
 }
 
@@ -331,7 +350,7 @@ pub fn overlaps_in<O: Outline + ?Sized>(adapter: &O, bbox: &RegionBox) -> bool {
 /// [`overlaps_in`] for the ground of a map (EPSG:25833) that is no box there.
 pub fn ground_overlaps_in<O: Outline + ?Sized>(adapter: &O, ground: &Polygon<f64>) -> bool {
     bounds_of(ground)
-        .map(RegionBox::in_region_crs)
+        .map(RegionBox::utm33)
         .is_some_and(|bbox| near_bounds(adapter, &bbox))
         && adapter.boundary().intersects(ground)
 }
@@ -348,6 +367,13 @@ pub fn rectangle(bbox: &BoundingBox) -> Polygon<f64> {
 mod tests {
     use super::*;
     use crate::geometry::RegionBox;
+
+    #[test]
+    fn a_region_box_keeps_its_frame() {
+        let bbox = RegionBox::utm33(point_box(1.0, 2.0)).buffered(5.0);
+        assert_eq!(bbox.frame(), Frame::Utm33);
+        assert_eq!(Frame::Utm33.crs(), crs::Crs::Utm33);
+    }
 
     // The map of a region whose maps take the zone of their centre: one zone for the whole area,
     // also where the area straddles the zone border (18° E).
@@ -406,7 +432,7 @@ mod tests {
         for bbox in [around, bounds_of(&moved).unwrap()] {
             assert_eq!(
                 ground_reaches_beyond_coverage_in(&registry, &rectangle(&bbox)),
-                reaches_beyond_coverage_in(&registry, &RegionBox::in_region_crs(bbox)),
+                reaches_beyond_coverage_in(&registry, &RegionBox::utm33(bbox)),
                 "{bbox:?}"
             );
         }
@@ -425,7 +451,7 @@ mod tests {
         let around = bounds_of(&ground).unwrap();
         assert!(!ground_overlaps_in(adapter, &ground));
         let wider = around.buffered(400.0);
-        assert!(overlaps_in(adapter, &RegionBox::in_region_crs(wider)));
+        assert!(overlaps_in(adapter, &RegionBox::utm33(wider)));
         // A map that does lie on it is found, and a rectangle answers as its box does.
         let on_it = turned_square(600_000.0 + 300.0 - reach, 5_700_000.0, 4000.0, 15.0);
         assert!(ground_overlaps_in(adapter, &on_it));
@@ -454,17 +480,11 @@ mod tests {
     fn map_crs_takes_the_zone_of_the_centre() {
         let registry = poland_like();
         assert_eq!(
-            map_crs_in(
-                &registry,
-                &RegionBox::in_region_crs(area_around(52.0, 17.9, 0.02))
-            ),
+            map_crs_in(&registry, &RegionBox::utm33(area_around(52.0, 17.9, 0.02))),
             crs::Crs::Utm33
         );
         assert_eq!(
-            map_crs_in(
-                &registry,
-                &RegionBox::in_region_crs(area_around(52.0, 18.1, 0.02))
-            ),
+            map_crs_in(&registry, &RegionBox::utm33(area_around(52.0, 18.1, 0.02))),
             crs::Crs::Utm34
         );
     }
@@ -474,17 +494,11 @@ mod tests {
         let registry = poland_like();
         // Its edges lie at 17.8° and 18.3° E, its centre at 18.05° E.
         assert_eq!(
-            map_crs_in(
-                &registry,
-                &RegionBox::in_region_crs(area_around(52.0, 18.05, 0.25))
-            ),
+            map_crs_in(&registry, &RegionBox::utm33(area_around(52.0, 18.05, 0.25))),
             crs::Crs::Utm34
         );
         assert_eq!(
-            map_crs_in(
-                &registry,
-                &RegionBox::in_region_crs(area_around(52.0, 17.95, 0.25))
-            ),
+            map_crs_in(&registry, &RegionBox::utm33(area_around(52.0, 17.95, 0.25))),
             crs::Crs::Utm33
         );
     }
@@ -493,10 +507,7 @@ mod tests {
     fn outside_every_region_map_crs_is_zone_33() {
         let registry = poland_like();
         assert_eq!(
-            map_crs_in(
-                &registry,
-                &RegionBox::in_region_crs(area_around(48.0, 10.0, 0.02))
-            ),
+            map_crs_in(&registry, &RegionBox::utm33(area_around(48.0, 10.0, 0.02))),
             crs::Crs::Utm33
         );
     }

@@ -586,7 +586,7 @@ mod tests {
             corners.iter().map(of).fold(start, f)
         };
         FetchArea {
-            region_bbox: RegionBox::in_region_crs(BoundingBox {
+            region_bbox: RegionBox::utm33(BoundingBox {
                 min_e: fold(f64::min, f64::INFINITY, |p| p.easting),
                 min_n: fold(f64::min, f64::INFINITY, |p| p.northing),
                 max_e: fold(f64::max, f64::NEG_INFINITY, |p| p.easting),

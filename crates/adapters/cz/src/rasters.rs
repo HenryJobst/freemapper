@@ -379,7 +379,7 @@ mod tests {
         }
 
         fn region_bbox(&self) -> RegionBox {
-            RegionBox::in_region_crs(area(self.side))
+            RegionBox::utm33(area(self.side))
         }
 
         fn crs(&self) -> Crs {
@@ -565,7 +565,7 @@ mod tests {
         let cache = CacheDir::new(std::env::temp_dir().join("freemapper-cz-estimate"));
         let items = rasters.estimate(
             &EstimateArea {
-                region_bbox: RegionBox::in_region_crs(area(1000.0)),
+                region_bbox: RegionBox::utm33(area(1000.0)),
                 map_bbox: area(1000.0),
                 today: NaiveDate::from_ymd_opt(2026, 11, 26).unwrap(),
             },

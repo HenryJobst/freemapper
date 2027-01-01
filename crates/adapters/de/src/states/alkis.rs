@@ -136,7 +136,7 @@ mod tests {
         };
         // Kassel, a place both UTM zones can hold.
         let area = FetchArea::new(
-            RegionBox::in_region_crs(crate::crs::BoundingBox {
+            RegionBox::utm33(crate::crs::BoundingBox {
                 min_e: 100_000.0,
                 min_n: 5_700_000.0,
                 max_e: 100_200.0,

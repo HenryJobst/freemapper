@@ -658,7 +658,7 @@ mod tests {
         serve(&fetcher, TILE, laz("2021-12-20", true), Some("2023-03-10"));
         fetch(&fetcher, &cache, FetchMode::Online, &inside(TILE));
         let area = EstimateArea {
-            region_bbox: RegionBox::in_region_crs(BOTH),
+            region_bbox: RegionBox::utm33(BOTH),
             map_bbox: BOTH,
             today: day("2026-11-14"),
         };

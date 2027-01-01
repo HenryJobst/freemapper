@@ -1250,7 +1250,7 @@ mod tests {
         }
         .to_project(Crs::Utm33);
         let estimated = EstimateArea {
-            region_bbox: RegionBox::in_region_crs(BoundingBox {
+            region_bbox: RegionBox::utm33(BoundingBox {
                 min_e: c.easting - 100.0,
                 min_n: c.northing - 100.0,
                 max_e: c.easting + 100.0,

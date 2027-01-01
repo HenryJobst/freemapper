@@ -477,7 +477,7 @@ mod tests {
             max_n: 5_935_057.0,
         };
         let url = CITY
-            .url(&CITY.endpoints[0], &RegionBox::in_region_crs(bbox))
+            .url(&CITY.endpoints[0], &RegionBox::utm33(bbox))
             .unwrap();
         let (base, query) = url.split_once('?').unwrap();
         assert_eq!(base, CITY.endpoints[0]);
@@ -524,7 +524,7 @@ mod tests {
         }
         last["links"] = json!([]);
         let area = FetchArea::new(
-            RegionBox::in_region_crs(BoundingBox {
+            RegionBox::utm33(BoundingBox {
                 min_e: 552_737.0,
                 min_n: 5_934_347.0,
                 max_e: 553_646.0,
@@ -588,7 +588,7 @@ mod tests {
     /// The Lübeck old town example (EPSG:25832).
     fn old_town() -> FetchArea {
         FetchArea {
-            region_bbox: RegionBox::in_region_crs(BoundingBox {
+            region_bbox: RegionBox::utm33(BoundingBox {
                 min_e: 0.0,
                 min_n: 0.0,
                 max_e: 0.0,
@@ -730,7 +730,7 @@ mod tests {
         };
         assert_eq!(
             WFS_CITY
-                .url(&WFS_CITY.endpoints[0], &RegionBox::in_region_crs(bbox))
+                .url(&WFS_CITY.endpoints[0], &RegionBox::utm33(bbox))
                 .unwrap(),
             "https://geodienste.leipzig.de/l3/OpenData/Baeume/wfs?SERVICE=WFS&VERSION=2.0.0\
              &REQUEST=GetFeature&TYPENAMES=OpenData:Baeume&SRSNAME=urn:ogc:def:crs:EPSG::25833\
@@ -741,7 +741,7 @@ mod tests {
         let url = WFS_CITY
             .url(
                 "https://example.org/ogc.ashx?NodeId=1633",
-                &RegionBox::in_region_crs(bbox),
+                &RegionBox::utm33(bbox),
             )
             .unwrap();
         assert!(

@@ -1072,7 +1072,7 @@ mod tests {
     #[test]
     fn the_area_is_taken_into_the_polish_grid() {
         let area = FetchArea::new(
-            RegionBox::in_region_crs(BoundingBox {
+            RegionBox::utm33(BoundingBox {
                 min_e: 470_000.0,
                 min_n: 5_800_000.0,
                 max_e: 470_500.0,

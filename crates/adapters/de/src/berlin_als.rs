@@ -570,7 +570,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(dir.path().to_path_buf());
         let area = EstimateArea {
-            region_bbox: RegionBox::in_region_crs(BBOX),
+            region_bbox: RegionBox::utm33(BBOX),
             map_bbox: BoundingBox {
                 max_e: 392_100.0,
                 ..BBOX

@@ -247,7 +247,7 @@ fn g1_service_constants_are_unchanged() {
             potsdam
                 .endpoints
                 .iter()
-                .map(|e| potsdam.url(e, &RegionBox::in_region_crs(*b)))
+                .map(|e| potsdam.url(e, &RegionBox::utm33(*b)))
         })
         .map(|url| url.unwrap_or_else(|| "(outside)".to_string()))
         .collect();
@@ -566,7 +566,7 @@ fn geometry_of(golden: &GoldenBox) -> Geometry {
     let mut tiles = Vec::new();
     for provider in providers {
         for km in [1, 2] {
-            let found = provider_tiles(&RegionBox::in_region_crs(bbox), &provider, km);
+            let found = provider_tiles(&RegionBox::utm33(bbox), &provider, km);
             if !found.is_empty() {
                 tiles.push(ProviderTiles {
                     provider: id_of(&provider),
@@ -578,7 +578,7 @@ fn geometry_of(golden: &GoldenBox) -> Geometry {
     }
     let zone_32_tiles = zone_32_tiles(&bbox);
     // Only the regions of the box are asked, as the fetch does; `tile_centre_in` is slow.
-    let zone_32 = regions_for(&RegionBox::in_region_crs(bbox))
+    let zone_32 = regions_for(&RegionBox::utm33(bbox))
         .into_iter()
         .filter(|region| region.crs() == Crs::Utm32)
         .map(|region| Zone32Tiles {
@@ -599,7 +599,7 @@ fn geometry_of(golden: &GoldenBox) -> Geometry {
         .filter(|tiles| !tiles.touched.is_empty() || !tiles.centre_in.is_empty())
         .collect();
     let mut warnings = Vec::new();
-    let extracts = extracts_for(&RegionBox::in_region_crs(bbox), &mut |note| {
+    let extracts = extracts_for(&RegionBox::utm33(bbox), &mut |note| {
         warnings.push(note.to_string())
     })
     .into_iter()
@@ -607,14 +607,14 @@ fn geometry_of(golden: &GoldenBox) -> Geometry {
     .collect();
     Geometry {
         name: golden.name.clone(),
-        regions: regions_for(&RegionBox::in_region_crs(bbox))
+        regions: regions_for(&RegionBox::utm33(bbox))
             .into_iter()
             .map(id_of)
             .collect(),
-        raster_region: raster_region(&RegionBox::in_region_crs(bbox)).map(id_of),
+        raster_region: raster_region(&RegionBox::utm33(bbox)).map(id_of),
         provider_tiles: tiles,
         zone_32,
-        beyond_coverage: reaches_beyond_coverage(&RegionBox::in_region_crs(bbox)),
+        beyond_coverage: reaches_beyond_coverage(&RegionBox::utm33(bbox)),
         extracts,
         warnings,
     }

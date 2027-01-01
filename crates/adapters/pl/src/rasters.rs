@@ -791,7 +791,7 @@ mod tests {
         }
 
         fn region_bbox(&self) -> RegionBox {
-            RegionBox::in_region_crs(area(10.0))
+            RegionBox::utm33(area(10.0))
         }
 
         fn crs(&self) -> Crs {
@@ -1219,7 +1219,7 @@ mod tests {
         let map = area(200.0);
         let items = backend.estimate(
             &EstimateArea {
-                region_bbox: RegionBox::in_region_crs(map),
+                region_bbox: RegionBox::utm33(map),
                 map_bbox: map,
                 today: NaiveDate::from_ymd_opt(2026, 11, 20).unwrap(),
             },

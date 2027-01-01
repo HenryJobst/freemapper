@@ -91,7 +91,7 @@ impl RasterProject for Project {
     }
 
     fn region_bbox(&self) -> RegionBox {
-        RegionBox::in_region_crs(self.area)
+        RegionBox::utm33(self.area)
     }
 
     fn crs(&self) -> Crs {
@@ -601,7 +601,7 @@ fn estimate_of(area: BoundingBox) -> Vec<(String, f64, Part)> {
     Belgium::new(&[])
         .estimate(
             &EstimateArea {
-                region_bbox: RegionBox::in_region_crs(km),
+                region_bbox: RegionBox::utm33(km),
                 map_bbox: area,
                 today: today(),
             },
