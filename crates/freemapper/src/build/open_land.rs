@@ -10,6 +10,7 @@
 
 use chrono::NaiveDate;
 use freemapper_adapter_api::tags;
+use freemapper_sources::land_class::{LandClass, land_class};
 use geo::{Area as _, BooleanOps as _, BoundingRect as _, Intersects as _};
 use geo_types::{LineString, MultiPolygon, Polygon};
 
@@ -45,7 +46,7 @@ const ROCK_CODES: [&str; 3] = [BARE_ROCK_CODE, STONY_GROUND_CODE, BOULDER_FIELD_
 /// The land use class of bare ground (`Unland/Vegetationslose Fläche`) and the `bez` that swissTLM3D
 /// gives its three kinds (ADR 0210). German ALKIS has the class with other kinds (`Fels, Felsblock,
 /// Felsplatte`), which stay no land use here.
-pub const BARE_GROUND: &str = "Unland/Vegetationslose Fläche";
+pub const BARE_GROUND: &str = LandClass::BareGround.name();
 pub const BARE_ROCK_BEZ: &str = "Fels";
 pub const SCREE_BEZ: &str = "Lockergestein";
 pub const BOULDERS_BEZ: &str = "Felsblöcke";
@@ -72,52 +73,42 @@ pub struct OpenLandClass {
 /// ([`UNSPECIFIED_RECREATION_BEZ`]). Woods are white forest, heath rough open land; moor and
 /// swamp are candidates for 403 (the mapper adds the marsh).
 pub fn open_land_class(land: &LandUse) -> Option<OpenLandClass> {
-    let nutzart = spelling_key(&land.nutzart);
     let bez = land.bez.as_deref().map(spelling_key);
-    let is = |name: &str| nutzart == spelling_key(name);
     let bez_is = |names: &[&str]| {
         bez.as_ref()
             .is_some_and(|b| names.iter().any(|n| *b == spelling_key(n)))
     };
     let class = |code, map| Some(OpenLandClass { code, map });
-    if is("Sport-, Freizeit- und Erholungsfläche") {
-        return if bez_is(&["Grünanlage", "Park", "Siedlungsgrünfläche"]) {
-            class(OPEN_LAND_CODE, true)
-        } else if bez_is(&[UNSPECIFIED_RECREATION_BEZ]) {
-            class(OPEN_LAND_CODE, false)
-        } else {
-            None
-        };
+    match land_class(land)? {
+        LandClass::Recreation => {
+            if bez_is(&["Grünanlage", "Park", "Siedlungsgrünfläche"]) {
+                class(OPEN_LAND_CODE, true)
+            } else if bez_is(&[UNSPECIFIED_RECREATION_BEZ]) {
+                class(OPEN_LAND_CODE, false)
+            } else {
+                None
+            }
+        }
+        LandClass::Farmland => class(OPEN_LAND_CODE, bez_is(&["Grünland"])),
+        LandClass::Cemetery => class(OPEN_LAND_CODE, false),
+        LandClass::Forest | LandClass::Copse => class(FOREST_CODE, true),
+        LandClass::Heath => class(ROUGH_OPEN_LAND_CODE, true),
+        LandClass::Moor | LandClass::Swamp => class(ROUGH_OPEN_LAND_CODE, false),
+        // Rock, scree and boulders of swissTLM3D are map objects (ADR 0220; candidates before, ADR
+        // 0210). Where the terrain shows a rock face the area leaves it out ([`open_land_objects`]).
+        LandClass::BareGround => {
+            if bez_is(&[BARE_ROCK_BEZ]) {
+                class(BARE_ROCK_CODE, true)
+            } else if bez_is(&[SCREE_BEZ]) {
+                class(STONY_GROUND_CODE, true)
+            } else if bez_is(&[BOULDERS_BEZ]) {
+                class(BOULDER_FIELD_CODE, true)
+            } else {
+                None
+            }
+        }
+        _ => None,
     }
-    if is("Landwirtschaft") {
-        return class(OPEN_LAND_CODE, bez_is(&["Grünland"]));
-    }
-    if is("Friedhof") {
-        return class(OPEN_LAND_CODE, false);
-    }
-    if is("Wald") || is("Gehölz") {
-        return class(FOREST_CODE, true);
-    }
-    if is("Heide") {
-        return class(ROUGH_OPEN_LAND_CODE, true);
-    }
-    if is("Moor") || is("Sumpf") {
-        return class(ROUGH_OPEN_LAND_CODE, false);
-    }
-    // Rock, scree and boulders of swissTLM3D are map objects (ADR 0220; candidates before, ADR
-    // 0210). Where the terrain shows a rock face the area leaves it out ([`open_land_objects`]).
-    if is(BARE_GROUND) {
-        return if bez_is(&[BARE_ROCK_BEZ]) {
-            class(BARE_ROCK_CODE, true)
-        } else if bez_is(&[SCREE_BEZ]) {
-            class(STONY_GROUND_CODE, true)
-        } else if bez_is(&[BOULDERS_BEZ]) {
-            class(BOULDER_FIELD_CODE, true)
-        } else {
-            None
-        };
-    }
-    None
 }
 
 /// What lies over the land use and takes room from it: the OSM forest (the map's CRS, a forest

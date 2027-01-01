@@ -11,6 +11,7 @@
 //! hedges, water): a wall that the cadastre surveyed is as reliable as a building.
 
 use freemapper_adapter_api::tags;
+use freemapper_sources::land_class::LandClass;
 use std::collections::{HashMap, HashSet};
 
 use geo::Contains as _;
@@ -33,7 +34,7 @@ pub use freemapper_adapter_api::tags::CANDIDATE_ONLY_KEY;
 pub use freemapper_adapter_api::tags::POINT_CLOUD_KEY;
 
 /// The ALKIS land use whose areas that shall not be entered `balanced` always puts on the map.
-const RAILWAY_LAND_USE: &str = "Bahnverkehr";
+const RAILWAY_LAND_USE: &str = LandClass::Railway.name();
 
 /// A default for all groups.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]

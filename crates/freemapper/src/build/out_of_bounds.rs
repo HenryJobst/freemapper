@@ -3,6 +3,7 @@
 //! Private land (ALKIS land use) → 520 out-of-bounds candidates (spec §4.5).
 
 use freemapper_adapter_api::tags;
+use freemapper_sources::land_class::{LandClass, land_class};
 use geo::{Area as _, BooleanOps as _, Length as _};
 use geo_types::Polygon;
 
@@ -17,11 +18,11 @@ use crate::sources::alkis::LandUse;
 const OUT_OF_BOUNDS_CODE: &str = "520";
 /// Land uses that are private ground: residents, businesses, the railway (and allotment gardens,
 /// see [`is_private`]).
-const PRIVATE_LAND_USES: [&str; 4] = [
-    "Wohnbaufläche",
-    "Industrie- und Gewerbefläche",
-    "Fläche gemischter Nutzung",
-    "Bahnverkehr",
+const PRIVATE_LAND_USES: [LandClass; 4] = [
+    LandClass::Residential,
+    LandClass::Industry,
+    LandClass::Mixed,
+    LandClass::Railway,
 ];
 /// On the schoolyard map, parts at least this much inside the map area are the school's land.
 const OWN_LAND_SHARE: f64 = 0.5;
@@ -30,13 +31,13 @@ const OWN_LAND_SHARE: f64 = 0.5;
 const MIN_SIDE_MM: SymbolMm = SymbolMm(1.0);
 
 /// The `bez` of the sports and recreation land use that is private ground: allotment gardens.
-const ALLOTMENT_BEZ: &str = "Kleingarten";
-/// The `nutzart` an allotment garden is a `bez` of.
-const RECREATION_NUTZART: &str = "Sport-, Freizeit- und Erholungsfläche";
+pub(crate) const ALLOTMENT_BEZ: &str = "Kleingarten";
 
 pub fn is_private(land: &LandUse) -> bool {
-    PRIVATE_LAND_USES.contains(&land.nutzart.as_str())
-        || (land.nutzart == RECREATION_NUTZART && land.bez.as_deref() == Some(ALLOTMENT_BEZ))
+    land_class(land).is_some_and(|class| {
+        PRIVATE_LAND_USES.contains(&class)
+            || (class == LandClass::Recreation && land.bez.as_deref() == Some(ALLOTMENT_BEZ))
+    })
 }
 
 /// 520 candidate objects for the private land uses, clipped to `clip` (map area plus buffer, EPSG:25833).
