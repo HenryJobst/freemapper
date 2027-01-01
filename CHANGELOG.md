@@ -15,6 +15,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Point cloud tiles in the cache: two runs at once no longer write into the same part file, a folder in the place of a tile no longer counts as cached, the estimate for Sweden says which tiles are already there, and a tile index that fails once is asked again (ADR 0336).
 - Maps in UTM 35N and 36N (Finland, Estonia, Norway) pass the suite's shared contract check, and the OCAD reader knows their grid codes (freemapper-core 0.58.2).
 - Permit notes from ArcGIS services (Germany): a long list no longer ends silently after 20 pages, and where the server sends less than a full page freemapper no longer skips objects.
 - Linux: the window of `freemapper gui` uses a newer version of the D-Bus library `zbus` (5.19.3). In the old one a request of another program could block the accessibility connection for good (RUSTSEC-2026-0752).
@@ -23,7 +24,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 - Internal: a region box now says in which grid its numbers are, and an adapter names that grid. It is UTM 33N for every region; this prepares regions outside Europe (#637, ADR 0335). The shared library freemapper-core is now 0.59.0. No map changes.
 - The table with the data per German state moved from the README to its own page, [docs/regions/germany.md](docs/regions/germany.md).
-- Internal: the box that decides the regions has a type of its own, so it can no longer be swapped with the box of the map. No map changes (ADR 0334).
+- Internal: the box that decides the regions has a type of its own, so it can no longer be swapped with the box of the map. No map changes (ADR 0337).
 - English comes first: `README.md`, `CHANGELOG.md` and the other documents are English, German is in `X.de.md`, and freemapper.de is English with German under `/de/` (ADR 0333).
 - The examples overview is ordered like the website: all countries alphabetically in [`examples/README.md`](examples/README.md), the 16 states and the MTBO maps on the page [Examples from Germany](examples/germany.md). `international.en.md` only points there.
 - Internal: the adapter of a country is now a shared shell plus what is its own. A new country changes only a few places outside its crate, and `docs/adapters/en.md` describes the way (ADR 0324).

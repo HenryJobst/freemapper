@@ -6,6 +6,7 @@
 //! match. The classes follow the AdV scheme: ground (2) and everything above it (20).
 
 use freemapper_adapter_api::fetch::get_with_retries;
+use freemapper_sources::cache_tiles;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -242,18 +243,16 @@ impl PointCloudBackend for RpLasBackend {
                 }
             };
             let path = las_path(&dir, &name, published);
-            if path.exists() {
+            if cache_tiles::cached_tile(&path).is_some() {
                 (env.progress)(note!("progress-point-cloud-cached", tile = &name));
                 fetched.push(found((published, path)));
                 continue;
             }
             if let Index::NotAsked = index {
                 (env.progress)(note!("progress-downloading", url = &self.meta4_url));
-                index = match env
-                    .fetcher
-                    .get(&self.meta4_url)
-                    .and_then(|bytes| parse_meta4(&bytes, self))
-                {
+                index = match get_with_retries(env.fetcher, &self.meta4_url, |bytes| {
+                    parse_meta4(bytes, self)
+                }) {
                     Ok(files) => Index::Loaded(files),
                     Err(FetchError::Cancelled) => return Err(FetchError::Cancelled.into()),
                     Err(e) => {
@@ -455,7 +454,7 @@ mod tests {
     }
 
     fn fetch(
-        fetcher: &MapFetcher,
+        fetcher: &dyn freemapper_adapter_api::fetch::Fetcher,
         cache: &CacheDir,
         mode: FetchMode,
     ) -> (Vec<PointCloudTile>, Vec<String>) {
@@ -738,5 +737,16 @@ mod tests {
         assert!(files.contains_key(&TILE));
         let created = creation_date(&fetcher.get(&metadata_url(TILE)).unwrap());
         assert!(created.is_some());
+    }
+
+    #[test]
+    fn a_metalink_that_fails_once_is_asked_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(dir.path().to_path_buf());
+        let inner = MapFetcher::default();
+        serve(&inner, laz(50), "2025-03-22");
+        let fetcher = crate::las_files::testing::FailsOnce::new(&inner, META4_URL);
+        let (tiles, notes) = fetch(&fetcher, &cache, FetchMode::Online);
+        assert_eq!(tiles.len(), 1, "{notes:?}");
     }
 }

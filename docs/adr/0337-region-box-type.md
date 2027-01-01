@@ -1,4 +1,4 @@
-# ADR 0334: The region box has its own type
+# ADR 0337: The region box has its own type
 
 Date: 2027-01-01
 

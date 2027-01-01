@@ -13,13 +13,12 @@ use freemapper_adapter_api::cache::CacheDir;
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
-use freemapper_adapter_api::fetch::FetchMode;
-use freemapper_adapter_api::note::Arg;
 use freemapper_adapter_api::pointcloud::{
     PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
 };
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::{BoundingBox, Crs};
+use freemapper_sources::cache_tiles::{self, Failed, Listed};
 
 use crate::tn_rasters::{FILES, PROVIDER, sheet_name, sheets_under};
 
@@ -94,22 +93,11 @@ fn flight_day(path: &Path) -> Option<NaiveDate> {
     Some(DateTime::from_timestamp(unix, 0)?.date_naive())
 }
 
-fn tile(path: PathBuf, sheet: &str) -> PointCloudTile {
-    PointCloudTile {
-        record: PointCloudRecord {
-            tile: sheet.to_string(),
-            url: file_url(sheet),
-            published: flight_day(&path),
-        },
-        path,
-    }
-}
-
 /// The file of `url` downloaded into `path`, through a part file that is gone afterwards.
 fn download(env: &mut AdapterEnv<'_>, url: &str, path: &Path) -> Result<(), FetchError> {
     let dir = path.parent().unwrap_or(Path::new("."));
     std::fs::create_dir_all(dir).map_err(|e| FetchError::Io(dir.to_path_buf(), e))?;
-    let part = path.with_extension("laz.part");
+    let part = cache_tiles::part_name(path);
     let result = env
         .fetcher
         .download_to(url, &part, MAX_LAZ_BYTES, env.progress)
@@ -140,40 +128,30 @@ impl PointCloudBackend for PatClouds {
         env: &mut AdapterEnv<'_>,
         bbox: &BoundingBox,
     ) -> Result<Vec<PointCloudTile>, AdapterError> {
-        let mut tiles = Vec::new();
-        for (east, north) in sheets_under(bbox) {
-            let sheet = sheet_name(east, north);
-            let path = self.file_of(env.cache, &sheet);
-            if path.is_file() {
-                (env.progress)(freemapper_adapter_api::note!(
-                    "progress-point-cloud-cached",
-                    tile = sheet.as_str()
-                ));
-                tiles.push(tile(path, &sheet));
-                continue;
-            }
-            if env.mode == FetchMode::Offline {
-                continue;
-            }
-            let url = file_url(&sheet);
-            (env.progress)(freemapper_adapter_api::note!(
-                "progress-downloading",
-                url = &url
-            ));
-            match download(env, &url, &path) {
-                Ok(()) => tiles.push(tile(path, &sheet)),
-                Err(FetchError::Cancelled) => return Err(FetchError::Cancelled.into()),
-                Err(FetchError::NotFound(_)) => (env.progress)(freemapper_adapter_api::note!(
-                    "progress-point-cloud-not-published",
-                    tile = sheet.as_str()
-                )),
-                // The vegetation is only a candidate: a tile that fails is left out.
-                Err(e) => (env.progress)(freemapper_adapter_api::note!(
-                    "warning-point-cloud-unavailable-skipped",
-                    tile = sheet.as_str(),
-                    reason = Arg::error(e)
-                )),
-            }
+        let listed: Vec<Listed> = sheets_under(bbox)
+            .into_iter()
+            .map(|(east, north)| {
+                let sheet = sheet_name(east, north);
+                Listed::new(&sheet, file_url(&sheet), None)
+            })
+            .collect();
+        let cache = env.cache;
+        let dir = cache.provider_dir(&self.info.cache_dir).join("pointcloud");
+        let mut tiles = cache_tiles::fetch_tiles(
+            env,
+            &dir,
+            &listed,
+            |_, sheet| self.file_of(cache, &sheet.id),
+            |env, sheet, path| {
+                download(env, &sheet.url, path).map_err(|e| match e {
+                    FetchError::NotFound(_) => Failed::NotPublished,
+                    e => e.into(),
+                })
+            },
+        )?;
+        // The day of the flight stands in the file itself.
+        for tile in &mut tiles {
+            tile.record.published = flight_day(&tile.path);
         }
         Ok(tiles)
     }
@@ -312,5 +290,31 @@ mod tests {
         );
         let folder = cache.provider_dir(PROVIDER).join("pointcloud");
         assert_eq!(std::fs::read_dir(folder).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn what_another_run_left_at_a_part_name_does_not_stop_a_download() {
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().to_path_buf());
+        let tile = PatClouds::new().file_of(&cache, "5h612050920");
+        std::fs::create_dir_all(tile.with_extension("laz.part")).unwrap();
+        let fetcher = MapFetcher::default();
+        fetcher.insert(&file_url("5h612050920"), laz_bytes());
+        let (tiles, notes) = fetch(&fetcher, &cache);
+        assert_eq!(tiles.len(), 1, "{notes:?}");
+    }
+
+    #[test]
+    fn a_folder_at_the_place_of_a_tile_is_not_a_cached_tile() {
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().to_path_buf());
+        let clouds = PatClouds::new();
+        std::fs::create_dir_all(clouds.file_of(&cache, "5h612050920")).unwrap();
+        let record = PointCloudRecord {
+            tile: "5h612050920".to_string(),
+            url: String::new(),
+            published: None,
+        };
+        assert!(clouds.cached(&cache, &record).is_none());
     }
 }

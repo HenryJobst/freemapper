@@ -6,6 +6,7 @@
 //! cuts the area out and hands on the simplified schema.
 
 use freemapper_adapter_api::geometry::RegionBox;
+use freemapper_sources::cache_tiles;
 use std::collections::HashSet;
 use std::io::Read;
 use std::path::Path;
@@ -407,7 +408,7 @@ impl AlkisSource for LdbvAlkis {
             let of_tile = match current(env.fetcher, env.mode, &file, &mut checks, env.progress)? {
                 Current::Cached(path) => cached_lod2(&path)?,
                 Current::Fetch { path, older } => {
-                    let part = dir.join(format!("{stem}.gml.part"));
+                    let part = cache_tiles::part_name(&dir.join(format!("{stem}.gml")));
                     let found = fetch_lod2(env.fetcher, &url, &part, env.progress)?;
                     let collection = json!({ "type": "FeatureCollection", "features": found });
                     write_cache_file(&path, collection.to_string().as_bytes())?;
@@ -474,7 +475,7 @@ impl AlkisSource for LdbvAlkis {
                 }
                 Current::Fetch { path, older } => {
                     (env.progress)(note!("progress-downloading", url = &url));
-                    let part = dir.join(format!("{stem}.zip.part"));
+                    let part = cache_tiles::part_name(&dir.join(format!("{stem}.zip")));
                     let (bytes, files) = get_limited_with_retries(
                         env.fetcher,
                         &url,
@@ -1369,5 +1370,22 @@ mod tests {
         );
         assert!(error.contains("09362"), "{error}");
         assert!(error.contains("tn_09362.zip"), "{error}");
+    }
+
+    #[test]
+    fn what_another_run_left_at_a_part_name_does_not_stop_the_buildings() {
+        let area = fixture_area(0.0);
+        let fetcher = MapFetcher::default();
+        serve_lod2(&fetcher, &area, (FIXTURE, EMPTY), day(2026, 10, 6));
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("ldbv/lod2/726_5434.gml.part")).unwrap();
+        let source = LdbvAlkis {
+            kreise: two_kreise(),
+            files: FILES.to_string(),
+        };
+        let (part, _) = with_env(&fetcher, dir.path(), FetchMode::Online, |env| {
+            source.buildings(env, &area).unwrap()
+        });
+        assert_eq!(part.features.len(), 3);
     }
 }

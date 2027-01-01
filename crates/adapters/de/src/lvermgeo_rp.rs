@@ -14,6 +14,7 @@ use freemapper_adapter_api::error::AdapterError;
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{ProviderInfo, RasterBackend, RasterConfig, RasterKind};
 use freemapper_adapter_api::records::AdapterId;
+use freemapper_sources::cache_tiles;
 use freemapper_sources::raster_fetch::{
     Within, fetch_area_heights, fetch_wms_orthophoto, warn_beyond_state,
 };
@@ -420,7 +421,7 @@ fn tile_list(
                 .to_string(),
         });
     }
-    let part = path.with_extension("gml.part");
+    let part = cache_tiles::part_name(&path);
     let answer = get_limited_with_retries(fetcher, &url, &part, MAX_LIST_BYTES, |bytes| {
         let list = parse_tile_list(&String::from_utf8_lossy(bytes)).map_err(|message| {
             FetchError::Http {
@@ -532,7 +533,7 @@ fn metalink_names(
                 return Some(names);
             }
             let url = addresses.metalink_url(model);
-            let part = path.with_extension("meta4.part");
+            let part = cache_tiles::part_name(&path);
             let answer =
                 get_limited_with_retries(fetcher, &url, &part, MAX_METALINK_BYTES, |bytes| {
                     let names = parse_metalink(model, &String::from_utf8_lossy(bytes)).map_err(
