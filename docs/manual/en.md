@@ -2644,11 +2644,14 @@ OpenStreetMap extract of north-eastern Italy once (about 630 MB). A map lies in 
 - **Buildings, streets, paths and land use** from OpenStreetMap.
 - Buildings, clearings and paths that are newer than 2014/2015 are missing from the height models and the orthophoto.
 - **Vegetation** from the laser point clouds of the same flight (without leaves), about 40 MB per km².
-- No permit notes yet. South Tyrol is not supported yet.
+- **Permit notes** name Natura 2000 sites, natural parks, the national park and provincial reserves, protected
+  buildings and sites and the municipalities (`siatservices.provincia.tn.it`, `siat.provincia.tn.it`). The province
+  has not mapped every constraint yet; local reserves and the owners of forest are missing.
+- South Tyrol is not supported yet.
 - The map area must lie wholly in Trentino.
 
 Credit: “© Provincia autonoma di Trento (CC BY 4.0)” with the day of the download and “© OpenStreetMap
-contributors, ODbL”. The [source reference](../regions/italy-reference.md) names the services (ADR 0326).
+contributors, ODbL”. The [source reference](../regions/italy-reference.md) names the services (ADR 0326, 0334).
 
 ### Norway
 

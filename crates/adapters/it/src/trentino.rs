@@ -13,6 +13,7 @@ use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, RegionInfo};
+use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::pointcloud::PointCloudBackend;
 use freemapper_adapter_api::policy::UrlPolicy;
 use freemapper_adapter_api::rasters::RasterBackend;
@@ -41,6 +42,7 @@ pub struct Trentino {
     shell: RegionShell,
     rasters: PatRasters,
     clouds: PatClouds,
+    permits: Vec<Box<dyn PermitSource>>,
 }
 
 impl Trentino {
@@ -67,7 +69,7 @@ impl Trentino {
                     credit_short: Some("© Provincia autonoma di Trento"),
                     preview: None,
                     osm_prefix: "it_",
-                    revision: 1,
+                    revision: 2,
                     verified: (2027, 1, 1),
                 },
                 OUTLINE,
@@ -76,6 +78,7 @@ impl Trentino {
             ),
             rasters: PatRasters::new(),
             clouds: PatClouds::new(),
+            permits: crate::tn_permits::sources(),
         }
     }
 }
@@ -137,6 +140,12 @@ impl RegionAdapter for Trentino {
     /// The laser points of the flight of the height models (ADR 0327).
     fn point_cloud(&self) -> Option<&dyn PointCloudBackend> {
         Some(&self.clouds)
+    }
+
+    /// The protected areas, the protected buildings and sites and the municipalities of the
+    /// province (ADR 0334).
+    fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
+        &self.permits
     }
 
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {

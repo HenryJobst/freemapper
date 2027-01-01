@@ -1616,6 +1616,10 @@ fn used_ids() -> Vec<String> {
             hint_key::MONUMENTS_EE,
             hint_key::FOREST_EE,
             hint_key::MUNICIPALITIES_EE,
+            hint_key::PROTECTED_AREAS_TN,
+            hint_key::FOREST_TN,
+            hint_key::MONUMENTS_TN,
+            hint_key::MUNICIPALITIES_TN,
             hint_key::PROTECTED_AREAS_FI,
             hint_key::MONUMENTS_FI,
             hint_key::FOREST_FI,
@@ -2735,6 +2739,51 @@ mod tests {
                 "{code}: {reserve}"
             );
             assert_ne!(natura, reserve, "{code}");
+        }
+    }
+
+    /// The hints of Trentino name the acts and the authorities in every language, leave no
+    /// placeholder, and the three kinds of Trentino have labels of their own (ADR 0334).
+    #[test]
+    fn the_hints_of_trentino_name_the_rules_in_every_language() {
+        let mut notes = viktoriapark();
+        notes.admin.clear();
+        notes.regional.clear();
+        notes.sources.retain(|s| s.id == "osm");
+        notes.hints = vec![
+            hint(hint_key::PROTECTED_AREAS_TN, &[]),
+            hint(hint_key::FOREST_TN, &[]),
+            hint(hint_key::MONUMENTS_TN, &[]),
+            hint(hint_key::MUNICIPALITIES_TN, &[("municipalities", "ARCO")]),
+        ];
+        for code in ALL_LANGUAGES {
+            let lang = TEXTS.parse_lang_arg(code).unwrap();
+            let text = render_markdown(&notes, &lang);
+            let lower = text.to_lowercase();
+            for term in [
+                "11/2007",
+                "42/2004",
+                "soprintendenza",
+                "asuc",
+                "stazione forestale",
+                "comune",
+                "arco",
+            ] {
+                assert!(lower.contains(term), "{code} {term}\n{text}");
+            }
+            assert!(
+                !text.contains('$') && !text.contains("{ "),
+                "{code}\n{text}"
+            );
+            let labels = [
+                ProtectedObjectKind::Natura2000It,
+                ProtectedObjectKind::ParkTn,
+                ProtectedObjectKind::ReserveTn,
+            ]
+            .map(|kind| object_kind(&lang, kind));
+            assert!(labels[0].contains("ZSC"), "{code}: {labels:?}");
+            assert_ne!(labels[1], labels[2], "{code}");
+            assert!(labels[2] != labels[0], "{code}");
         }
     }
 

@@ -2763,11 +2763,14 @@ einmal den OpenStreetMap-Auszug Nordost-Italiens (etwa 630 MB). Eine Karte liegt
 - **Gebäude, Straßen, Wege und Landnutzung** aus OpenStreetMap.
 - Gebäude, Rodungen und Wege, die seit 2014/2015 neu sind, fehlen in Höhenmodellen und Luftbild.
 - **Vegetation** aus den Laser-Punktwolken derselben Befliegung (unbelaubt), je km² etwa 40 MB.
-- Noch keine Genehmigungshinweise. Südtirol wird noch nicht unterstützt.
+- **Genehmigungshinweise** nennen Natura-2000-Gebiete, Naturparks, den Nationalpark und Reservate der Provinz,
+  geschützte Bauten und Stätten und die Gemeinden (`siatservices.provincia.tn.it`, `siat.provincia.tn.it`). Die
+  Provinz hat noch nicht alle Bindungen kartiert; örtliche Reservate und die Waldeigentümer fehlen.
+- Südtirol wird noch nicht unterstützt.
 - Das Kartengebiet muss vollständig im Trentino liegen.
 
 Quellenangabe: „© Provincia autonoma di Trento (CC BY 4.0)“ mit dem Tag des Abrufs und „© OpenStreetMap contributors,
-ODbL“. Die [Quellenreferenz](../regions/italy-reference.md) nennt die Dienste (ADR 0326).
+ODbL“. Die [Quellenreferenz](../regions/italy-reference.md) nennt die Dienste (ADR 0326, 0334).
 
 ### Norwegen
 

@@ -78,6 +78,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0324](0324-a-country-adapter-is-a-shell-and-what-is-its-own.md) | A country adapter is a shell and what is its own | Accepted | 2026-12-31 |
 | [0330](0330-land-use-classes-as-an-enum.md) | The engine compares land use by class | Accepted | 2027-01-01 |
 | [0331](0331-one-definition-of-a-closed-map-object.md) | One definition of a closed map object | Accepted | 2027-01-01 |
+| [0334](0334-trentino-permit-notes-from-the-province.md) | Trentino permit notes from the data of the province | Accepted, extends ADR 0326 | 2027-01-01 |
 | [0332](0332-symbol-codes-in-one-module.md) | One constant for each symbol code | Accepted | 2027-01-01 |
 | [0329](0329-one-definition-of-the-small-geometry-helpers.md) | One definition of the small geometry helpers, with hypot and with sqrt | Accepted | 2027-01-01 |
 | [0328](0328-tag-keys-in-one-module.md) | The tag keys of map objects live in one module | Accepted | 2027-01-01 |

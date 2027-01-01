@@ -315,6 +315,10 @@ pub(crate) const FINNISH: &str = "fi";
 /// The country code of the sources whose notes get the Estonian hints (ADR 0323).
 pub(crate) const ESTONIAN: &str = "ee";
 
+/// The country code of the sources whose notes get the hints of Trentino (ADR 0334), the only
+/// region of Italy with permit sources.
+pub(crate) const ITALIAN: &str = "it";
+
 /// The country code of the sources whose notes get the Belgian hints (ADR 0285).
 pub(crate) const BELGIAN: &str = "be";
 
