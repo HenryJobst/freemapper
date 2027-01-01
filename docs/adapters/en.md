@@ -1,8 +1,8 @@
 # Adding a region to freemapper
 
 A guide for people who want freemapper to make maps in a state or region it does not cover yet. German:
-[de.md](de.md). The [tutorial](tutorial.en.md) builds an adapter step by step; the
-[reference](manifest-v1.en.md) lists every key of the manifest.
+[de.md](de.md). The [tutorial](tutorial.md) builds an adapter step by step; the
+[reference](manifest-v1.md) lists every key of the manifest.
 
 ## 1. Who this is for, and what you need
 
@@ -252,7 +252,7 @@ freemapper.
 
 `freemapper adapters check <folder>` is the test. Without a switch it asks no server and tells whether the
 folder would load, with every finding at once: file, line, key, and a code that the
-[reference](manifest-v1.en.md#findings) explains. The texts of the findings are English in every language of
+[reference](manifest-v1.md#findings) explains. The texts of the findings are English in every language of
 the program.
 
 ```sh

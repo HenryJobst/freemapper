@@ -378,3 +378,4 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0194](0194-poland-cemeteries-on-bi-parcels-from-bdot10k.md) | Cemeteries on `Bi` parcels from BDOT10k | Accepted, extends ADR 0192 | 2026-11-24 |
 | [0193](0193-poland-every-gmina-in-the-permit-hints.md) | Every gmina of the map area in the Polish permit hints | Accepted, extends ADR 0183 | 2026-11-24 |
 | [0192](0192-poland-recreation-land-bz-and-other-built-up-bi.md) | Recreation land (`Bz`) and other built-up land (`Bi`) in the Polish land use | Accepted, extends ADR 0171 | 2026-11-24 |
+| [0333](0333-english-first.md) | English is the first language of the repositories and the website | Accepted | 2027-01-01 |

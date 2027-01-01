@@ -596,7 +596,7 @@ word-part-photo-model = das Luftbild-Modell
 ## Fehler: Herunterladen
 
 error-fetch-http = Das Herunterladen von { $url } ist gescheitert: { $message }
-error-fetch-http-temporary = Das Herunterladen von { $url } ist gescheitert: { $message }. Der Dienst ist vermutlich überlastet oder in Wartung; freemapper hat bis zu { $attempts } Mal gefragt. Starten Sie den Lauf in einigen Minuten noch einmal; was schon heruntergeladen ist, bleibt erhalten. Bekannte Ausfälle der Dienste: https://freemapper.de/
+error-fetch-http-temporary = Das Herunterladen von { $url } ist gescheitert: { $message }. Der Dienst ist vermutlich überlastet oder in Wartung; freemapper hat bis zu { $attempts } Mal gefragt. Starten Sie den Lauf in einigen Minuten noch einmal; was schon heruntergeladen ist, bleibt erhalten. Bekannte Ausfälle der Dienste: https://freemapper.de/de/
 error-fetch-corrupt-archive = Von { $url } kam kein vollständiges Kachelarchiv: { $message }
 error-fetch-checksum = Download von { $url }: Die SHA-256-Prüfsumme stimmt nicht; die Datei wird nicht verwendet
 error-fetch-corrupt-extract = Von { $url } kam kein vollständiger OSM-Auszug: { $message }
