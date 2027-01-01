@@ -27,5 +27,7 @@ names, tree registers, point cloud tiles and the adapters of today.
 ## Consequences
 
 No map changes. Adding the NZTM frame still needs a pass over what is not a region box: the clipping
-of tree registers in numbers of UTM 33N, the fallbacks to `Crs::Utm33` for the CRS of a map, and the
+of tree registers in numbers of UTM 33N, the embedded boundaries, which are projected to UTM 33N
+(`boundary.rs`), the functions that take a point or a polygon without its frame (`contains_point_in`,
+the `ground_*` functions), the fallbacks to `Crs::Utm33` for the CRS of a map, and the
 warning that names a UTM zone. Only adapters of the frame of a box may then be asked.

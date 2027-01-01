@@ -221,7 +221,7 @@ pub fn raster_region_in<'a>(
         // The boundaries are simplified separately, so a few metres along a border belong to no
         // region: take a region within the margin.
         .or_else(|| {
-            regions_for_in(registry, &RegionBox::utm33(point_box(e, n)))
+            regions_for_in(registry, &RegionBox::new(point_box(e, n), bbox.frame()))
                 .into_iter()
                 .next()
         })

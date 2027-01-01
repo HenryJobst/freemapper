@@ -97,7 +97,8 @@ pub(super) fn georeferencing(map: &MapDocument) -> Option<Georeferencing> {
             .then(|| number("+zone="))?
             .map(|zone| 25800 + zone)
     })?;
-    Crs::from_epsg(epsg)?;
+    // Only a UTM zone: freemapper writes no map in another grid yet.
+    Crs::from_epsg(epsg).and_then(Crs::utm_zone)?;
     let (easting, northing) = map.georef.ref_projected?;
     Some(Georeferencing {
         scale_denominator: map.georef.scale_denominator,
@@ -329,6 +330,8 @@ mod tests {
         assert!(super::objects(&map(&point(0, 0), "", "+proj=tmerc +lon_0=19")).is_none());
         let stray = r#"<object type="0" symbol="9"><coords count="1">0 0;</coords></object>"#;
         assert!(super::objects(&map(stray, "", "+init=epsg:25833")).is_none());
+        // NZTM2000 is known to the shared library, but no map of freemapper is in it yet.
+        assert!(super::objects(&map(&point(0, 0), "", "+init=epsg:2193")).is_none());
     }
 
     #[test]

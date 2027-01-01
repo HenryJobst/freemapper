@@ -200,7 +200,10 @@ fn on_ground(adapter: &dyn RegionAdapter, area: &MapArea) -> bool {
         .0
         .iter()
         .map(|c| {
-            let p = crate::crs::Crs::Utm33.forward(crate::crs::LatLon { lat: c.y, lon: c.x });
+            let p = area
+                .frame()
+                .crs()
+                .forward(crate::crs::LatLon { lat: c.y, lon: c.x });
             geo_types::coord! { x: p.easting, y: p.northing }
         })
         .collect();
