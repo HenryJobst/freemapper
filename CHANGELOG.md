@@ -23,6 +23,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Intern: Alle Listen, die ein Dienst seitenweise liefert, laufen über zwei gemeinsame Treiber. Wiederholt ein Dienst eine Seite oder führt sein Link im Kreis, bricht der Lauf sofort mit einem Fehler ab (ADR 0325).
 - Intern: Ob ein Kartenobjekt geschlossen ist und welchen Wert ein Tag hat, beantwortet jetzt das Objekt selbst statt sieben und mehr Kopien. Keine Karte ändert sich (ADR 0327).
 - Intern: Jeder Tag-Schlüssel der Kartenobjekte steht jetzt einmal, in einem gemeinsamen Modul. Keine Karte ändert sich (ADR 0328).
+- Intern: Abstände und Längen haben je eine gemeinsame Definition. Die Trainingskarte rechnet dabei überall so, dass alle Betriebssysteme gleich runden (ADR 0329).
 - Intern: Zwei Tests hatten das Jahr 2026 in der Quellenangabe fest eingetragen und schlugen seit dem Jahreswechsel fehl.
 - Intern: Tests für die Mutanten, die in drei nächtlichen Läufen überlebt hatten (#693, #708, #741).
 

@@ -10,6 +10,7 @@
 //! lines inside a street area go; the generated border of the street area stays. Elsewhere there
 //! is neither and nothing changes.
 
+use crate::build::geometry::line_length_by_sqrt;
 use freemapper_adapter_api::tags;
 use geo::{Area as _, BooleanOps as _, BoundingRect as _, Buffer as _, Intersects as _};
 use geo_types::{LineString, MultiLineString, MultiPolygon, Polygon, Rect};
@@ -185,7 +186,10 @@ fn mostly_inside(object: &MapObject, inner: &[(Rect<f64>, Polygon<f64>)]) -> boo
                 .collect()
         })
         .collect();
-    let total: f64 = lines.iter().map(line_length).sum();
+    let total: f64 = lines
+        .iter()
+        .map(|line| line_length_by_sqrt(line.0.iter().copied()))
+        .sum();
     if total <= 0.0 {
         return false;
     }
@@ -203,19 +207,13 @@ fn mostly_inside(object: &MapObject, inner: &[(Rect<f64>, Polygon<f64>)]) -> boo
     if near.0.is_empty() {
         return false;
     }
-    let inside: f64 = near.clip(&lines, false).0.iter().map(line_length).sum();
+    let inside: f64 = near
+        .clip(&lines, false)
+        .0
+        .iter()
+        .map(|line| line_length_by_sqrt(line.0.iter().copied()))
+        .sum();
     2.0 * inside > total
-}
-
-/// The length of `line`, with `sqrt` only.
-fn line_length(line: &LineString<f64>) -> f64 {
-    line.0
-        .windows(2)
-        .map(|w| {
-            let (dx, dy) = (w[1].x - w[0].x, w[1].y - w[0].y);
-            (dx * dx + dy * dy).sqrt()
-        })
-        .sum()
 }
 
 #[cfg(test)]

@@ -3,6 +3,7 @@
 //! Step 4 of the training level: inside olive green the training map draws no details (spec
 //! 2026-11-14, "Inside olive green").
 
+use crate::build::geometry::{distance_by_sqrt, distance_to_line_by_sqrt};
 use std::collections::{BTreeMap, BTreeSet};
 
 use geo::line_intersection::{LineIntersection, line_intersection};
@@ -15,7 +16,7 @@ use geo_types::{Coord, LineString, MultiPolygon, Point, Polygon, Rect};
 use super::lines::Polyline;
 use super::{add_generalized, in_map_units, min_length};
 use crate::build::conflicts::{Class, Classes, TOLERANCE_MM};
-use crate::build::geometry::{distance_to_segment, object_polygon, xy};
+use crate::build::geometry::{object_polygon, xy};
 use crate::build::line_join::TOUCH_M;
 use crate::build::open_land::MIN_PIECE_SIDE_MM;
 use crate::build::out_of_bounds::short_side;
@@ -314,9 +315,9 @@ fn olive_ways(
             let ends = [stretches[a][0], stretches[a][stretches[a].len() - 1]];
             if a != b
                 && near
-                && ends
-                    .iter()
-                    .any(|&end| distance_to_line(end, &stretches[b]) <= touch)
+                && ends.iter().any(|&end| {
+                    distance_to_line_by_sqrt((end.x, end.y), stretches[b].iter().copied()) <= touch
+                })
             {
                 join(a, b);
             }
@@ -483,7 +484,11 @@ fn olive_ways(
                     line.length() >= min - TOLERANCE_MM.0
                         || ends.iter().any(|&end| {
                             left.iter().any(|(owner, other)| {
-                                *owner != Some((i, j)) && distance_to_line(end, other) <= touch
+                                *owner != Some((i, j))
+                                    && distance_to_line_by_sqrt(
+                                        (end.x, end.y),
+                                        other.iter().copied(),
+                                    ) <= touch
                             })
                         })
                 })
@@ -537,7 +542,10 @@ impl StubParts<'_> {
             for k in 0..self.lines.len() {
                 if self.groups[k] == self.groups[i]
                     && !visited.contains(&k)
-                    && distance_to_line(point, &self.lines[k].points) <= self.touch
+                    && distance_to_line_by_sqrt(
+                        (point.x, point.y),
+                        self.lines[k].points.iter().copied(),
+                    ) <= self.touch
                 {
                     let from = self.lines[k].locate(point);
                     self.walk(k, from, rest, visited, drawn);
@@ -567,17 +575,14 @@ fn barrier_crossings(line: &Polyline, barriers: &[(Rect<f64>, Vec<Coord<f64>>)])
                         [intersection.start, intersection.end]
                     }
                 };
-                found.extend(hits.iter().map(|hit| line.at[i] + along(w[0], *hit)));
+                found.extend(
+                    hits.iter()
+                        .map(|hit| line.at[i] + distance_by_sqrt(w[0], *hit)),
+                );
             }
         }
     }
     found
-}
-
-/// How far `hit` lies from `from`, by `sqrt` (the same on every system, unlike `hypot`).
-fn along(from: Coord<f64>, hit: Coord<f64>) -> f64 {
-    let (dx, dy) = (hit.x - from.x, hit.y - from.y);
-    (dx * dx + dy * dy).sqrt()
 }
 
 /// The stretches of `0..total` that `removed` leaves.
@@ -596,13 +601,6 @@ fn complement(removed: &[(f64, f64)], total: f64) -> Vec<(f64, f64)> {
         keep.push((at, total));
     }
     keep
-}
-
-/// The distance from `point` to the polyline `line`.
-fn distance_to_line(point: Coord<f64>, line: &[Coord<f64>]) -> f64 {
-    line.windows(2)
-        .map(|w| distance_to_segment((point.x, point.y), (w[0].x, w[0].y), (w[1].x, w[1].y)))
-        .fold(f64::INFINITY, f64::min)
 }
 
 /// `rect` grown by `by` on every side.
@@ -750,7 +748,7 @@ impl Inner {
     fn boundary_distance(&self, c: Coord<f64>, reach: f64) -> f64 {
         self.near(Rect::new(c, c), reach)
             .flat_map(|p| std::iter::once(p.exterior()).chain(p.interiors()))
-            .map(|ring| distance_to_line(c, &ring.0))
+            .map(|ring| distance_to_line_by_sqrt((c.x, c.y), ring.0.iter().copied()))
             .fold(f64::INFINITY, f64::min)
     }
 
@@ -789,7 +787,7 @@ impl Inner {
                         };
                         cuts.extend(
                             hits.iter()
-                                .map(|hit| line.at[i] + along(w[0], *hit).min(length)),
+                                .map(|hit| line.at[i] + distance_by_sqrt(w[0], *hit).min(length)),
                         );
                     }
                 }
@@ -867,7 +865,7 @@ mod tests {
     /// Whether `object` runs straight from `from` to `to` (mm, within 2 map units).
     fn runs_from_to(object: &MapObject, from: (f64, f64), to: (f64, f64)) -> bool {
         let points = mm_of(object);
-        let near = |a: (f64, f64), b: (f64, f64)| (a.0 - b.0).hypot(a.1 - b.1) <= 0.002;
+        let near = |a: (f64, f64), b: (f64, f64)| distance_by_sqrt(a, b) <= 0.002;
         points.len() >= 2 && near(points[0], from) && near(points[points.len() - 1], to)
     }
 

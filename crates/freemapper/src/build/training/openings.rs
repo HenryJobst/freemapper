@@ -14,6 +14,7 @@
 //! keeps the measured positions.
 
 use crate::build::barriers::PIECE_MIN_MM;
+use crate::build::geometry::{distance_by_sqrt, line_length_by_sqrt};
 use freemapper_contract::tags::SOURCE_KEY;
 
 use crate::georef::Georeferencing;
@@ -72,7 +73,7 @@ pub(super) fn widen_openings(
     let mut pairs: Vec<(f64, usize, usize)> = Vec::new();
     for a in 0..ends.len() {
         for b in a + 1..ends.len() {
-            let d = distance(ends[a].2, ends[b].2);
+            let d = distance_by_sqrt(ends[a].2, ends[b].2);
             if d >= narrowest && d < opening - TOLERANCE && source(ends[a].0) == source(ends[b].0) {
                 pairs.push((d, a, b));
             }
@@ -113,7 +114,7 @@ pub(super) fn widen_openings(
     for (&i, &(start, end)) in &trims {
         let object = &mut objects[i];
         let mut points: Vec<P> = object.coords.iter().map(xy).collect();
-        let total = length(&points);
+        let total = line_length_by_sqrt(points.iter().copied());
         if start + end >= total {
             gone.push(i);
             continue;
@@ -138,22 +139,14 @@ fn xy(c: &MapCoord) -> P {
     (f64::from(c.x), f64::from(c.y))
 }
 
-/// The distance from `a` to `b`, by `sqrt` (the same on every system, unlike `hypot`).
-fn distance(a: P, b: P) -> f64 {
-    ((a.0 - b.0) * (a.0 - b.0) + (a.1 - b.1) * (a.1 - b.1)).sqrt()
-}
-
-fn length(points: &[P]) -> f64 {
-    points.windows(2).map(|w| distance(w[0], w[1])).sum()
-}
-
 /// The length both lines (each starting at the end that opens) give way by so that their new
 /// starts lie `opening` apart: the first step of a quarter opening that reaches it, then halved.
 /// The search stops at half of the shorter line (the two ends of one line meet again past its
 /// middle); 0 when no length reaches the opening.
 fn equal_cut(a: &[P], b: &[P], opening: f64) -> f64 {
-    let gap = |cut: f64| distance(cut_start(a, cut)[0], cut_start(b, cut)[0]);
-    let limit = length(a).min(length(b)) / 2.0;
+    let gap = |cut: f64| distance_by_sqrt(cut_start(a, cut)[0], cut_start(b, cut)[0]);
+    let limit =
+        line_length_by_sqrt(a.iter().copied()).min(line_length_by_sqrt(b.iter().copied())) / 2.0;
     let step = opening / 4.0;
     let mut hi = step;
     while gap(hi.min(limit)) < opening {
@@ -177,7 +170,7 @@ fn equal_cut(a: &[P], b: &[P], opening: f64) -> f64 {
 fn cut_start(points: &[P], cut: f64) -> Vec<P> {
     let mut left = cut;
     for (k, w) in points.windows(2).enumerate() {
-        let step = distance(w[0], w[1]);
+        let step = distance_by_sqrt(w[0], w[1]);
         if step > left {
             let t = left / step;
             let at = (

@@ -43,6 +43,7 @@ mod openings;
 mod points;
 mod shift;
 
+use crate::build::geometry::distance_by_sqrt;
 use freemapper_adapter_api::tags;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -57,7 +58,7 @@ use crate::build::conflicts::{
     gap_for, length_in_zones, meeting_points, rank, relation,
 };
 use crate::build::dedup::tag_holds;
-use crate::build::geometry::{distance_to_segment, object_polygon, xy};
+use crate::build::geometry::{distance_to_segment_by_sqrt, object_polygon, xy};
 use crate::build::line_cuts::cut_lines_at_ways;
 use crate::build::line_join::{TOUCH_M, join_lines_keyed};
 use crate::build::open_land::MIN_PIECE_SIDE_MM;
@@ -413,7 +414,7 @@ fn seating_to_walls(objects: &mut [MapObject], georef: &Georeferencing, symbol_s
                     let along = (p.0 - a.0) * dx + (p.1 - a.1) * dy;
                     let t = (along / (dx * dx + dy * dy).max(1.0)).clamp(0.0, 1.0);
                     let on = (a.0 + t * dx, a.1 + t * dy);
-                    ((p.0 - on.0).hypot(p.1 - on.1), on)
+                    (distance_by_sqrt(p, on), on)
                 })
                 .min_by(|a, b| a.0.total_cmp(&b.0));
             if let Some((distance, on)) = nearest
@@ -991,7 +992,7 @@ fn mtbo_short_dashed_sections(objects: &[MapObject], symbol_set: &SymbolSet, tou
                 && other.iter().any(|points| {
                     points
                         .windows(2)
-                        .any(|w| distance_to_segment(end, w[0], w[1]) <= touch)
+                        .any(|w| distance_to_segment_by_sqrt(end, w[0], w[1]) <= touch)
                 })
         })
     };
@@ -1202,10 +1203,9 @@ pub(crate) fn too_small(
                 let mut near: Vec<usize> = (0..objects.len())
                     .filter(|&j| {
                         alike(j)
-                            && objects[j]
-                                .coords
-                                .windows(2)
-                                .any(|w| distance_to_segment(end, xy(&w[0]), xy(&w[1])) <= touch)
+                            && objects[j].coords.windows(2).any(|w| {
+                                distance_to_segment_by_sqrt(end, xy(&w[0]), xy(&w[1])) <= touch
+                            })
                     })
                     .collect();
                 near.extend(links(last));
@@ -1247,7 +1247,10 @@ pub(crate) fn too_small(
                 || std::iter::once(area.exterior())
                     .chain(area.interiors())
                     .flat_map(|ring| ring.0.windows(2))
-                    .any(|w| distance_to_segment(end, (w[0].x, w[0].y), (w[1].x, w[1].y)) <= touch)
+                    .any(|w| {
+                        distance_to_segment_by_sqrt(end, (w[0].x, w[0].y), (w[1].x, w[1].y))
+                            <= touch
+                    })
         })
     };
     // The short stairways that go: found round by round, each round on what stays without them.

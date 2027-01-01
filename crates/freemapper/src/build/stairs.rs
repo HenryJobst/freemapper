@@ -31,6 +31,7 @@
 //! stadium stand) is drawn as parallel 532.9 lines across its width, one footprint plus the
 //! minimum gap of 0.15 mm apart, so the ticks of neighbouring lines do not run into each other.
 
+use crate::build::geometry::{distance, distance_to_line};
 use chrono::NaiveDate;
 use freemapper_adapter_api::extras::{LayerKinds, SetDrawing};
 use freemapper_adapter_api::tags;
@@ -39,7 +40,7 @@ use geo_types::{Coord, Polygon};
 use serde_json::Value;
 
 use crate::build::dedup::{Rank, add_also, rank, source_and_id};
-use crate::build::geometry::{distance_to_segment, xy};
+use crate::build::geometry::xy;
 use crate::build::sets::{dated_tags, provenance_tags};
 use crate::build::state::{NAS_SOURCE, nas_feature_tags};
 use crate::build::symbol_measures::{LINE_GAP_MM, STAIR_FOOTPRINTS_MM};
@@ -210,7 +211,7 @@ struct Axis {
 
 impl Axis {
     fn length(&self) -> f64 {
-        (self.to - self.from).x.hypot((self.to - self.from).y)
+        distance(self.from, self.to)
     }
 
     /// The height difference `to` minus `from` in `terrain`, if both ends have a height.
@@ -384,7 +385,7 @@ struct StepEdge<'a> {
 
 impl StepEdge<'_> {
     fn length(&self) -> f64 {
-        (self.b - self.a).x.hypot((self.b - self.a).y)
+        distance(self.a, self.b)
     }
 
     fn unit(&self) -> Coord<f64> {
@@ -797,7 +798,7 @@ pub fn drop_osm_stairs_on_cadastre(
                 let nearest = near_by
                     .iter()
                     .filter_map(|&&(index, reach, _)| {
-                        let d = distance_to_line(p, &stairs[index]);
+                        let d = distance_to_line(p, stairs[index].coords.iter().map(xy));
                         (d <= reach).then_some((d, index))
                     })
                     .min_by(|a, b| a.0.total_cmp(&b.0));
@@ -836,15 +837,6 @@ fn bounds(object: &MapObject) -> [f64; 4] {
         ],
         |[x0, y0, x1, y1], (x, y)| [x0.min(x), y0.min(y), x1.max(x), y1.max(y)],
     )
-}
-
-/// The distance from `p` to the line of `object` (map units).
-fn distance_to_line(p: (f64, f64), object: &MapObject) -> f64 {
-    object
-        .coords
-        .windows(2)
-        .map(|pair| distance_to_segment(p, xy(&pair[0]), xy(&pair[1])))
-        .fold(f64::INFINITY, f64::min)
 }
 
 /// Whether two stair footprints overlap by `DUPLICATE_STAIR_SHARE` of the smaller one.

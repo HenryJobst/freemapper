@@ -20,6 +20,7 @@
 //! * The ticks of a bank point down the slope. The terrain model says which side is lower; where
 //!   it is missing or flat, the bank takes the way round of the banks beside it that are decided.
 
+use crate::build::geometry::line_length;
 use geo::algorithm::buffer::{BufferStyle, LineCap};
 use geo::{BooleanOps as _, BoundingRect as _, Buffer as _, Contains as _, Intersects as _};
 use geo_types::{Coord, Line, MultiPolygon, Point, Polygon, Rect};
@@ -515,27 +516,20 @@ fn area_vote(samples: &[Sample], olive: &[Polygon<f64>]) -> i32 {
         .sum()
 }
 
-/// The length of a line (ground metres).
-fn length(line: &[P]) -> f64 {
-    line.windows(2)
-        .map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1))
-        .sum()
-}
-
 /// Whether the ends of a line meet or nearly meet ([`CLOSE_GAP_M`], [`CLOSE_SHARE`]).
 fn nearly_closed(line: &[P]) -> bool {
     let (Some(a), Some(b)) = (line.first(), line.last()) else {
         return false;
     };
     let gap = (b.0 - a.0).hypot(b.1 - a.1);
-    gap <= CLOSE_GAP_M && gap <= CLOSE_SHARE * length(line)
+    gap <= CLOSE_GAP_M && gap <= CLOSE_SHARE * line_length(line.iter().copied())
 }
 
 /// The inner side of a line bent round an area ([`BEND_SHARE`]): negative when the area lies on
 /// its left, positive on its right, else 0.
 fn bend_vote(line: &[P]) -> i32 {
     let area = signed_area(line) / 2.0;
-    let length = length(line);
+    let length = line_length(line.iter().copied());
     match length > 0.0 && area.abs() >= BEND_SHARE * length * length {
         true => -area.signum() as i32,
         false => 0,

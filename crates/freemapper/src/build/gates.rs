@@ -8,6 +8,7 @@
 //! there. The opening is the norm's minimum of 1.0 mm on paper (ISSprOM 2019-2 §3.3, ADR 0068, ADR 0153), centred
 //! on the gate. ADR 0298.
 
+use crate::build::geometry::distance_to_line;
 use crate::georef::{GeorefError, Georeferencing};
 use crate::measure::{SymbolMm, SymbolScale};
 use crate::omap::{MapCoord, MapObject, MapObjectKind};
@@ -102,7 +103,7 @@ pub(crate) fn open_fences(
         let near: Vec<(f64, f64)> = gates
             .iter()
             .copied()
-            .filter(|&gate| distance_to_line(&points, gate) <= reach)
+            .filter(|&gate| distance_to_line(gate, points.iter().copied()) <= reach)
             .collect();
         if near.is_empty() {
             out.push(object);
@@ -185,24 +186,6 @@ fn polyline_length(points: &[MapCoord]) -> f64 {
             dx.hypot(dy)
         })
         .sum()
-}
-
-/// The distance from a point to the nearest point of a polyline.
-fn distance_to_line(points: &[(f64, f64)], p: (f64, f64)) -> f64 {
-    points
-        .windows(2)
-        .map(|w| {
-            let (a, b) = (w[0], w[1]);
-            let (dx, dy) = (b.0 - a.0, b.1 - a.1);
-            let len2 = dx * dx + dy * dy;
-            let t = if len2 > 0.0 {
-                (((p.0 - a.0) * dx + (p.1 - a.1) * dy) / len2).clamp(0.0, 1.0)
-            } else {
-                0.0
-            };
-            (a.0 + t * dx - p.0).hypot(a.1 + t * dy - p.1)
-        })
-        .fold(f64::INFINITY, f64::min)
 }
 
 /// Cuts the line at each gate: the part within `opening / 2` of the gate along the line goes.
@@ -628,7 +611,7 @@ mod tests {
     fn the_distance_to_a_slanted_line_is_the_one_to_its_foot_point() {
         // The segment runs 6 to the right and 8 up; the point lies 5 to the side of its middle.
         let line = [(3.0, 5.0), (9.0, 13.0)];
-        let distance = distance_to_line(&line, (2.0, 12.0));
+        let distance = distance_to_line((2.0, 12.0), line.iter().copied());
         assert!((distance - 5.0).abs() < 1e-12, "{distance}");
     }
 
