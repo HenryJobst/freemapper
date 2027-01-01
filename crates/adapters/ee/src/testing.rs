@@ -55,7 +55,7 @@ impl RasterProject for TestProject {
     }
 
     fn region_bbox(&self) -> RegionBox {
-        RegionBox::in_region_crs(self.area)
+        RegionBox::utm33(self.area)
     }
 
     fn crs(&self) -> Crs {

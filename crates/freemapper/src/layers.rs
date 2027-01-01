@@ -316,7 +316,7 @@ pub fn preview_area(
     today: NaiveDate,
     open_sources_only: bool,
 ) -> AreaPreview {
-    let bbox = RegionBox::in_region_crs(area.projected_bbox().buffered(buffer_m));
+    let bbox = area.region_bbox(buffer_m);
     // The size counts in the map's CRS, where the templates are built.
     let map_bbox = area.projected_bbox_in(map_crs(&bbox)).buffered(buffer_m);
     let check = check_map_area(area, buffer_m).and_then(|()| check_size(&map_bbox));
@@ -1240,7 +1240,7 @@ mod tests {
         .unwrap();
         let region_bbox = area.projected_bbox().buffered(20.0);
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(region_bbox)),
+            raster_region(&RegionBox::utm33(region_bbox)),
             Some(regions::RHEINLAND_PFALZ),
             "the centre lies in RP"
         );
@@ -1884,7 +1884,7 @@ mod tests {
         };
         let km2 = 1.5;
         let estimate = estimate_area(
-            &RegionBox::in_region_crs(mitte),
+            &RegionBox::utm33(mitte),
             &mitte,
             &cache,
             today(),
@@ -1923,7 +1923,7 @@ mod tests {
             max_n: 5_822_000.0,
         };
         let estimate = estimate_area(
-            &RegionBox::in_region_crs(strausberg),
+            &RegionBox::utm33(strausberg),
             &strausberg,
             &cache,
             today(),
@@ -1951,7 +1951,7 @@ mod tests {
         let region = area.projected_bbox();
         let map = area.projected_bbox_in(crate::crs::Crs::Utm32);
         let estimate = estimate_area(
-            &RegionBox::in_region_crs(region),
+            &RegionBox::utm33(region),
             &map,
             &cache,
             today(),
@@ -1979,7 +1979,7 @@ mod tests {
         let cache = Cache::new(cache_dir.path().to_path_buf());
         let estimate_of = |bbox: &BoundingBox| {
             estimate_area(
-                &RegionBox::in_region_crs(*bbox),
+                &RegionBox::utm33(*bbox),
                 bbox,
                 &cache,
                 today(),
@@ -2046,7 +2046,7 @@ mod tests {
         let cache = Cache::new(cache_dir.path().to_path_buf());
         let estimate_of = |bbox: &BoundingBox| {
             estimate_area(
-                &RegionBox::in_region_crs(*bbox),
+                &RegionBox::utm33(*bbox),
                 bbox,
                 &cache,
                 today(),

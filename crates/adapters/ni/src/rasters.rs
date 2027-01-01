@@ -709,7 +709,7 @@ mod tests {
         }
 
         fn region_bbox(&self) -> RegionBox {
-            RegionBox::in_region_crs(area(BELFAST, 500.0))
+            RegionBox::utm33(area(BELFAST, 500.0))
         }
 
         fn crs(&self) -> Crs {
@@ -1460,7 +1460,7 @@ mod tests {
         let utm = area(BELFAST, 200.0);
         let centre = Crs::Utm33.forward(BELFAST);
         let area = EstimateArea {
-            region_bbox: RegionBox::in_region_crs(BoundingBox {
+            region_bbox: RegionBox::utm33(BoundingBox {
                 min_e: centre.easting - 200.0,
                 min_n: centre.northing - 200.0,
                 max_e: centre.easting + 200.0,
@@ -1533,7 +1533,7 @@ mod tests {
         let env = EstimateEnv { cache: &cache };
         let bbox = area(BELFAST, 500.0);
         let area = EstimateArea {
-            region_bbox: RegionBox::in_region_crs(bbox),
+            region_bbox: RegionBox::utm33(bbox),
             map_bbox: bbox,
             today: NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
         };
@@ -1576,7 +1576,7 @@ mod tests {
             &stored,
             &RasterArea {
                 bbox,
-                region_bbox: RegionBox::in_region_crs(bbox),
+                region_bbox: RegionBox::utm33(bbox),
             },
         );
         assert!(matches!(inputs.dtm, Ok(HeightInput::Stored)));

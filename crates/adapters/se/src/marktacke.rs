@@ -631,7 +631,7 @@ mod tests {
     /// The area 385 000 to 385 200 by 6 177 500 to 6 177 700.
     fn area() -> FetchArea {
         FetchArea::new(
-            RegionBox::in_region_crs(BoundingBox {
+            RegionBox::utm33(BoundingBox {
                 min_e: 385_000.0,
                 min_n: 6_177_500.0,
                 max_e: 385_200.0,

@@ -320,7 +320,7 @@ pub(crate) mod tests {
         }
 
         fn region_bbox(&self) -> RegionBox {
-            RegionBox::in_region_crs(grid(self.side).bounds())
+            RegionBox::utm33(grid(self.side).bounds())
         }
 
         fn crs(&self) -> Crs {
@@ -583,7 +583,7 @@ pub(crate) mod tests {
         let cache = freemapper_adapter_api::cache::CacheDir::new(scratch.path().join("cache"));
         let items = DhmRasters::new().estimate(
             &EstimateArea {
-                region_bbox: RegionBox::in_region_crs(bbox),
+                region_bbox: RegionBox::utm33(bbox),
                 map_bbox: bbox,
                 today: chrono::NaiveDate::from_ymd_opt(2026, 12, 22).unwrap(),
             },

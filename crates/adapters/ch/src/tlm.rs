@@ -1061,7 +1061,7 @@ mod tests {
 
     fn fetch_area() -> FetchArea {
         FetchArea {
-            region_bbox: RegionBox::in_region_crs(area()),
+            region_bbox: RegionBox::utm33(area()),
             crs: Crs::Utm32,
             bbox: area(),
         }

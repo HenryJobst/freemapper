@@ -40,7 +40,7 @@ fn extracts_of(adapter: &dyn RegionAdapter, bbox: &BoundingBox) -> Vec<String> {
         .filter(|(i, _)| {
             adapter
                 .extract_boundary(*i)
-                .is_none_or(|boundary| within_margin(boundary, &RegionBox::in_region_crs(*bbox)))
+                .is_none_or(|boundary| within_margin(boundary, &RegionBox::utm33(*bbox)))
         })
         .map(|(_, extract)| extract.prefix.clone())
         .collect()
@@ -189,11 +189,11 @@ fn an_area_over_the_zone_border_has_the_zone_of_its_centre() {
         }
     };
     assert_eq!(
-        map_crs_in(&registry, &RegionBox::in_region_crs(area(17.95))),
+        map_crs_in(&registry, &RegionBox::utm33(area(17.95))),
         Crs::Utm33
     );
     assert_eq!(
-        map_crs_in(&registry, &RegionBox::in_region_crs(area(18.05))),
+        map_crs_in(&registry, &RegionBox::utm33(area(18.05))),
         Crs::Utm34
     );
 }

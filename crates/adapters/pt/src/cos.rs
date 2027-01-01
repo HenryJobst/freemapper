@@ -336,7 +336,7 @@ mod tests {
             lon: -8.42,
         });
         let area = FetchArea::new(
-            RegionBox::in_region_crs(BoundingBox {
+            RegionBox::utm33(BoundingBox {
                 min_e: centre.easting,
                 min_n: centre.northing,
                 max_e: centre.easting + 300.0,

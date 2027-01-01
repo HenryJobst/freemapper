@@ -375,7 +375,7 @@ mod tests {
             max_e: 553_646.0 - 400_000.0,
             max_n: 5_935_057.0,
         };
-        let bbox = FetchArea::new(RegionBox::in_region_crs(region), Crs::Utm32).bbox;
+        let bbox = FetchArea::new(RegionBox::utm33(region), Crs::Utm32).bbox;
         let fetcher = MapFetcher::default();
         let page = |features: Vec<Value>| {
             json!({"type": "FeatureCollection", "features": features, "links": []})
@@ -416,8 +416,7 @@ mod tests {
         serve("feinkartierung_gruen", "linienobjekte", vec![]);
         serve("feinkartierung_gruen", "punktobjekte", vec![]);
         // The green areas fail: their two layers fail, the others are fetched.
-        let fetched =
-            Feinkartierung.fetch(&fetcher, &RegionBox::in_region_crs(region), MapKind::Sprint);
+        let fetched = Feinkartierung.fetch(&fetcher, &RegionBox::utm33(region), MapKind::Sprint);
         let counts: Vec<(&str, Option<usize>)> = fetched
             .iter()
             .map(|f| (f.key, f.features.as_ref().ok().map(Vec::len)))
@@ -443,7 +442,7 @@ mod tests {
         // A forest map takes none of it.
         assert!(
             Feinkartierung
-                .fetch(&fetcher, &RegionBox::in_region_crs(region), MapKind::Forest)
+                .fetch(&fetcher, &RegionBox::utm33(region), MapKind::Forest)
                 .is_empty()
         );
     }

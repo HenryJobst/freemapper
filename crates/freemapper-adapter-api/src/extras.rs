@@ -497,11 +497,12 @@ pub struct TreeDataset {
 /// The request grows the area by this much (ground metres): a tree on its edge is in.
 const REQUEST_MARGIN_M: f64 = 1.0;
 
-/// The WGS84 envelope (lat_min, lon_min, lat_max, lon_max) of `bbox` (EPSG:25833) grown by
+/// The WGS84 envelope (lat_min, lon_min, lat_max, lon_max) of `region` grown by
 /// [`REQUEST_MARGIN_M`], from points along its outline (the edges bend in WGS84).
-fn wgs84_bbox(bbox: &BoundingBox) -> Option<(f64, f64, f64, f64)> {
+fn wgs84_bbox(region: &RegionBox) -> Option<(f64, f64, f64, f64)> {
     const STEPS: u32 = 8;
-    let bbox = bbox.buffered(REQUEST_MARGIN_M);
+    let frame = region.frame().crs();
+    let bbox = region.get().buffered(REQUEST_MARGIN_M);
     let mut out: Option<(f64, f64, f64, f64)> = None;
     for i in 0..=STEPS {
         let t = f64::from(i) / f64::from(STEPS);
@@ -513,7 +514,7 @@ fn wgs84_bbox(bbox: &BoundingBox) -> Option<(f64, f64, f64, f64)> {
             (bbox.min_e, n),
             (bbox.max_e, n),
         ] {
-            let p = Crs::Utm33.inverse(ProjectedPoint { easting, northing })?;
+            let p = frame.inverse(ProjectedPoint { easting, northing })?;
             out = Some(match out {
                 None => (p.lat, p.lon, p.lat, p.lon),
                 Some((a, b, c, d)) => (a.min(p.lat), b.min(p.lon), c.max(p.lat), d.max(p.lon)),
@@ -536,7 +537,7 @@ impl TreeDataset {
             } => {
                 let bbox = crate::alkis::bbox_in(
                     &region_bbox.get().buffered(REQUEST_MARGIN_M),
-                    Crs::Utm33,
+                    region_bbox.frame().crs(),
                     self.crs,
                 );
                 let epsg = self.crs.epsg();
@@ -555,7 +556,7 @@ impl TreeDataset {
             }
             _ => {}
         }
-        let (lat_min, lon_min, lat_max, lon_max) = wgs84_bbox(&region_bbox.get())?;
+        let (lat_min, lon_min, lat_max, lon_max) = wgs84_bbox(region_bbox)?;
         Some(match &self.format {
             TreeFormat::Csv { .. } | TreeFormat::WfsGeoJson { .. } => endpoint.to_string(),
             TreeFormat::OdsGeoJsonExport { geo_field } => format!(

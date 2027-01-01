@@ -673,7 +673,7 @@ pub fn lgb_items(tiles: &[TileId], cache: &CacheDir) -> Vec<EstimateItem> {
             });
         }
         // LGB publishes no nDOM inside Berlin; the bDOM stands in for it.
-        let inside_berlin = states_touching(&RegionBox::in_region_crs(tile.bounds())) == [BERLIN];
+        let inside_berlin = states_touching(&RegionBox::utm33(tile.bounds())) == [BERLIN];
         items.push(if inside_berlin {
             EstimateItem {
                 what: format!("nDSM tile {} ({})", tile.name(), Product::ImageDsm),
@@ -730,7 +730,7 @@ mod tests {
                 .map(|item| (item.what.clone(), item.megabytes, item.cached))
                 .collect()
         };
-        let items = lvgl_items(&RegionBox::in_region_crs(bbox), &cache);
+        let items = lvgl_items(&RegionBox::utm33(bbox), &cache);
         assert_eq!(
             items.iter().map(|item| item.part).collect::<Vec<_>>(),
             [Part::Orthophoto, Part::Terrain, Part::Surface]
@@ -754,7 +754,7 @@ mod tests {
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(&file, b"tile").unwrap();
         assert_eq!(
-            sizes(&lvgl_items(&RegionBox::in_region_crs(bbox), &cache))[1..],
+            sizes(&lvgl_items(&RegionBox::utm33(bbox), &cache))[1..],
             [
                 ("terrain model (LVGL DGM1 2025)".to_string(), 0.0, true),
                 ("surface model (LVGL DOM1 2025)".to_string(), 2.5, false),
@@ -792,7 +792,7 @@ mod tests {
                 .map(|item| (item.what.clone(), item.megabytes, item.cached, item.part))
                 .collect()
         };
-        let items = lgl_bw_items(&RegionBox::in_region_crs(bbox), &cache);
+        let items = lgl_bw_items(&RegionBox::utm33(bbox), &cache);
         assert_eq!(items[0].what, "orthophoto (LGL WMS)");
         assert_eq!(items[0].part, Part::Orthophoto);
         assert_eq!(
@@ -825,7 +825,7 @@ mod tests {
         std::fs::write(folder.join("dgm1_32_511_5403_06e2076b.tif"), b"tile").unwrap();
         assert!(Model::Dgm1.is_cached(&cache, tile));
         assert!(!Model::Ndom1.is_cached(&cache, tile));
-        let items = lgl_bw_items(&RegionBox::in_region_crs(bbox), &cache);
+        let items = lgl_bw_items(&RegionBox::utm33(bbox), &cache);
         assert_eq!(
             (items[1].megabytes, items[1].cached, items[2].megabytes),
             (0.0, true, 3.5)
@@ -853,7 +853,7 @@ mod tests {
         };
         let dir = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(dir.path().to_path_buf());
-        let items = geobremen_items(&RegionBox::in_region_crs(bbox), &cache);
+        let items = geobremen_items(&RegionBox::utm33(bbox), &cache);
         let sizes: Vec<(&str, f64, bool, Part)> = items
             .iter()
             .map(|item| (item.what.as_str(), item.megabytes, item.cached, item.part))
@@ -870,7 +870,7 @@ mod tests {
         let folder = dir.path().join("geobremen").join("dom1");
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(folder.join("dom1_32_487_5881_06e2076b.tif"), b"tile").unwrap();
-        let items = geobremen_items(&RegionBox::in_region_crs(bbox), &cache);
+        let items = geobremen_items(&RegionBox::utm33(bbox), &cache);
         assert_eq!(
             (items[1].megabytes, items[2].megabytes, items[2].cached),
             (3.5, 0.0, true)
@@ -920,11 +920,7 @@ mod tests {
                 })
                 .collect()
         };
-        let items = sizes(&ldbv_items(
-            &RegionBox::in_region_crs(bbox),
-            &map_box,
-            &cache,
-        ));
+        let items = sizes(&ldbv_items(&RegionBox::utm33(bbox), &map_box, &cache));
         assert_eq!(items[0].0, "orthophoto (LDBV WMS)");
         assert_eq!(items[0].3, Part::Orthophoto);
         let row = |what: &str, megabytes: f64, cached: bool, part: Part| {
@@ -953,9 +949,8 @@ mod tests {
             max_e: 691_100.0,
             max_n: 5_335_000.0,
         };
-        let surface_of = |map: &BoundingBox| {
-            ldbv_items(&RegionBox::in_region_crs(bbox), map, &cache)[2].megabytes
-        };
+        let surface_of =
+            |map: &BoundingBox| ldbv_items(&RegionBox::utm33(bbox), map, &cache)[2].megabytes;
         assert!((surface_of(&corner) - 4.0 * 45.0 / 400.0).abs() < 1e-9);
         for (folder, file) in [
             ("dgm1", "691_5334-20260115.tif"),
@@ -983,11 +978,7 @@ mod tests {
             };
             std::fs::write(folder_path.join(file), kept).unwrap();
         }
-        let items = sizes(&ldbv_items(
-            &RegionBox::in_region_crs(bbox),
-            &map_box,
-            &cache,
-        ));
+        let items = sizes(&ldbv_items(&RegionBox::utm33(bbox), &map_box, &cache));
         assert_eq!(
             items[1..],
             [
@@ -1027,7 +1018,7 @@ mod tests {
                 .map(|item| (item.what.clone(), item.megabytes, item.cached))
                 .collect()
         };
-        let items = tlbg_items(&RegionBox::in_region_crs(bbox), &cache);
+        let items = tlbg_items(&RegionBox::utm33(bbox), &cache);
         assert_eq!(
             items.iter().map(|item| item.part).collect::<Vec<_>>(),
             [Part::Orthophoto, Part::Terrain, Part::Surface]
@@ -1044,7 +1035,7 @@ mod tests {
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(folder.join("dgm1_683_5647_2020_abc.tif"), b"x").unwrap();
         assert_eq!(
-            heights(&tlbg_items(&RegionBox::in_region_crs(bbox), &cache)),
+            heights(&tlbg_items(&RegionBox::utm33(bbox), &cache)),
             [
                 ("terrain model (TLBG DGM1)".to_string(), 5.0, false),
                 ("surface model (TLBG DOM1)".to_string(), 10.0, false),
@@ -1052,7 +1043,7 @@ mod tests {
         );
         std::fs::write(folder.join("dgm1_684_5647_2014_abc.tif"), b"x").unwrap();
         assert_eq!(
-            heights(&tlbg_items(&RegionBox::in_region_crs(bbox), &cache))[0],
+            heights(&tlbg_items(&RegionBox::utm33(bbox), &cache))[0],
             ("terrain model (TLBG DGM1)".to_string(), 0.0, true)
         );
     }

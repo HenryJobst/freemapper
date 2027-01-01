@@ -460,7 +460,7 @@ mod tests {
             max_n: 1.0,
         };
         let area = crate::alkis::FetchArea::new(
-            RegionBox::in_region_crs(anywhere),
+            RegionBox::utm33(anywhere),
             freemapper_georef::crs::Crs::Utm33,
         );
         assert!(!plain("anywhere").buildings_from_osm_in(&area));

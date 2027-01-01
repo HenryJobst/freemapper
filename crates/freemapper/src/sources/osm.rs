@@ -1350,7 +1350,7 @@ mod tests {
             max_n: 5_820_500.0,
         };
         assert_eq!(
-            extracts_for(&RegionBox::in_region_crs(mitte), &mut |_| {}),
+            extracts_for(&RegionBox::utm33(mitte), &mut |_| {}),
             [extract_of("brandenburg", 0)]
         );
     }
@@ -1438,10 +1438,7 @@ mod tests {
             max_e: p.easting + 200.0,
             max_n: p.northing + 200.0,
         };
-        assert_eq!(
-            extracts_for(&RegionBox::in_region_crs(hannover), &mut |_| {}),
-            [ni]
-        );
+        assert_eq!(extracts_for(&RegionBox::utm33(hannover), &mut |_| {}), [ni]);
     }
 
     #[test]
@@ -1468,10 +1465,7 @@ mod tests {
             max_e: p.easting + 200.0,
             max_n: p.northing + 200.0,
         };
-        assert_eq!(
-            extracts_for(&RegionBox::in_region_crs(koblenz), &mut |_| {}),
-            [rp]
-        );
+        assert_eq!(extracts_for(&RegionBox::utm33(koblenz), &mut |_| {}), [rp]);
     }
 
     #[test]
@@ -1485,7 +1479,7 @@ mod tests {
         };
         let koeln = extract_of("nordrheinwestfalen", 3);
         assert_eq!(
-            extracts_for(&RegionBox::in_region_crs(school), &mut |_| {}),
+            extracts_for(&RegionBox::utm33(school), &mut |_| {}),
             std::slice::from_ref(&koeln)
         );
         assert_eq!(
@@ -1528,7 +1522,7 @@ mod tests {
                 max_n: n + 200.0,
             };
             assert_eq!(
-                extracts_for(&RegionBox::in_region_crs(bbox), &mut |_| {}),
+                extracts_for(&RegionBox::utm33(bbox), &mut |_| {}),
                 [extract_of("nordrheinwestfalen", district)],
                 "{e} {n}"
             );
@@ -1570,14 +1564,13 @@ mod tests {
             max_n: 5_663_343.0,
         };
         let nrw = registry().get("nordrheinwestfalen").unwrap();
-        assert!((0..5).all(|i| !within_margin(
-            nrw.extract_boundary(i).unwrap(),
-            &RegionBox::in_region_crs(belgium)
-        )));
-        assert_eq!(
-            nearest_extract(nrw, &RegionBox::in_region_crs(belgium)),
-            Some(3)
+        assert!(
+            (0..5).all(|i| !within_margin(
+                nrw.extract_boundary(i).unwrap(),
+                &RegionBox::utm33(belgium)
+            ))
         );
+        assert_eq!(nearest_extract(nrw, &RegionBox::utm33(belgium)), Some(3));
     }
 
     #[test]
@@ -1594,20 +1587,22 @@ mod tests {
         };
         // Rhineland-Palatinate lies on the other side of that border, so it is read too.
         assert_eq!(
-            crate::sources::region::regions_for(&RegionBox::in_region_crs(sliver)),
+            crate::sources::region::regions_for(&RegionBox::utm33(sliver)),
             [
                 crate::sources::region::ids::regions::NORDRHEIN_WESTFALEN,
                 crate::sources::region::ids::regions::RHEINLAND_PFALZ
             ]
         );
         let nrw = registry().get("nordrheinwestfalen").unwrap();
-        assert!((0..5).all(|i| !within_margin(
-            nrw.extract_boundary(i).unwrap(),
-            &RegionBox::in_region_crs(sliver)
-        )));
+        assert!(
+            (0..5).all(|i| !within_margin(
+                nrw.extract_boundary(i).unwrap(),
+                &RegionBox::utm33(sliver)
+            ))
+        );
         let mut messages = Vec::new();
         assert_eq!(
-            extracts_for(&RegionBox::in_region_crs(sliver), &mut |m| messages
+            extracts_for(&RegionBox::utm33(sliver), &mut |m| messages
                 .push(m.to_string())),
             [
                 extract_of("nordrheinwestfalen", 3),
@@ -1629,7 +1624,7 @@ mod tests {
             max_e: -66_680.0,
             max_n: 5_671_681.0,
         };
-        extracts_for(&RegionBox::in_region_crs(school), &mut |m| {
+        extracts_for(&RegionBox::utm33(school), &mut |m| {
             quiet.push(m.to_string())
         });
         assert!(quiet.is_empty(), "{quiet:?}");
@@ -1646,7 +1641,7 @@ mod tests {
             max_n: 5_690_330.0,
         };
         let mut messages = Vec::new();
-        let read = extracts_for_in(registry(), &RegionBox::in_region_crs(border), &mut |m| {
+        let read = extracts_for_in(registry(), &RegionBox::utm33(border), &mut |m| {
             messages.push(m.to_string())
         });
         assert_eq!(
@@ -1670,7 +1665,7 @@ mod tests {
             max_e: -83_909.0,
             max_n: 5_619_611.0,
         };
-        extracts_for_in(registry(), &RegionBox::in_region_crs(sliver), &mut |m| {
+        extracts_for_in(registry(), &RegionBox::utm33(sliver), &mut |m| {
             messages.push(m.to_string())
         });
         assert_eq!(
@@ -1783,7 +1778,7 @@ mod tests {
         };
         // One extract: read whatever its boundary says, without a warning.
         let mut messages = Vec::new();
-        let read = extracts_for_in(&square(1), &RegionBox::in_region_crs(inside), &mut |m| {
+        let read = extracts_for_in(&square(1), &RegionBox::utm33(inside), &mut |m| {
             messages.push(m.to_string())
         });
         assert_eq!(
@@ -1793,7 +1788,7 @@ mod tests {
         assert_eq!((read[0].adapter.as_str(), read[0].index), ("square", 0));
         assert!(messages.is_empty(), "{messages:?}");
         // Several extracts: the boundaries decide, here the nearest with the warning.
-        let read = extracts_for_in(&square(2), &RegionBox::in_region_crs(inside), &mut |m| {
+        let read = extracts_for_in(&square(2), &RegionBox::utm33(inside), &mut |m| {
             messages.push(m.to_string())
         });
         assert_eq!(read.len(), 1);
@@ -1811,9 +1806,7 @@ mod tests {
             max_e: 501_000.0,
             max_n: 501_000.0,
         };
-        assert!(
-            extracts_for_in(&square(1), &RegionBox::in_region_crs(outside), &mut |_| {}).is_empty()
-        );
+        assert!(extracts_for_in(&square(1), &RegionBox::utm33(outside), &mut |_| {}).is_empty());
     }
 
     #[test]

@@ -620,7 +620,7 @@ mod tests {
             backend()
                 .estimate(
                     &EstimateArea {
-                        region_bbox: RegionBox::in_region_crs(area),
+                        region_bbox: RegionBox::utm33(area),
                         map_bbox: area,
                         today: NaiveDate::from_ymd_opt(2026, 11, 27).unwrap(),
                     },
@@ -650,7 +650,7 @@ mod tests {
         };
         let items = backend().estimate(
             &EstimateArea {
-                region_bbox: RegionBox::in_region_crs(wide),
+                region_bbox: RegionBox::utm33(wide),
                 map_bbox: wide,
                 today: NaiveDate::from_ymd_opt(2026, 11, 27).unwrap(),
             },

@@ -335,7 +335,7 @@ mod tests {
             max_n: 1500.0,
         };
         let area = EstimateArea {
-            region_bbox: RegionBox::in_region_crs(b),
+            region_bbox: RegionBox::utm33(b),
             map_bbox: b,
             today: chrono::NaiveDate::from_ymd_opt(2026, 12, 22).unwrap(),
         };

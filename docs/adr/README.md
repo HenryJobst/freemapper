@@ -381,3 +381,4 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0192](0192-poland-recreation-land-bz-and-other-built-up-bi.md) | Recreation land (`Bz`) and other built-up land (`Bi`) in the Polish land use | Accepted, extends ADR 0171 | 2026-11-24 |
 | [0333](0333-english-first.md) | English is the first language of the repositories and the website | Accepted | 2027-01-01 |
 | [0334](0334-region-box-type.md) | The region box has its own type | Accepted | 2027-01-01 |
+| [0335](0335-a-check-frame-for-region-boxes.md) | A check frame for region boxes | Accepted | 2027-01-01 |

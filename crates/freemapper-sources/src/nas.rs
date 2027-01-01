@@ -1594,7 +1594,7 @@ mod tests {
         let scratch = tempfile::tempdir().unwrap();
         let part_path = scratch.path().join("answer.gml.part");
         let part = || -> Result<PathBuf, FetchError> { Ok(part_path.clone()) };
-        let area = FetchArea::new(RegionBox::in_region_crs(SANSSOUCI), Crs::Utm33);
+        let area = FetchArea::new(RegionBox::utm33(SANSSOUCI), Crs::Utm33);
         let fetched = fetch_layers_from(&fetcher, &[&service], &area, MapKind::Sprint, &part);
         let files: Vec<&str> = fetched.iter().map(|l| l.layer.file).collect();
         assert_eq!(files, ["sonstiges-bauwerk"]);
@@ -1845,7 +1845,7 @@ mod tests {
         let scratch = tempfile::tempdir().unwrap();
         let part_path = scratch.path().join("answer.gml.part");
         let part = || -> Result<PathBuf, FetchError> { Ok(part_path.clone()) };
-        let area = FetchArea::new(RegionBox::in_region_crs(SANSSOUCI), Crs::Utm33);
+        let area = FetchArea::new(RegionBox::utm33(SANSSOUCI), Crs::Utm33);
         let fetched = fetch_layers_from(&fetcher, &[&service], &area, MapKind::Forest, &part);
         let ids: Vec<(&str, Vec<&str>)> = fetched
             .iter()
@@ -1998,7 +1998,7 @@ mod tests {
         let scratch = tempfile::tempdir().unwrap();
         let part_path = scratch.path().join("answer.json.part");
         let part = || -> Result<PathBuf, FetchError> { Ok(part_path.clone()) };
-        let area = FetchArea::new(RegionBox::in_region_crs(bbox), Crs::Utm32);
+        let area = FetchArea::new(RegionBox::utm33(bbox), Crs::Utm32);
         let fetched = fetch_layers_from(&fetcher, &[&service], &area, MapKind::Forest, &part);
         let counts: Vec<(&str, usize)> = fetched
             .iter()

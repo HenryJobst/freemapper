@@ -1209,7 +1209,7 @@ mod tests {
         }
 
         fn region_bbox(&self) -> RegionBox {
-            RegionBox::in_region_crs(saarbruecken())
+            RegionBox::utm33(saarbruecken())
         }
 
         fn crs(&self) -> Crs {

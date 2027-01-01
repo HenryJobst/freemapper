@@ -4,6 +4,7 @@
 //! (ADR 0243). For display only: whether an area is covered is decided on the exact boundaries
 //! (`sources::region`).
 
+use freemapper_adapter_api::geometry::Frame;
 use std::sync::OnceLock;
 
 use freemapper_adapter_api::info::{Coverage as Supplies, Names};
@@ -13,7 +14,7 @@ use geo::{Area as _, Orient as _, Simplify as _};
 use geo_types::{LineString, MultiPolygon};
 
 use crate::adapters::{RegionAdapter, registry};
-use crate::crs::{Crs, ProjectedPoint};
+use crate::crs::ProjectedPoint;
 
 /// A closed outline as (longitude, latitude) corners; the closing corner is not repeated.
 pub type Ring = Vec<(f64, f64)>;
@@ -93,13 +94,17 @@ pub fn coverage() -> &'static Outlines {
 
 fn outlines_of(registry: &Registry) -> Outlines {
     // The union goes by the winding of the rings, and the boundary files differ in it.
+    // Boundaries of different check frames must not be united in one plane. There is one frame;
+    // another one needs a union of its own.
+    let frame = Frame::Utm33;
     let polygons: Vec<_> = registry
         .adapters()
+        .filter(|a| a.frame() == frame)
         .flat_map(|a| a.boundary().0.iter().map(|p| p.orient(Direction::Default)))
         .collect();
     let all = geo::unary_union(&polygons);
     Outlines {
-        covered: rings_of(&all),
+        covered: rings_of(&all, frame),
         limited: registry
             .adapters()
             .filter_map(|adapter| {
@@ -107,15 +112,15 @@ fn outlines_of(registry: &Registry) -> Outlines {
                     id: adapter.info().id.to_string(),
                     names: adapter.info().names.clone(),
                     limit: Limit::of(adapter)?,
-                    rings: rings_of(adapter.boundary()),
+                    rings: rings_of(adapter.boundary(), adapter.frame()),
                 })
             })
             .collect(),
     }
 }
 
-/// The outer and inner rings of `area` (EPSG:25833), simplified, in longitude and latitude.
-fn rings_of(area: &MultiPolygon<f64>) -> Vec<Ring> {
+/// The outer and inner rings of `area` (in `frame`), simplified, in longitude and latitude.
+fn rings_of(area: &MultiPolygon<f64>, frame: Frame) -> Vec<Ring> {
     let large = |ring: &&LineString<f64>| {
         geo_types::Polygon::new((*ring).clone(), Vec::new()).unsigned_area() >= SMALLEST_M2
     };
@@ -129,7 +134,7 @@ fn rings_of(area: &MultiPolygon<f64>) -> Vec<Ring> {
             let ring: Ring = corners
                 .iter()
                 .filter_map(|c| {
-                    let at = Crs::Utm33.inverse(ProjectedPoint {
+                    let at = frame.crs().inverse(ProjectedPoint {
                         easting: c.x,
                         northing: c.y,
                     })?;
@@ -144,7 +149,7 @@ fn rings_of(area: &MultiPolygon<f64>) -> Vec<Ring> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use freemapper_georef::crs::LatLon;
+    use freemapper_georef::crs::{Crs, LatLon};
 
     const BERLIN: (f64, f64) = (13.405, 52.52);
     const BRUSSELS: (f64, f64) = (4.35, 50.85);

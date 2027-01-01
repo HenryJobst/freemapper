@@ -420,7 +420,7 @@ mod tests {
         use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
         let items = portugal.estimate(
             &EstimateArea {
-                region_bbox: RegionBox::in_region_crs(bbox),
+                region_bbox: RegionBox::utm33(bbox),
                 map_bbox: bbox,
                 today: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
             },

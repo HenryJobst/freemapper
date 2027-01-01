@@ -823,7 +823,7 @@ mod tests {
             square_bez: Some(Cow::Borrowed("ohne Unterart (Bremen)")),
             cache_dir: Cow::Borrowed("geobremen"),
         };
-        let area = FetchArea::new(RegionBox::in_region_crs(STATION), Crs::Utm32);
+        let area = FetchArea::new(RegionBox::utm33(STATION), Crs::Utm32);
         let buildings = source.buildings(&mut env, &area).unwrap();
         assert_eq!(buildings.crs, Crs::Utm32);
         assert_eq!(buildings.features.len(), 6);

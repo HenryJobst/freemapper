@@ -10,6 +10,7 @@ use crate::auth::AuthSpec;
 use crate::credit::{CreditLine, UsedSources};
 use crate::estimate::{EstimateArea, EstimateEnv};
 use crate::extras::{ExtraSet, NasService, RasterTemplate, TreeDataset};
+use crate::geometry::Frame;
 use crate::info::{Declared, RegionInfo};
 use crate::note::Note;
 use crate::permits::PermitSource;
@@ -49,6 +50,12 @@ pub trait RegionAdapter: Send + Sync {
     /// position. A map stays in this one CRS, also where its area reaches into the next zone.
     fn crs_for(&self, _centre: LatLon) -> Crs {
         self.info().crs
+    }
+
+    /// The check frame of the region: the grid of [`Self::boundary`] and of the boxes that ask
+    /// about it.
+    fn frame(&self) -> Frame {
+        Frame::Utm33
     }
 
     /// The boundary in EPSG:25833, parsed once and valid.

@@ -1045,7 +1045,7 @@ mod tests {
             corner(565_500.0, 5_937_500.0),
         );
         let area = EstimateArea {
-            region_bbox: RegionBox::in_region_crs(BoundingBox {
+            region_bbox: RegionBox::utm33(BoundingBox {
                 min_e: low.easting.min(high.easting),
                 min_n: low.northing.min(high.northing),
                 max_e: low.easting.max(high.easting),
@@ -1145,7 +1145,7 @@ mod tests {
             corner(691_500.0, 5_335_400.0),
         );
         let area = FetchArea::new(
-            RegionBox::in_region_crs(BoundingBox {
+            RegionBox::utm33(BoundingBox {
                 min_e: low.easting,
                 min_n: low.northing,
                 max_e: high.easting,
@@ -1436,7 +1436,7 @@ mod tests {
         }
 
         fn region_bbox(&self) -> RegionBox {
-            RegionBox::in_region_crs(BoundingBox {
+            RegionBox::utm33(BoundingBox {
                 min_e: 500_000.0,
                 min_n: 5_500_000.0,
                 max_e: 500_100.0,
@@ -1782,7 +1782,7 @@ mod tests {
                 max_n: n + 1000.0,
             };
             let area = EstimateArea {
-                region_bbox: RegionBox::in_region_crs(bbox),
+                region_bbox: RegionBox::utm33(bbox),
                 map_bbox: bbox,
                 today: chrono::NaiveDate::from_ymd_opt(2026, 11, 14).unwrap(),
             };
