@@ -27,7 +27,7 @@ Probed on 2027-01-01 with anonymous requests. The adapter `trentino` is built on
 | Terrain 0.5 m | `https://siatservices.provincia.tn.it/stemdata/2014_lidar_dtm_asc/<sheet>_DTM.asc` | CC BY 4.0; ESRI ASCII grid without a projection file (EPSG:25832), 1000 x 1000 cells, NoData -9999, 8 MB; HTTP 404 where no file is |
 | Surface 0.5 m | `…/2014_lidar_dsmfirst_asc/<sheet>_DSMFirst.asc` | the same, first returns |
 | Orthophoto 2015 | WMS `https://siat.provincia.tn.it/geoserver/wms`, layer `stem:ecw-rgb-2015` | CC BY 4.0; the TIFF files of `idt/raster/ortofoto_2015_pat_rgbi/` are 1 GB each |
-| Point clouds | `…/2014_lidar_laz/<sheet>.laz` | **not used yet**; up to about 9 MB per file |
+| Point clouds | `…/2014_lidar_laz/<sheet>.laz` | LAZ 1.2, EPSG:25832, about 10 MB per file; classes 1, 2, 3, 6, 7, 9, 10; used for the vegetation (ADR 0327) |
 | Buildings, land use, paths | OpenStreetMap, Geofabrik `europe/italy/nord-est` | the province has a building file of 2019 (CC BY 4.0) |
 
 `<sheet>` is `5h`, then the easting of the south-west corner in hectometres (4 digits), then its northing in

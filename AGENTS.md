@@ -62,8 +62,8 @@ Trentino (Italy) is usable for schoolyard, sprint and forest maps, maps in UTM 3
 2014, read at 1 m) and orthophoto (2015) of the province (open, no key), buildings, paths and land use from the OpenStreetMap
 extract of north-eastern Italy (about 630 MB on the first map). The models come as files of 500 m, about 32 MB per km² and
 model, so give the first run of a large area a long timeout. Buildings and woodland changed since 2014 and 2015 are missing
-from the height models and the orthophoto. No point clouds and no permit notes yet (`permits` refuses an area there), and
-the area must lie wholly in Trentino. South Tyrol is not supported. The [source reference](docs/regions/italy-reference.md)
+from the height models and the orthophoto. Laser point clouds of the same flight give the vegetation (about 40 MB per km²). No permit notes yet (`permits`
+refuses an area there), and the area must lie wholly in Trentino. South Tyrol is not supported. The [source reference](docs/regions/italy-reference.md)
 names the services.
 
 Emilia-Romagna (Italy) is usable for schoolyard, sprint and forest maps, maps in UTM 32N: terrain (0.5 m LiDAR of the

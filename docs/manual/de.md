@@ -2762,7 +2762,8 @@ einmal den OpenStreetMap-Auszug Nordost-Italiens (etwa 630 MB). Eine Karte liegt
 - **Luftbild** von 2015 (20 cm) aus dem Kartendienst der Provinz.
 - **Gebäude, Straßen, Wege und Landnutzung** aus OpenStreetMap.
 - Gebäude, Rodungen und Wege, die seit 2014/2015 neu sind, fehlen in Höhenmodellen und Luftbild.
-- Noch keine Punktwolken und keine Genehmigungshinweise. Südtirol wird noch nicht unterstützt.
+- **Vegetation** aus den Laser-Punktwolken derselben Befliegung (unbelaubt), je km² etwa 40 MB.
+- Noch keine Genehmigungshinweise. Südtirol wird noch nicht unterstützt.
 - Das Kartengebiet muss vollständig im Trentino liegen.
 
 Quellenangabe: „© Provincia autonoma di Trento (CC BY 4.0)“ mit dem Tag des Abrufs und „© OpenStreetMap contributors,

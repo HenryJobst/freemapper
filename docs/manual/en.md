@@ -2643,7 +2643,8 @@ OpenStreetMap extract of north-eastern Italy once (about 630 MB). A map lies in 
 - **Orthophoto** of 2015 (20 cm) from the map service of the province.
 - **Buildings, streets, paths and land use** from OpenStreetMap.
 - Buildings, clearings and paths that are newer than 2014/2015 are missing from the height models and the orthophoto.
-- No point clouds and no permit notes yet. South Tyrol is not supported yet.
+- **Vegetation** from the laser point clouds of the same flight (without leaves), about 40 MB per km².
+- No permit notes yet. South Tyrol is not supported yet.
 - The map area must lie wholly in Trentino.
 
 Credit: “© Provincia autonoma di Trento (CC BY 4.0)” with the day of the download and “© OpenStreetMap

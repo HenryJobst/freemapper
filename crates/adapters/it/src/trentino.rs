@@ -13,6 +13,7 @@ use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, RegionInfo};
+use freemapper_adapter_api::pointcloud::PointCloudBackend;
 use freemapper_adapter_api::policy::UrlPolicy;
 use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::EstimateItem;
@@ -20,6 +21,7 @@ use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
 use freemapper_georef::crs::{Crs, LatLon};
 use geo_types::MultiPolygon;
 
+use crate::tn_cloud::PatClouds;
 use crate::tn_rasters::{PROVIDER, PatRasters};
 
 /// The id of the adapter.
@@ -38,6 +40,7 @@ const OUTLINE: &str = include_str!("../data/trentino.geojson");
 pub struct Trentino {
     shell: RegionShell,
     rasters: PatRasters,
+    clouds: PatClouds,
 }
 
 impl Trentino {
@@ -72,6 +75,7 @@ impl Trentino {
                 allowed,
             ),
             rasters: PatRasters::new(),
+            clouds: PatClouds::new(),
         }
     }
 }
@@ -128,6 +132,11 @@ impl RegionAdapter for Trentino {
     /// before it asks (ADR 0322).
     fn rasters(&self) -> Option<&dyn RasterBackend> {
         Some(&self.rasters)
+    }
+
+    /// The laser points of the flight of the height models (ADR 0327).
+    fn point_cloud(&self) -> Option<&dyn PointCloudBackend> {
+        Some(&self.clouds)
     }
 
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
