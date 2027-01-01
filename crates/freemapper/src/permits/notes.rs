@@ -25,8 +25,8 @@ use crate::crs::{Crs, LatLon};
 use crate::permits::osm::{OsmFinding, OsmFindingKind, RoadClass};
 use crate::permits::regional::{
     AUSTRIAN, BELGIAN, BRITISH, CZECH, DANISH, DUTCH, DistrictOffices, ESTONIAN, FINNISH, FRENCH,
-    ForestFunctionKind, GERMAN, HintFacts, Municipality, NORTHERN_IRISH, NORWEGIAN, RegionalInput,
-    RegionalNotes, SWEDISH, SWISS, assemble_regional,
+    ForestFunctionKind, GERMAN, HintFacts, ITALIAN, Municipality, NORTHERN_IRISH, NORWEGIAN,
+    RegionalInput, RegionalNotes, SWEDISH, SWISS, assemble_regional,
 };
 use crate::project::MapKind;
 use freemapper_adapter_api::permits::inner_zone;
@@ -195,6 +195,14 @@ pub mod hint_key {
     pub const FOREST_EE: &str = "permits-hint-forest-ee";
     /// `municipalities`: the municipalities of the map in Estonia (ADR 0323).
     pub const MUNICIPALITIES_EE: &str = "permits-hint-municipalities-ee";
+    /// No args: a protected area lies on the map in Trentino (ADR 0334).
+    pub const PROTECTED_AREAS_TN: &str = "permits-hint-protected-areas-tn";
+    /// No args: protected buildings or sites lie on the map in Trentino (ADR 0334).
+    pub const MONUMENTS_TN: &str = "permits-hint-monuments-tn";
+    /// No args: the map area has forest in Trentino (ADR 0334).
+    pub const FOREST_TN: &str = "permits-hint-forest-tn";
+    /// `municipalities`: the municipalities of the map in Trentino (ADR 0334).
+    pub const MUNICIPALITIES_TN: &str = "permits-hint-municipalities-tn";
     /// No args: a Natura 2000 area lies on the map in the Netherlands (ADR 0268).
     pub const PROTECTED_AREAS_NL: &str = "permits-hint-protected-areas-nl";
     /// No args: national monuments or protected townscapes lie on the map in the Netherlands
@@ -1257,6 +1265,12 @@ fn regional_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]
     }
     if regional
         .iter()
+        .any(|f| f.country.as_deref() == Some(ITALIAN))
+    {
+        return trentino_hints(forest, operated, regional);
+    }
+    if regional
+        .iter()
         .any(|f| f.country.as_deref() == Some(FINNISH))
     {
         return finnish_hints(forest, operated, regional);
@@ -1613,15 +1627,44 @@ fn belgian_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts])
 /// data show some, the forest of a forest map, the municipalities of the units and the operators
 /// OSM names for a park or a school.
 fn estonian_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
+    let keys = [
+        hint_key::PROTECTED_AREAS_EE,
+        hint_key::FOREST_EE,
+        hint_key::MONUMENTS_EE,
+        hint_key::MUNICIPALITIES_EE,
+    ];
+    area_hints(keys, forest, operated, regional)
+}
+
+/// The hints of a map area in Trentino (ADR 0334), by the rules of [`estonian_hints`].
+fn trentino_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
+    let keys = [
+        hint_key::PROTECTED_AREAS_TN,
+        hint_key::FOREST_TN,
+        hint_key::MONUMENTS_TN,
+        hint_key::MUNICIPALITIES_TN,
+    ];
+    area_hints(keys, forest, operated, regional)
+}
+
+/// Hints by what the area holds: `keys` are those of protected areas, forest, monuments and
+/// municipalities; the operators of parks and schools follow.
+fn area_hints(
+    keys: [&'static str; 4],
+    forest: bool,
+    operated: &[&OsmFinding],
+    regional: &[HintFacts],
+) -> Vec<Hint> {
+    let [nature, woods, monuments, municipalities] = keys;
     let mut hints = Vec::new();
     if regional.iter().any(|f| f.nature_objects) {
-        hints.push(Hint::new(hint_key::PROTECTED_AREAS_EE, &[]));
+        hints.push(Hint::new(nature, &[]));
     }
     if forest {
-        hints.push(Hint::new(hint_key::FOREST_EE, &[]));
+        hints.push(Hint::new(woods, &[]));
     }
     if regional.iter().any(|f| f.monuments > 0) {
-        hints.push(Hint::new(hint_key::MONUMENTS_EE, &[]));
+        hints.push(Hint::new(monuments, &[]));
     }
     let mut names: Vec<&str> = Vec::new();
     for m in regional.iter().flat_map(|f| &f.municipalities) {
@@ -1631,7 +1674,7 @@ fn estonian_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]
     }
     if !names.is_empty() {
         hints.push(Hint::new(
-            hint_key::MUNICIPALITIES_EE,
+            municipalities,
             &[("municipalities", &names.join(", "))],
         ));
     }
@@ -6029,6 +6072,47 @@ mod tests {
             },
             findings: read(findings),
         }
+    }
+
+    /// A map area in Trentino gets only the hints that apply (ADR 0334).
+    #[test]
+    fn a_map_area_in_trentino_gets_only_what_applies() {
+        let trentino = |source: &str, section, findings: Vec<PermitFinding>| RegionalInput {
+            adapter: "trentino".into(),
+            source: RegionalSource {
+                country: Some("it".into()),
+                ..regional_source(source, section)
+            },
+            findings: read(findings),
+        };
+        let natura = trentino(
+            "pat-natura",
+            PermitSection::ProtectedObjects,
+            vec![polish_object(
+                ProtectedObjectKind::ParkTn,
+                "Adamello Brenta",
+                square(13.0, 52.0, 13.1, 52.1),
+            )],
+        );
+        let found = notes(MapKind::Sprint, &polish(vec![], vec![natura]));
+        assert_eq!(keys(&found), [hint_key::PROTECTED_AREAS_TN]);
+        let units = trentino(
+            "pat-comuni",
+            PermitSection::AdminUnits,
+            vec![area(
+                FindingKind::AdminUnit {
+                    level: AdminUnitLevel::Municipality,
+                    name: "ARCO".into(),
+                    code: String::new(),
+                },
+                square(13.0, 52.0, 13.1, 52.1),
+            )],
+        );
+        let found = notes(MapKind::Forest, &polish(vec![], vec![units]));
+        assert_eq!(
+            keys(&found),
+            [hint_key::FOREST_TN, hint_key::MUNICIPALITIES_TN]
+        );
     }
 
     /// An Estonian map area gets only the hints that apply (ADR 0323): protected areas,
