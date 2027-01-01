@@ -2,6 +2,7 @@
 
 //! Landform candidates from the landforms of `derive` (ADR 0104).
 
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 use freemapper_sources::land_class::{LandClass, land_class};
 use geo::{
@@ -20,23 +21,23 @@ use crate::sources::alkis::LandUse;
 
 /// ISSprOM symbols of the landform candidates (`derive/landforms.rs`).
 const LANDFORM_CODES: [(LandformKind, &str); 6] = [
-    (LandformKind::Knoll, "109"),
-    (LandformKind::ElongatedKnoll, "110"),
-    (LandformKind::Depression, "111"),
-    (LandformKind::Bank, "104"),
-    (LandformKind::Cliff, "201"),
-    (LandformKind::RockFace, "206"),
+    (LandformKind::Knoll, codes::SMALL_KNOLL),
+    (LandformKind::ElongatedKnoll, codes::ELONGATED_KNOLL),
+    (LandformKind::Depression, codes::SMALL_DEPRESSION),
+    (LandformKind::Bank, codes::EARTH_BANK),
+    (LandformKind::Cliff, codes::IMPASSABLE_CLIFF),
+    (LandformKind::RockFace, codes::GIGANTIC_BOULDER),
 ];
 /// A knoll on bare rock is a rock tower or a block, not a knoll of the ground: a boulder (204) from 1 m
 /// on, a large boulder (205) from 2 m on (ISOM 2017-2). Bare rock is the symbol 214 of the
 /// objects drawn so far, which OpenStreetMap gives as `natural=bare_rock` (ADR 0199).
-const BARE_ROCK_CODE: &str = "214";
-const BOULDER_CODE: &str = "204";
-const LARGE_BOULDER_CODE: &str = "205";
+const BARE_ROCK_CODE: &str = codes::BARE_ROCK;
+const BOULDER_CODE: &str = codes::BOULDER;
+const LARGE_BOULDER_CODE: &str = codes::LARGE_BOULDER;
 /// Boulders closer than their symbols allow (0.4 mm wide and 0.15 mm between symbols, centre to
 /// centre) cannot be drawn singly: three or more in a chain are a boulder cluster (207). The
 /// room is that of the symbols, so it grows with them (ADR 0118).
-const BOULDER_CLUSTER_CODE: &str = "207";
+const BOULDER_CLUSTER_CODE: &str = codes::BOULDER_CLUSTER;
 const BOULDER_GAP_MM: SymbolMm = SymbolMm(0.55);
 const BOULDER_CLUSTER_MIN: usize = 3;
 const BOULDER_MIN_HEIGHT_M: f64 = 1.0;
@@ -44,11 +45,19 @@ const LARGE_BOULDER_MIN_HEIGHT_M: f64 = 2.0;
 /// Lines already drawn that a bank or cliff from the terrain would only repeat: earth banks and
 /// walls, cliffs, walls and fences.
 const DRAWN_JUMP_CODES: [&str; 9] = [
-    "104", "104.1", "105", "201", "513.1", "513.2", "515", "516", "518",
+    codes::EARTH_BANK,
+    codes::EARTH_BANK_VERY_HIGH,
+    codes::SMALL_EARTH_WALL,
+    codes::IMPASSABLE_CLIFF,
+    codes::PASSABLE_WALL,
+    codes::RETAINED_WALL,
+    codes::IMPASSABLE_WALL,
+    codes::FENCE,
+    codes::IMPASSABLE_FENCE,
 ];
 /// A cliff along roads and buildings is offered as an impassable wall: it is mostly a retaining
 /// wall, and an earth bank would show something impassable as passable.
-const RETAINING_WALL_CODE: &str = "515";
+const RETAINING_WALL_CODE: &str = codes::IMPASSABLE_WALL;
 /// A landform this close to a building, or a bank this close to the water or to a drawn line,
 /// is left out (ground metres): DGM1 is interpolated under buildings, and a wall or shore
 /// already shows the jump.
@@ -365,12 +374,13 @@ pub fn landform_objects(
                 northing: n + r.sin(),
             })?;
             // Symbol 110 is long along its own y axis, so it turns a quarter less than its axis.
-            let rotation_rad = if form.kind == LandformKind::ElongatedKnoll && code == "110" {
-                f64::from(coords[0].y - ahead.y).atan2(f64::from(ahead.x - coords[0].x))
-                    - std::f64::consts::FRAC_PI_2
-            } else {
-                0.0
-            };
+            let rotation_rad =
+                if form.kind == LandformKind::ElongatedKnoll && code == codes::ELONGATED_KNOLL {
+                    f64::from(coords[0].y - ahead.y).atan2(f64::from(ahead.x - coords[0].x))
+                        - std::f64::consts::FRAC_PI_2
+                } else {
+                    0.0
+                };
             MapObjectKind::Point { rotation_rad }
         } else {
             MapObjectKind::Path

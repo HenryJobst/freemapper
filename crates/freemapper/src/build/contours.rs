@@ -2,6 +2,7 @@
 
 //! Contour candidates from the contour lines of `derive`.
 
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 use geo::{Contains as _, Distance as _, InteriorPoint as _};
 use geo_types::{MultiPolygon, Polygon};
@@ -15,8 +16,8 @@ use crate::omap::coord::MapCoord;
 use crate::omap::{MapObject, MapObjectKind, SymbolSet, closed_ring};
 
 /// ISSprOM contour and index contour.
-pub const CONTOUR_CODE: &str = "101";
-pub const INDEX_CONTOUR_CODE: &str = "102";
+pub const CONTOUR_CODE: &str = codes::CONTOUR;
+pub const INDEX_CONTOUR_CODE: &str = codes::INDEX_CONTOUR;
 
 /// The contour lines of `derive`, with the interval they were traced at and the terrain model
 /// they come from: its source and the newest currency of its tiles, as tag values.

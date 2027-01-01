@@ -10,6 +10,7 @@
 //! candidates PDF draws both. What is left smaller than the smallest vegetation area is dropped.
 
 use chrono::NaiveDate;
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 use geo::{Area as _, BooleanOps as _, BoundingRect as _, Intersects as _, MapCoords as _};
 use geo_types::{MultiPolygon, Polygon};
@@ -24,7 +25,7 @@ use crate::omap::coord::MapCoord;
 use crate::omap::{MapObject, SymbolSet};
 
 /// The area that shall not be entered of ISSprOM.
-const OUT_OF_BOUNDS_CODE: &str = "520";
+const OUT_OF_BOUNDS_CODE: &str = codes::NO_ENTRY_AREA;
 
 /// Cuts the vegetation areas of the point clouds in `map` and `candidates` at the areas that
 /// shall not be entered drawn with them. Returns how many vegetation areas were cut or dropped.
@@ -107,7 +108,7 @@ pub fn cut_vegetation_at_out_of_bounds(
 }
 
 /// The paved area of ISSprOM.
-const PAVED_AREA_CODE: &str = "501.5";
+const PAVED_AREA_CODE: &str = codes::PAVED_AREA;
 
 /// The vegetation areas of `derive` (ADR 0105), with the source of their point cloud and the
 /// newest date it was published.

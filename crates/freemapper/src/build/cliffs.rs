@@ -30,6 +30,7 @@
 //! the light level takes off the map (ADR 0157). Returned is where the rock stands: the contours stop below the
 //! rock drawn, and the knolls of the terrain on it are hidden.
 
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 use geo::Simplify as _;
 use geo::{
@@ -49,10 +50,10 @@ use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet, closed_ring};
 use crate::raster::Raster;
 
 /// The impassable cliff and the gigantic boulder or rock pillar, in plan shape.
-const CLIFF_CODE: &str = "201";
+const CLIFF_CODE: &str = codes::IMPASSABLE_CLIFF;
 /// The top line of an impassable cliff, without tags: the norm lets them go where space is short.
-const TOP_LINE_CODE: &str = "201.3";
-const PILLAR_CODE: &str = "206";
+const TOP_LINE_CODE: &str = codes::IMPASSABLE_CLIFF_TOP;
+const PILLAR_CODE: &str = codes::GIGANTIC_BOULDER;
 /// Ruling: a cliff that stands less above its slope is no impassable cliff at forest scale.
 pub const MIN_DROP_M: f64 = 3.0;
 /// ISSprOM 2019-2, 201: the minimum height.

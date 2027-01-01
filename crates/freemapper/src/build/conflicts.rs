@@ -10,6 +10,7 @@
 //! is drawn that way. Nothing is changed here; the training level reads the conflicts and joins,
 //! cuts or drops objects.
 
+use freemapper_adapter_api::codes;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -136,23 +137,61 @@ pub struct Conflict {
 /// forest map 501.8 and 505.2 are roads by their alias, before the path codes come).
 fn class_rows() -> Vec<(&'static str, Class)> {
     use Class::*;
-    let mut rows: Vec<(&str, Class)> = vec![("521", Building)];
+    let mut rows: Vec<(&str, Class)> = vec![(codes::BUILDING, Building)];
     // 301 and 301.1 are also the codes of the water areas of `build/water.rs`.
-    rows.extend(["301", "301.1", "302"].map(|c| (c, WaterArea)));
-    rows.extend(["301.4", "301.6"].map(|c| (c, BankLine)));
-    rows.extend(["509", "509.1", "509.2"].map(|c| (c, Railway)));
-    rows.extend(["502", "503", "504"].map(|c| (c, Road)));
-    rows.extend(["505", "506", "507"].map(|c| (c, Path)));
+    rows.extend(
+        [
+            codes::UNCROSSABLE_WATER,
+            codes::UNCROSSABLE_WATER_FILL,
+            codes::CROSSABLE_WATER,
+        ]
+        .map(|c| (c, WaterArea)),
+    );
+    rows.extend([codes::FOREST_WATER_BANK, codes::WATER_BANK].map(|c| (c, BankLine)));
+    rows.extend([codes::FOREST_RAILWAY, codes::RAILWAY, codes::TRAMWAY].map(|c| (c, Railway)));
+    rows.extend([codes::WIDE_ROAD, codes::ROAD, codes::VEHICLE_TRACK].map(|c| (c, Road)));
+    rows.extend(
+        [
+            codes::FOOTPATH,
+            codes::SMALL_FOOTPATH,
+            codes::INDISTINCT_PATH,
+        ]
+        .map(|c| (c, Path)),
+    );
     rows.extend(PATH_CODES.iter().map(|&c| (c, Path)));
-    rows.extend(["304", "305", "306"].map(|c| (c, Watercourse)));
-    rows.extend(["532", "532.6", "532.7", "532.8", "532.9"].map(|c| (c, Stairway)));
-    rows.extend(["513", "515", "516", "518"].map(|c| (c, Barrier)));
+    rows.extend(
+        [
+            codes::CROSSABLE_WATERCOURSE,
+            codes::SMALL_WATERCOURSE,
+            codes::MINOR_WATERCOURSE,
+        ]
+        .map(|c| (c, Watercourse)),
+    );
+    rows.extend(
+        [
+            codes::FOREST_STAIRWAY,
+            codes::STAIRWAY_1_6M,
+            codes::STAIRWAY_2M,
+            codes::STAIRWAY_3M,
+            codes::STAIRWAY_4M,
+        ]
+        .map(|c| (c, Stairway)),
+    );
+    rows.extend(
+        [
+            codes::FOREST_WALL,
+            codes::IMPASSABLE_WALL,
+            codes::FENCE,
+            codes::IMPASSABLE_FENCE,
+        ]
+        .map(|c| (c, Barrier)),
+    );
     rows.extend(BARRIER_SYMBOLS.iter().map(|&(c, _, _)| (c, Barrier)));
     // The one-way chevron of an MTBO way lies on its own way by design (ISMTBOM 841, ADR 0259): it
     // is in no conflict, and the training map neither drops nor moves it.
-    rows.push(("841", Other));
-    rows.extend(["201", "202"].map(|c| (c, Cliff)));
-    rows.extend(["104", "104.1"].map(|c| (c, EarthBank)));
+    rows.push((codes::ONE_WAY, Other));
+    rows.extend([codes::IMPASSABLE_CLIFF, codes::PASSABLE_ROCK_FACE].map(|c| (c, Cliff)));
+    rows.extend([codes::EARTH_BANK, codes::EARTH_BANK_VERY_HIGH].map(|c| (c, EarthBank)));
     rows.extend(CONTOUR_CODES.map(|c| (c, Contour)));
     rows
 }

@@ -44,6 +44,7 @@ mod points;
 mod shift;
 
 use crate::build::geometry::distance_by_sqrt;
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 use freemapper_sources::land_class::LandClass;
 use std::collections::{BTreeMap, BTreeSet};
@@ -89,13 +90,13 @@ use shift::shift_lines;
 /// The give-way and merge steps stop after this many rounds; what is left then is in the report.
 const MAX_ROUNDS: usize = 20;
 /// Street furniture: the x of symbol 531, Prominent man-made feature.
-const FURNITURE_CODE: &str = "531";
+const FURNITURE_CODE: &str = codes::PROMINENT_OBJECT;
 /// The forest, white on the training map: the single trees in it are part of it.
-const FOREST_CODE: &str = "405";
+const FOREST_CODE: &str = codes::FOREST;
 /// The tree symbols (large and small) of the point trees.
-const TREE_CODES: [&str; 2] = ["417", "418"];
+const TREE_CODES: [&str; 2] = [codes::LARGE_TREE, codes::SMALL_TREE];
 /// Open land, the only symbol `open_ground` reduces.
-const OPEN_LAND_CODE: &str = "401";
+const OPEN_LAND_CODE: &str = codes::OPEN_LAND;
 /// The land use of a park, green space or other recreation ground (`freemapper:nutzart` starts
 /// with it).
 const PARK_NUTZART: &str = LandClass::Recreation.name();
@@ -125,7 +126,16 @@ const ROUGH_OPEN_LAND_MIN: SymbolMm2 = SymbolMm2(1.0);
 /// The area symbols with a minimum area: open land (401 to 403), forest (405), the green
 /// shades (406 to 410) and café seating (714).
 const MIN_AREA_CODES: [&str; 10] = [
-    "401", "402", "403", "405", "406", "407", "408", "409", "410", "714",
+    codes::OPEN_LAND,
+    codes::OPEN_LAND_SCATTERED_TREES,
+    codes::ROUGH_OPEN_LAND,
+    codes::FOREST,
+    codes::SLOW_RUNNING,
+    codes::SLOW_RUNNING_GOOD_VISIBILITY,
+    codes::WALK,
+    codes::WALK_GOOD_VISIBILITY,
+    codes::DENSEST_VEGETATION,
+    codes::TEMPORARY_CLOSED,
 ];
 
 /// ISMTBOM 2022 Rev. 4 (§3.3.3 and the symbol pages): minimum width in mm and minimum area in
@@ -133,19 +143,19 @@ const MIN_AREA_CODES: [&str; 10] = [
 /// sets. Symbols the revision gives only an "inside" width (301, 307), a rectangle (308) or a
 /// line count (407) are not here.
 const MTBO_AREA_MINIMA: [(&str, f64, f64); 13] = [
-    ("213", 1.4, 16.0),
-    ("214", 0.3, 4.0),
-    ("401", 0.6, 2.0),
-    ("402", 1.5, 4.0),
-    ("403", 0.6, 2.0),
-    ("404", 0.6, 6.0),
-    ("405", 0.8, 2.0),
-    ("406", 0.8, 2.0),
-    ("501", 0.9, 2.0),
-    ("520", 1.0, 2.0),
-    ("521", 1.0, 1.0),
-    ("522", 1.0, 2.0),
-    ("709", 2.0, 4.0),
+    (codes::SANDY_GROUND, 1.4, 16.0),
+    (codes::BARE_ROCK, 0.3, 4.0),
+    (codes::OPEN_LAND, 0.6, 2.0),
+    (codes::OPEN_LAND_SCATTERED_TREES, 1.5, 4.0),
+    (codes::ROUGH_OPEN_LAND, 0.6, 2.0),
+    (codes::ROUGH_OPEN_LAND_SCATTERED_TREES, 0.6, 6.0),
+    (codes::FOREST, 0.8, 2.0),
+    (codes::SLOW_RUNNING, 0.8, 2.0),
+    (codes::PAVED_AREA_BORDERED, 0.9, 2.0),
+    (codes::NO_ENTRY_AREA, 1.0, 2.0),
+    (codes::BUILDING, 1.0, 1.0),
+    (codes::CANOPY, 1.0, 2.0),
+    (codes::OUT_OF_BOUNDS, 2.0, 4.0),
 ];
 
 /// What the training level did, for the summary line and the ADR.
@@ -386,7 +396,7 @@ const PASSAGE_MM: SymbolMm = SymbolMm(0.4);
 /// onto it: nobody passes between a terrace and its house, so no gap may suggest it (ADR 0294).
 // shortcut: corners only; a building corner beside the middle of a long side keeps its gap.
 fn seating_to_walls(objects: &mut [MapObject], georef: &Georeferencing, symbol_set: &SymbolSet) {
-    let Some(seating) = symbol_set.id_for_code("714") else {
+    let Some(seating) = symbol_set.id_for_code(codes::TEMPORARY_CLOSED) else {
         return;
     };
     let reach = PASSAGE_MM
@@ -401,7 +411,7 @@ fn seating_to_walls(objects: &mut [MapObject], georef: &Georeferencing, symbol_s
         .filter(|o| {
             symbol_set
                 .code_for_id(o.symbol_id)
-                .is_some_and(|code| code.split('.').next() == Some("521"))
+                .is_some_and(|code| code.split('.').next() == Some(codes::BUILDING))
         })
         .flat_map(|o| o.coords.windows(2).map(|w| [xy(&w[0]), xy(&w[1])]))
         .collect();
@@ -866,7 +876,11 @@ pub(crate) fn class_name(class: Class) -> &'static str {
 
 /// Walls (513, passable or not, 515) and impassable fences (518): a runner meets them as they
 /// are, so give way only cuts them where they keep no gap and never drops them whole.
-const KEPT_BARRIER_CODES: [&str; 3] = ["513", "515", "518"];
+const KEPT_BARRIER_CODES: [&str; 3] = [
+    codes::FOREST_WALL,
+    codes::IMPASSABLE_WALL,
+    codes::IMPASSABLE_FENCE,
+];
 
 /// Whether `object` is one of [`KEPT_BARRIER_CODES`] (or a variant of it such as 513.2).
 fn is_kept_barrier(object: &MapObject, symbol_set: &SymbolSet) -> bool {
@@ -969,13 +983,20 @@ pub(crate) fn min_length(
 /// `touch` mm) is a link of the network: the renderer draws it solid, its riding class stays true
 /// and nothing is left to check, so it is not counted. A piece with a free end is.
 fn mtbo_short_dashed_sections(objects: &[MapObject], symbol_set: &SymbolSet, touch: f64) -> usize {
-    let minima: BTreeMap<_, _> = ["817", "818", "819", "820", "821", "822"]
-        .into_iter()
-        .filter_map(|code| {
-            let id = symbol_set.id_for_code(code)?;
-            Some((id, symbol_set.minimum_length(id)?))
-        })
-        .collect();
+    let minima: BTreeMap<_, _> = [
+        codes::WIDE_TRACK_MEDIUM,
+        codes::NARROW_PATH_MEDIUM,
+        codes::WIDE_TRACK_SLOW,
+        codes::NARROW_PATH_SLOW,
+        codes::WIDE_TRACK_VERY_SLOW,
+        codes::NARROW_PATH_VERY_SLOW,
+    ]
+    .into_iter()
+    .filter_map(|code| {
+        let id = symbol_set.id_for_code(code)?;
+        Some((id, symbol_set.minimum_length(id)?))
+    })
+    .collect();
     let lines: Vec<Vec<Vec<(f64, f64)>>> = objects
         .iter()
         .map(|object| match object.kind {
@@ -1026,11 +1047,11 @@ fn min_areas(kind: MapKind, symbol_set: &SymbolSet, scale: SymbolScale) -> BTree
     let mut areas = BTreeMap::new();
     for code in MIN_AREA_CODES {
         let min = match code {
-            "401" => open_land.square_metres(scale),
-            "402" => SCATTERED_TREES.min_area_mm2.square_metres(scale),
-            "403" => ROUGH_OPEN_LAND_MIN.square_metres(scale),
-            "405" => FOREST.min_area_mm2.square_metres(scale),
-            "714" => SymbolMm2(0.25).square_metres(scale),
+            codes::OPEN_LAND => open_land.square_metres(scale),
+            codes::OPEN_LAND_SCATTERED_TREES => SCATTERED_TREES.min_area_mm2.square_metres(scale),
+            codes::ROUGH_OPEN_LAND => ROUGH_OPEN_LAND_MIN.square_metres(scale),
+            codes::FOREST => FOREST.min_area_mm2.square_metres(scale),
+            codes::TEMPORARY_CLOSED => SymbolMm2(0.25).square_metres(scale),
             _ => min_area_m2(scale),
         };
         if let Some(id) = symbol_set.id_for_code(code) {
@@ -1233,7 +1254,7 @@ pub(crate) fn too_small(
         .filter(|&id| {
             symbol_set
                 .code_for_id(id)
-                .is_some_and(|code| code == "501" || code.starts_with("501."))
+                .is_some_and(|code| code == codes::PAVED_AREA_BORDERED || code.starts_with("501."))
                 && matches!(symbol_set.symbol_type(id), Some(4 | 16))
         })
         .collect();
@@ -1490,7 +1511,7 @@ pub(crate) mod tests {
     fn only_the_source_of_the_photo_model_makes_a_photo_area() {
         let area = |source: &str| MapObject {
             symbol_id: crate::omap::SymbolSet::issprom_2019()
-                .id_for_code("405")
+                .id_for_code(codes::FOREST)
                 .unwrap(),
             kind: MapObjectKind::Path,
             coords: Vec::new(),
@@ -1508,12 +1529,12 @@ pub(crate) mod tests {
     #[test]
     fn cafe_seating_closes_a_gap_to_a_building_that_is_no_passage() {
         let set = MapKind::Sprint.symbol_set_for(crate::map_kind::Sport::Foot, 4000);
-        let house = area(&set, "521", (0.0, 0.0), (10.0, 10.0));
-        let near = area(&set, "714", (10.3, 2.0), (12.0, 4.0));
-        let apart = area(&set, "714", (10.5, 6.0), (12.0, 8.0));
-        let tiny = area(&set, "714", (20.0, 0.0), (20.4, 0.4));
+        let house = area(&set, codes::BUILDING, (0.0, 0.0), (10.0, 10.0));
+        let near = area(&set, codes::TEMPORARY_CLOSED, (10.3, 2.0), (12.0, 4.0));
+        let apart = area(&set, codes::TEMPORARY_CLOSED, (10.5, 6.0), (12.0, 8.0));
+        let tiny = area(&set, codes::TEMPORARY_CLOSED, (20.0, 0.0), (20.4, 0.4));
         // 0.36 mm²: above the 0.25 mm² of 714, below the minimum of other areas.
-        let small = area(&set, "714", (30.0, 0.0), (30.6, 0.6));
+        let small = area(&set, codes::TEMPORARY_CLOSED, (30.0, 0.0), (30.6, 0.6));
         let (objects, _) = train(
             vec![house, near, apart, tiny, small],
             None,
@@ -1521,7 +1542,7 @@ pub(crate) mod tests {
             &georef_at(4000),
             &set,
         );
-        let mut left: Vec<i32> = of_code(&set, &objects, "714")
+        let mut left: Vec<i32> = of_code(&set, &objects, codes::TEMPORARY_CLOSED)
             .iter()
             .map(|o| o.coords.iter().map(|c| c.x).min().unwrap())
             .collect();
@@ -1547,9 +1568,9 @@ pub(crate) mod tests {
             object
         };
         // The long wall runs from (1, 1) to (9, 7); the seating corners lie beside it.
-        let house = with("521", &[(1.0, 1.0), (9.0, 7.0), (1.0, 7.0)]);
+        let house = with(codes::BUILDING, &[(1.0, 1.0), (9.0, 7.0), (1.0, 7.0)]);
         let seating = with(
-            "714",
+            codes::TEMPORARY_CLOSED,
             &[
                 (5.18, 3.76),   // 0.3 mm off the middle of the wall
                 (3.3, 2.1),     // 0.5 mm off: a passage
@@ -1578,12 +1599,12 @@ pub(crate) mod tests {
         let kind = MapKind::Forest;
         let set = kind.symbol_set_for(crate::map_kind::Sport::Mtbo, SCALE);
         let objects = vec![
-            line(&set, "815", &[(0.0, 0.0), (15.0, 0.0)]),
-            line(&set, "815", &[(0.0, 1.45), (15.0, 1.45)]),
-            line(&set, "817", &[(0.0, 5.0), (7.0, 5.0)]),
-            area(&set, "521", (0.0, 9.0), (2.0, 11.0)),
-            area(&set, "521", (3.2, 9.0), (5.2, 11.0)),
-            area(&set, "521", (8.0, 9.0), (9.0, 13.0)),
+            line(&set, codes::WIDE_TRACK_FAST, &[(0.0, 0.0), (15.0, 0.0)]),
+            line(&set, codes::WIDE_TRACK_FAST, &[(0.0, 1.45), (15.0, 1.45)]),
+            line(&set, codes::WIDE_TRACK_MEDIUM, &[(0.0, 5.0), (7.0, 5.0)]),
+            area(&set, codes::BUILDING, (0.0, 9.0), (2.0, 11.0)),
+            area(&set, codes::BUILDING, (3.2, 9.0), (5.2, 11.0)),
+            area(&set, codes::BUILDING, (8.0, 9.0), (9.0, 13.0)),
         ];
         let (trained, report) = train(objects, None, kind, &georef_at(SCALE), &set);
         assert_eq!(trained.len(), 4, "{report:?}");
@@ -1614,7 +1635,7 @@ pub(crate) mod tests {
             );
         }
         // Forest 405 needs 2 mm² here, the foot norm's value differs.
-        let forest = set.id_for_code("405").unwrap();
+        let forest = set.id_for_code(codes::FOREST).unwrap();
         assert!((areas[&forest] - SymbolMm2(2.0).square_metres(scale)).abs() < 1e-9);
     }
 
@@ -1622,16 +1643,24 @@ pub(crate) mod tests {
     fn mtbo_dashed_minimum_checks_each_section_at_its_printed_size() {
         for (scale, want) in [(15_000, 0), (10_000, 2)] {
             let set = MapKind::Forest.symbol_set_for(crate::map_kind::Sport::Mtbo, scale);
-            let mut split = line(&set, "817", &[(0.0, 0.0), (8.0, 0.0)]);
+            let mut split = line(&set, codes::WIDE_TRACK_MEDIUM, &[(0.0, 0.0), (8.0, 0.0)]);
             split.coords[1].flags |= crate::omap::coord::FLAG_HOLE;
             split.coords.extend([at((0.0, 5.0)), at((10.0, 5.0))]);
             let objects = [
                 split,
                 // At the 2 μm tolerance of the 9.75 mm minimum at 1:10000.
-                line(&set, "818", &[(0.0, 10.0), (9.748, 10.0)]),
-                line(&set, "819", &[(0.0, 15.0), (5.2, 15.0)]),
-                line(&set, "821", &[(0.0, 20.0), (2.0, 20.0)]),
-                line(&set, "815", &[(0.0, 25.0), (1.0, 25.0)]),
+                line(
+                    &set,
+                    codes::NARROW_PATH_MEDIUM,
+                    &[(0.0, 10.0), (9.748, 10.0)],
+                ),
+                line(&set, codes::WIDE_TRACK_SLOW, &[(0.0, 15.0), (5.2, 15.0)]),
+                line(
+                    &set,
+                    codes::WIDE_TRACK_VERY_SLOW,
+                    &[(0.0, 20.0), (2.0, 20.0)],
+                ),
+                line(&set, codes::WIDE_TRACK_FAST, &[(0.0, 25.0), (1.0, 25.0)]),
             ];
             assert_eq!(
                 mtbo_short_dashed_sections(&objects, &set, 0.05),
@@ -1645,8 +1674,8 @@ pub(crate) mod tests {
     fn mtbo_short_dashed_section_joining_the_network_at_both_ends_is_no_finding() {
         let set = MapKind::Forest.symbol_set_for(crate::map_kind::Sport::Mtbo, 10_000);
         // 2 mm long, below the minimum of 819.
-        let short = |x: f64| line(&set, "819", &[(x, 0.0), (x + 2.0, 0.0)]);
-        let wall = |x: f64| line(&set, "815", &[(x, -5.0), (x, 5.0)]);
+        let short = |x: f64| line(&set, codes::WIDE_TRACK_SLOW, &[(x, 0.0), (x + 2.0, 0.0)]);
+        let wall = |x: f64| line(&set, codes::WIDE_TRACK_FAST, &[(x, -5.0), (x, 5.0)]);
         // Both ends on a line: a link, not counted.
         assert_eq!(
             mtbo_short_dashed_sections(&[short(0.0), wall(0.0), wall(2.0)], &set, 0.5),
@@ -1723,17 +1752,17 @@ pub(crate) mod tests {
     fn the_chevrons_of_a_one_way_way_stay_on_it_in_the_training_map() {
         let set = MapKind::Forest.symbol_set_for(crate::map_kind::Sport::Mtbo, 10_000);
         let chevron = |x: f64, rotation_rad: f64| {
-            let mut o = point(&set, "841", (x, 0.0));
+            let mut o = point(&set, codes::ONE_WAY, (x, 0.0));
             o.kind = MapObjectKind::Point { rotation_rad };
             o
         };
         let objects = vec![
-            line(&set, "817", &[(0.0, 0.0), (40.0, 0.0)]),
+            line(&set, codes::WIDE_TRACK_MEDIUM, &[(0.0, 0.0), (40.0, 0.0)]),
             chevron(5.0, 0.0),
             chevron(35.0, 0.0),
         ];
         let (out, _) = train(objects, None, MapKind::Forest, &georef_at(10_000), &set);
-        let id = set.id_for_code("841").unwrap();
+        let id = set.id_for_code(codes::ONE_WAY).unwrap();
         let mut kept: Vec<_> = out.iter().filter(|o| o.symbol_id == id).collect();
         kept.sort_by_key(|o| o.coords[0].x);
         assert_eq!(kept.len(), 2, "both chevrons stay");
@@ -1750,14 +1779,14 @@ pub(crate) mod tests {
             o.tags.push((HIDDEN_KEY.to_string(), value.to_string()));
             o
         };
-        let map = vec![line(&set, "505", &[(0.0, 0.0), (9.0, 0.0)])];
+        let map = vec![line(&set, codes::FOOTPATH, &[(0.0, 0.0), (9.0, 0.0)])];
         let candidates = vec![
-            area(&set, "520", (0.0, 0.0), (1.0, 1.0)),
-            line(&set, "104", &[(0.0, 1.0), (5.0, 1.0)]),
-            hidden("201", GENERALIZED),
-            hidden("506", HIDDEN_CARRIAGEWAY),
-            hidden("505", "520"),
-            hidden("104", ROCK),
+            area(&set, codes::NO_ENTRY_AREA, (0.0, 0.0), (1.0, 1.0)),
+            line(&set, codes::EARTH_BANK, &[(0.0, 1.0), (5.0, 1.0)]),
+            hidden(codes::IMPASSABLE_CLIFF, GENERALIZED),
+            hidden(codes::SMALL_FOOTPATH, HIDDEN_CARRIAGEWAY),
+            hidden(codes::FOOTPATH, codes::NO_ENTRY_AREA),
+            hidden(codes::EARTH_BANK, ROCK),
         ];
         // The filter of `training_candidates` in `project/export.rs` before ADR 0157.
         let old: Vec<MapObject> = map
@@ -1816,10 +1845,14 @@ pub(crate) mod tests {
     fn an_earth_bank_on_a_stream_goes() {
         // On the stream's centre: 0.585 mm to move off it, more than the 0.5 mm a shift may.
         let set = isom();
-        let stream = line(&set, "304", &[(0.0, 0.0), (20.0, 0.0)]);
+        let stream = line(
+            &set,
+            codes::CROSSABLE_WATERCOURSE,
+            &[(0.0, 0.0), (20.0, 0.0)],
+        );
         let objects = vec![
             stream.clone(),
-            line(&set, "104", &[(0.0, 0.0), (20.0, 0.0)]),
+            line(&set, codes::EARTH_BANK, &[(0.0, 0.0), (20.0, 0.0)]),
         ];
         let (out, report) = run(&set, objects);
         assert_eq!(out, vec![stream]);
@@ -1832,14 +1865,19 @@ pub(crate) mod tests {
         // A second ditch just beyond its gap on the other side: moved off the first, the bank
         // would come too close to the second, so it goes.
         let set = isom();
-        let apart = half_width(&set, "306") + half_width(&set, "104");
+        let apart =
+            half_width(&set, codes::MINOR_WATERCOURSE) + half_width(&set, codes::EARTH_BANK);
         let y = apart + 0.1;
         let beyond = y + apart + gap(MapKind::Forest, SCALE).0 + 0.01;
-        let ditch = line(&set, "306", &[(0.0, 0.0), (20.0, 0.0)]);
-        let other = line(&set, "306", &[(0.0, beyond), (20.0, beyond)]);
+        let ditch = line(&set, codes::MINOR_WATERCOURSE, &[(0.0, 0.0), (20.0, 0.0)]);
+        let other = line(
+            &set,
+            codes::MINOR_WATERCOURSE,
+            &[(0.0, beyond), (20.0, beyond)],
+        );
         let objects = vec![
             ditch.clone(),
-            line(&set, "104", &[(0.0, y), (20.0, y)]),
+            line(&set, codes::EARTH_BANK, &[(0.0, y), (20.0, y)]),
             other.clone(),
         ];
         let (out, report) = run(&set, objects);
@@ -1851,10 +1889,10 @@ pub(crate) mod tests {
     #[test]
     fn an_earth_bank_that_crosses_a_path_stays_whole() {
         let set = isom();
-        let path = line(&set, "505", &[(0.0, 10.0), (20.0, 10.0)]);
+        let path = line(&set, codes::FOOTPATH, &[(0.0, 10.0), (20.0, 10.0)]);
         let right = vec![
             path.clone(),
-            line(&set, "104", &[(10.0, 2.0), (10.0, 18.0)]),
+            line(&set, codes::EARTH_BANK, &[(10.0, 2.0), (10.0, 18.0)]),
         ];
         assert_eq!(run(&set, right.clone()).0, right);
         let (sin, cos) = 30f64.to_radians().sin_cos();
@@ -1862,7 +1900,7 @@ pub(crate) mod tests {
             path,
             line(
                 &set,
-                "104",
+                codes::EARTH_BANK,
                 &[
                     (10.0 - 8.0 * cos, 10.0 - 8.0 * sin),
                     (10.0 + 8.0 * cos, 10.0 + 8.0 * sin),
@@ -1875,26 +1913,29 @@ pub(crate) mod tests {
     #[test]
     fn an_earth_bank_that_runs_into_a_path_is_cut() {
         let set = isom();
-        let path = line(&set, "505", &[(14.0, 0.0), (40.0, 0.0)]);
-        let objects = vec![path.clone(), line(&set, "104", &[(0.0, 0.0), (20.0, 0.0)])];
+        let path = line(&set, codes::FOOTPATH, &[(14.0, 0.0), (40.0, 0.0)]);
+        let objects = vec![
+            path.clone(),
+            line(&set, codes::EARTH_BANK, &[(0.0, 0.0), (20.0, 0.0)]),
+        ];
         let (out, report) = run(&set, objects);
-        let banks = of_code(&set, &out, "104");
+        let banks = of_code(&set, &out, codes::EARTH_BANK);
         assert_eq!(banks.len(), 1, "{out:?}");
         assert!((length_mm(banks[0]) - 14.0).abs() < 1.0, "{out:?}");
         assert_eq!(report.cut, 1, "{report:?}");
         assert_eq!(report.gave_way, 0, "{report:?}");
-        assert_eq!(of_code(&set, &out, "505"), vec![&path]);
+        assert_eq!(of_code(&set, &out, codes::FOOTPATH), vec![&path]);
     }
 
     #[test]
     fn a_fence_on_a_path_goes_where_it_lies_on_it() {
         let set = isom();
         let objects = vec![
-            line(&set, "505", &[(12.0, 0.0), (40.0, 0.0)]),
-            line(&set, "518", &[(0.0, 0.0), (20.0, 0.0)]),
+            line(&set, codes::FOOTPATH, &[(12.0, 0.0), (40.0, 0.0)]),
+            line(&set, codes::IMPASSABLE_FENCE, &[(0.0, 0.0), (20.0, 0.0)]),
         ];
         let (out, report) = run(&set, objects);
-        let fences = of_code(&set, &out, "518");
+        let fences = of_code(&set, &out, codes::IMPASSABLE_FENCE);
         assert_eq!(fences.len(), 1, "{out:?}");
         assert!((length_mm(fences[0]) - 12.0).abs() < 1.0, "{out:?}");
         assert_eq!(report.cut, 1, "{report:?}");
@@ -1913,22 +1954,22 @@ pub(crate) mod tests {
         // on it, too close to move it off: more than half of it is in conflict, but a barrier
         // is only cut where it is.
         let set = isom();
-        let path = line(&set, "505", &[(-10.0, 0.0), (16.0, 0.0)]);
-        let ditch = line(&set, "306", &[(24.0, 0.0), (50.0, 0.0)]);
+        let path = line(&set, codes::FOOTPATH, &[(-10.0, 0.0), (16.0, 0.0)]);
+        let ditch = line(&set, codes::MINOR_WATERCOURSE, &[(24.0, 0.0), (50.0, 0.0)]);
         let objects = vec![
             path.clone(),
             ditch.clone(),
-            line(&set, "518", &[(0.0, 0.0), (40.0, 0.0)]),
+            line(&set, codes::IMPASSABLE_FENCE, &[(0.0, 0.0), (40.0, 0.0)]),
         ];
         let (out, report) = run(&set, objects);
-        let fences = of_code(&set, &out, "518");
+        let fences = of_code(&set, &out, codes::IMPASSABLE_FENCE);
         assert_eq!(fences.len(), 1, "{out:?}");
         let kept = length_mm(fences[0]);
         assert!((6.0..8.0).contains(&kept), "{kept}");
         assert_eq!((report.cut, report.gave_way), (1, 0), "{report:?}");
         assert_eq!(apart_left(&set, &out), Vec::new(), "{out:?}");
-        assert_eq!(of_code(&set, &out, "505"), vec![&path]);
-        assert_eq!(of_code(&set, &out, "306"), vec![&ditch]);
+        assert_eq!(of_code(&set, &out, codes::FOOTPATH), vec![&path]);
+        assert_eq!(of_code(&set, &out, codes::MINOR_WATERCOURSE), vec![&ditch]);
     }
 
     #[test]
@@ -1936,9 +1977,13 @@ pub(crate) mod tests {
         // The path runs on 70 % of it, too close to move it off; the impassable wall and fence
         // and the passable wall keep the 6 mm beyond.
         let set = isom();
-        for code in ["515", "518", "513"] {
+        for code in [
+            codes::IMPASSABLE_WALL,
+            codes::IMPASSABLE_FENCE,
+            codes::FOREST_WALL,
+        ] {
             let objects = vec![
-                line(&set, "505", &[(-10.0, 0.0), (14.0, 0.0)]),
+                line(&set, codes::FOOTPATH, &[(-10.0, 0.0), (14.0, 0.0)]),
                 line(&set, code, &[(0.0, 0.0), (20.0, 0.0)]),
             ];
             let (out, report) = run(&set, objects);
@@ -1956,12 +2001,12 @@ pub(crate) mod tests {
         // so it is cut, not dropped.
         let set = isom();
         let objects = vec![
-            line(&set, "505", &[(-10.0, 0.3), (9.0, 0.3)]),
-            line(&set, "505", &[(-10.0, -0.3), (9.0, -0.3)]),
-            line(&set, "104", &[(0.0, 0.0), (30.0, 0.0)]),
+            line(&set, codes::FOOTPATH, &[(-10.0, 0.3), (9.0, 0.3)]),
+            line(&set, codes::FOOTPATH, &[(-10.0, -0.3), (9.0, -0.3)]),
+            line(&set, codes::EARTH_BANK, &[(0.0, 0.0), (30.0, 0.0)]),
         ];
         let (out, report) = run(&set, objects);
-        let banks = of_code(&set, &out, "104");
+        let banks = of_code(&set, &out, codes::EARTH_BANK);
         assert_eq!(banks.len(), 1, "{out:?}");
         assert!((length_mm(banks[0]) - 20.5).abs() < 1.0, "{out:?}");
         assert_eq!((report.cut, report.gave_way), (1, 0), "{report:?}");
@@ -1972,9 +2017,12 @@ pub(crate) mod tests {
         let set = isom();
         // On the tick side of the long bank (its ticks point to +y): the short one runs through
         // them, in and out of their overlap zone.
-        let y = 2.0 * half_width(&set, "104") + 0.1;
-        let long = line(&set, "104", &[(0.0, 0.0), (20.0, 0.0)]);
-        let objects = vec![line(&set, "104", &[(2.0, y), (18.0, y)]), long.clone()];
+        let y = 2.0 * half_width(&set, codes::EARTH_BANK) + 0.1;
+        let long = line(&set, codes::EARTH_BANK, &[(0.0, 0.0), (20.0, 0.0)]);
+        let objects = vec![
+            line(&set, codes::EARTH_BANK, &[(2.0, y), (18.0, y)]),
+            long.clone(),
+        ];
         let (out, report) = run(&set, objects);
         assert_eq!(out, vec![long]);
         assert_eq!(report.gave_way, 1, "{report:?}");
@@ -1983,8 +2031,8 @@ pub(crate) mod tests {
     #[test]
     fn a_point_on_a_building_goes() {
         let set = isom();
-        let building = area(&set, "521", (0.0, 0.0), (10.0, 10.0));
-        let objects = vec![building.clone(), point(&set, "526", (5.0, 5.0))];
+        let building = area(&set, codes::BUILDING, (0.0, 0.0), (10.0, 10.0));
+        let objects = vec![building.clone(), point(&set, codes::MONUMENT, (5.0, 5.0))];
         let (out, report) = run(&set, objects);
         assert_eq!(out, vec![building]);
         assert_eq!(report.gave_way, 1, "{report:?}");
@@ -1994,8 +2042,8 @@ pub(crate) mod tests {
     fn a_point_beside_it_stays() {
         let set = isom();
         let objects = vec![
-            area(&set, "521", (0.0, 0.0), (10.0, 10.0)),
-            point(&set, "526", (5.0, 15.0)),
+            area(&set, codes::BUILDING, (0.0, 0.0), (10.0, 10.0)),
+            point(&set, codes::MONUMENT, (5.0, 15.0)),
         ];
         let (out, report) = run(&set, objects.clone());
         assert_eq!(out, objects);
@@ -2006,9 +2054,9 @@ pub(crate) mod tests {
     fn a_contour_runs_through_a_building_and_a_lake() {
         let set = isom();
         let objects = vec![
-            area(&set, "521", (5.0, 0.0), (15.0, 10.0)),
-            area(&set, "301", (25.0, 0.0), (35.0, 10.0)),
-            line(&set, "101", &[(0.0, 5.0), (40.0, 5.0)]),
+            area(&set, codes::BUILDING, (5.0, 0.0), (15.0, 10.0)),
+            area(&set, codes::UNCROSSABLE_WATER, (25.0, 0.0), (35.0, 10.0)),
+            line(&set, codes::CONTOUR, &[(0.0, 5.0), (40.0, 5.0)]),
         ];
         assert_eq!(run(&set, objects.clone()).0, objects);
     }
@@ -2019,11 +2067,15 @@ pub(crate) mod tests {
         // the bank gone the contour is free (a contour may lie on a stream), so it must not go
         // against the bank in the same round.
         let set = isom();
-        let stream = line(&set, "304", &[(0.0, 0.0), (20.0, 0.0)]);
-        let contour = line(&set, "101", &[(0.0, 0.1), (20.0, 0.1)]);
+        let stream = line(
+            &set,
+            codes::CROSSABLE_WATERCOURSE,
+            &[(0.0, 0.0), (20.0, 0.0)],
+        );
+        let contour = line(&set, codes::CONTOUR, &[(0.0, 0.1), (20.0, 0.1)]);
         let objects = vec![
             stream.clone(),
-            line(&set, "104", &[(0.0, 0.0), (20.0, 0.0)]),
+            line(&set, codes::EARTH_BANK, &[(0.0, 0.0), (20.0, 0.0)]),
             contour.clone(),
         ];
         let (out, report) = run(&set, objects);
@@ -2035,8 +2087,8 @@ pub(crate) mod tests {
     fn a_lake_with_a_boathouse_stays_whole() {
         let set = isom();
         let objects = vec![
-            area(&set, "301", (0.0, 0.0), (30.0, 20.0)),
-            area(&set, "521", (28.0, 8.0), (32.0, 12.0)),
+            area(&set, codes::UNCROSSABLE_WATER, (0.0, 0.0), (30.0, 20.0)),
+            area(&set, codes::BUILDING, (28.0, 8.0), (32.0, 12.0)),
         ];
         let (out, report) = run(&set, objects.clone());
         assert_eq!(out, objects);
@@ -2046,8 +2098,11 @@ pub(crate) mod tests {
     #[test]
     fn a_contour_on_an_earth_bank_goes() {
         let set = isom();
-        let bank = line(&set, "104", &[(0.0, 0.0), (20.0, 0.0)]);
-        let objects = vec![bank.clone(), line(&set, "101", &[(0.0, 0.1), (20.0, 0.1)])];
+        let bank = line(&set, codes::EARTH_BANK, &[(0.0, 0.0), (20.0, 0.0)]);
+        let objects = vec![
+            bank.clone(),
+            line(&set, codes::CONTOUR, &[(0.0, 0.1), (20.0, 0.1)]),
+        ];
         let (out, report) = run(&set, objects);
         assert_eq!(out, vec![bank]);
         assert_eq!(report.gave_way, 1, "{report:?}");
@@ -2056,9 +2111,13 @@ pub(crate) mod tests {
     #[test]
     fn furniture_on_a_street_goes_and_in_the_park_stays() {
         let set = isom();
-        let street = area(&set, "501.5", (0.0, 0.0), (10.0, 10.0));
-        let park = point(&set, "531", (30.0, 30.0));
-        let objects = vec![street.clone(), point(&set, "531", (5.0, 5.0)), park.clone()];
+        let street = area(&set, codes::PAVED_AREA, (0.0, 0.0), (10.0, 10.0));
+        let park = point(&set, codes::PROMINENT_OBJECT, (30.0, 30.0));
+        let objects = vec![
+            street.clone(),
+            point(&set, codes::PROMINENT_OBJECT, (5.0, 5.0)),
+            park.clone(),
+        ];
         let (out, report) = run(&set, objects);
         assert_eq!(out, vec![street, park]);
         assert_eq!(report.furniture, 1, "{report:?}");
@@ -2067,12 +2126,12 @@ pub(crate) mod tests {
     #[test]
     fn single_trees_in_a_forest_go_and_on_open_land_stay() {
         let set = SymbolSet::issprom_2019();
-        let forest = area(&set, "405", (0.0, 0.0), (10.0, 10.0));
-        let open = point(&set, "418", (30.0, 30.0));
+        let forest = area(&set, codes::FOREST, (0.0, 0.0), (10.0, 10.0));
+        let open = point(&set, codes::SMALL_TREE, (30.0, 30.0));
         let objects = vec![
             forest.clone(),
-            point(&set, "418", (5.0, 5.0)),
-            point(&set, "417", (7.0, 3.0)),
+            point(&set, codes::SMALL_TREE, (5.0, 5.0)),
+            point(&set, codes::LARGE_TREE, (7.0, 3.0)),
             open.clone(),
         ];
         let (out, report) = train(objects, None, MapKind::Sprint, &georef_at(4000), &set);
@@ -2085,15 +2144,15 @@ pub(crate) mod tests {
         let set = SymbolSet::issprom_2019();
         // The forest ends at x = 10 mm; a path along x = 10.4 mm and a second one 1.6 mm east of
         // it leave the tree standing on the first only the side of the forest to go to.
-        let forest = area(&set, "405", (0.0, 0.0), (10.0, 10.0));
+        let forest = area(&set, codes::FOREST, (0.0, 0.0), (10.0, 10.0));
         let objects = vec![
             forest,
-            line(&set, "501.6", &[(10.4, -5.0), (10.4, 15.0)]),
-            line(&set, "501.6", &[(12.0, -5.0), (12.0, 15.0)]),
-            point(&set, "418", (10.4, 5.0)),
+            line(&set, codes::PAVED_PATH_1_4M, &[(10.4, -5.0), (10.4, 15.0)]),
+            line(&set, codes::PAVED_PATH_1_4M, &[(12.0, -5.0), (12.0, 15.0)]),
+            point(&set, codes::SMALL_TREE, (10.4, 5.0)),
         ];
         let (out, report) = train(objects, None, MapKind::Sprint, &georef_at(4000), &set);
-        let trees = of_code(&set, &out, "418");
+        let trees = of_code(&set, &out, codes::SMALL_TREE);
         assert!(trees.is_empty(), "{trees:?} {report:?}");
     }
 
@@ -2101,21 +2160,21 @@ pub(crate) mod tests {
     #[test]
     fn a_tree_in_the_wood_of_the_photo_model_stays() {
         let set = SymbolSet::issprom_2019();
-        let mut wood = area(&set, "405", (0.0, 0.0), (10.0, 10.0));
+        let mut wood = area(&set, codes::FOREST, (0.0, 0.0), (10.0, 10.0));
         wood.tags.push((
             freemapper_contract::tags::SOURCE_KEY.to_string(),
             crate::build::photo_cover::PHOTO_SOURCE.to_string(),
         ));
-        let objects = vec![wood, point(&set, "418", (5.0, 5.0))];
+        let objects = vec![wood, point(&set, codes::SMALL_TREE, (5.0, 5.0))];
         let (out, _) = train(objects, None, MapKind::Sprint, &georef_at(4000), &set);
-        assert_eq!(of_code(&set, &out, "418").len(), 1);
+        assert_eq!(of_code(&set, &out, codes::SMALL_TREE).len(), 1);
     }
 
     #[test]
     fn a_patch_of_open_land_below_the_minimum_goes() {
         // ISOM 401: 0.55 mm × 0.55 mm, at 150 % 0.83 mm × 0.83 mm.
         let set = isom();
-        let objects = vec![area(&set, "401", (0.0, 0.0), (0.7, 0.7))];
+        let objects = vec![area(&set, codes::OPEN_LAND, (0.0, 0.0), (0.7, 0.7))];
         let (out, report) = run(&set, objects);
         assert_eq!(out, Vec::new());
         assert_eq!(report.too_small, 1, "{report:?}");
@@ -2124,7 +2183,7 @@ pub(crate) mod tests {
     #[test]
     fn a_patch_above_it_stays() {
         let set = isom();
-        let objects = vec![area(&set, "401", (0.0, 0.0), (0.9, 0.9))];
+        let objects = vec![area(&set, codes::OPEN_LAND, (0.0, 0.0), (0.9, 0.9))];
         let (out, report) = run(&set, objects.clone());
         assert_eq!(out, objects);
         assert_eq!(report.too_small, 0, "{report:?}");
@@ -2134,8 +2193,11 @@ pub(crate) mod tests {
     fn a_stair_below_the_minimum_goes() {
         // Three steps span 1.0 mm, at 150 % 1.5 mm.
         let set = isom();
-        let long = line(&set, "532", &[(0.0, 10.0), (1.6, 10.0)]);
-        let objects = vec![line(&set, "532", &[(0.0, 0.0), (1.4, 0.0)]), long.clone()];
+        let long = line(&set, codes::FOREST_STAIRWAY, &[(0.0, 10.0), (1.6, 10.0)]);
+        let objects = vec![
+            line(&set, codes::FOREST_STAIRWAY, &[(0.0, 0.0), (1.4, 0.0)]),
+            long.clone(),
+        ];
         let (out, report) = run(&set, objects);
         assert_eq!(out, vec![long]);
         assert_eq!(report.too_small, 1, "{report:?}");
@@ -2145,9 +2207,9 @@ pub(crate) mod tests {
     fn a_short_path_that_continues_stays() {
         // A 505 is at least 4.25 mm long, at 150 % 6.4 mm.
         let set = isom();
-        let main = line(&set, "505", &[(0.0, 0.0), (20.0, 0.0)]);
-        let spur = line(&set, "505", &[(10.0, 0.0), (10.0, 2.0)]);
-        let alone = line(&set, "505", &[(0.0, 30.0), (2.0, 30.0)]);
+        let main = line(&set, codes::FOOTPATH, &[(0.0, 0.0), (20.0, 0.0)]);
+        let spur = line(&set, codes::FOOTPATH, &[(10.0, 0.0), (10.0, 2.0)]);
+        let alone = line(&set, codes::FOOTPATH, &[(0.0, 30.0), (2.0, 30.0)]);
         let (out, report) = run(&set, vec![main.clone(), spur.clone(), alone]);
         assert_eq!(out, vec![main, spur]);
         assert_eq!(report.too_small, 1, "{report:?}");
@@ -2159,19 +2221,19 @@ pub(crate) mod tests {
         // 1.5 mm at 150 %), the chain ending on a longer path at one end.
         let set = isom();
         let objects = vec![
-            line(&set, "505", &[(0.0, -10.0), (0.0, 10.0)]),
-            line(&set, "505", &[(0.0, 0.0), (3.0, 0.0)]),
-            line(&set, "532", &[(3.0, 0.0), (4.2, 0.0)]),
-            line(&set, "505", &[(4.2, 0.0), (7.2, 0.0)]),
-            line(&set, "532", &[(7.2, 0.0), (8.4, 0.0)]),
-            line(&set, "505", &[(8.4, 0.0), (11.4, 0.0)]),
+            line(&set, codes::FOOTPATH, &[(0.0, -10.0), (0.0, 10.0)]),
+            line(&set, codes::FOOTPATH, &[(0.0, 0.0), (3.0, 0.0)]),
+            line(&set, codes::FOREST_STAIRWAY, &[(3.0, 0.0), (4.2, 0.0)]),
+            line(&set, codes::FOOTPATH, &[(4.2, 0.0), (7.2, 0.0)]),
+            line(&set, codes::FOREST_STAIRWAY, &[(7.2, 0.0), (8.4, 0.0)]),
+            line(&set, codes::FOOTPATH, &[(8.4, 0.0), (11.4, 0.0)]),
         ];
         let (out, report) = run(&set, objects.clone());
         // Every piece stays; the steps, too short to draw, are drawn as the path they lie in,
         // which then joins into one line.
         assert_eq!(out.len(), 2, "{out:?}");
         assert_eq!(out[0], objects[0]);
-        assert_eq!(of_code(&set, &out, "505").len(), 2, "{out:?}");
+        assert_eq!(of_code(&set, &out, codes::FOOTPATH).len(), 2, "{out:?}");
         assert!((length_mm(&out[1]) - 11.4).abs() < 1e-9, "{out:?}");
         assert_eq!((report.too_small, report.joined), (0, 4), "{report:?}");
     }
@@ -2180,13 +2242,13 @@ pub(crate) mod tests {
     fn a_step_too_short_between_paths_becomes_path() {
         let set = isom();
         let objects = vec![
-            line(&set, "505", &[(0.0, 0.0), (10.0, 0.0)]),
-            line(&set, "532", &[(10.0, 0.0), (10.3, 0.0)]),
-            line(&set, "505", &[(10.3, 0.0), (20.0, 0.0)]),
+            line(&set, codes::FOOTPATH, &[(0.0, 0.0), (10.0, 0.0)]),
+            line(&set, codes::FOREST_STAIRWAY, &[(10.0, 0.0), (10.3, 0.0)]),
+            line(&set, codes::FOOTPATH, &[(10.3, 0.0), (20.0, 0.0)]),
         ];
         let (out, report) = run(&set, objects);
         assert_eq!(out.len(), 1, "{out:?}");
-        assert_eq!(of_code(&set, &out, "505").len(), 1, "{out:?}");
+        assert_eq!(of_code(&set, &out, codes::FOOTPATH).len(), 1, "{out:?}");
         assert!((length_mm(&out[0]) - 20.0).abs() < 1e-9, "{out:?}");
         assert_eq!((report.too_small, report.joined), (0, 2), "{report:?}");
     }
@@ -2196,30 +2258,41 @@ pub(crate) mod tests {
         // The fence runs along the stair and turns away before the paths: as a stair the two
         // may touch (ISSprOM 532), as a path they would keep no gap.
         let set = isom();
-        let stair = line(&set, "532", &[(10.0, 0.0), (11.2, 0.0)]);
+        let stair = line(&set, codes::FOREST_STAIRWAY, &[(10.0, 0.0), (11.2, 0.0)]);
         let fence = line(
             &set,
-            "518",
+            codes::IMPASSABLE_FENCE,
             &[(10.0, 5.0), (10.0, 0.3), (11.2, 0.3), (11.2, 5.0)],
         );
         let objects = vec![
-            line(&set, "505", &[(0.0, 0.0), (10.0, 0.0)]),
+            line(&set, codes::FOOTPATH, &[(0.0, 0.0), (10.0, 0.0)]),
             stair.clone(),
-            line(&set, "505", &[(11.2, 0.0), (20.0, 0.0)]),
+            line(&set, codes::FOOTPATH, &[(11.2, 0.0), (20.0, 0.0)]),
             fence.clone(),
         ];
         let (out, report) = run(&set, objects);
-        assert_eq!(of_code(&set, &out, "532"), vec![&stair], "{out:?}");
-        assert_eq!(of_code(&set, &out, "518"), vec![&fence], "{out:?}");
-        assert_eq!(of_code(&set, &out, "505").len(), 2, "{out:?}");
+        assert_eq!(
+            of_code(&set, &out, codes::FOREST_STAIRWAY),
+            vec![&stair],
+            "{out:?}"
+        );
+        assert_eq!(
+            of_code(&set, &out, codes::IMPASSABLE_FENCE),
+            vec![&fence],
+            "{out:?}"
+        );
+        assert_eq!(of_code(&set, &out, codes::FOOTPATH).len(), 2, "{out:?}");
         assert_eq!(report.apart_left, 0.0, "{report:?}");
     }
 
     #[test]
     fn a_short_stair_at_a_dead_end_goes() {
         let set = isom();
-        let path = line(&set, "505", &[(0.0, 0.0), (10.0, 0.0)]);
-        let objects = vec![path.clone(), line(&set, "532", &[(10.0, 0.0), (10.3, 0.0)])];
+        let path = line(&set, codes::FOOTPATH, &[(0.0, 0.0), (10.0, 0.0)]);
+        let objects = vec![
+            path.clone(),
+            line(&set, codes::FOREST_STAIRWAY, &[(10.0, 0.0), (10.3, 0.0)]),
+        ];
         let (out, report) = run(&set, objects);
         assert_eq!(out, vec![path]);
         assert_eq!(report.too_small, 1, "{report:?}");
@@ -2228,15 +2301,18 @@ pub(crate) mod tests {
     #[test]
     fn a_short_stair_from_a_path_to_a_paved_area_stays_as_path() {
         let set = isom();
-        let path = line(&set, "505", &[(0.0, 0.0), (10.0, 0.0)]);
-        let stair = line(&set, "532", &[(10.0, 0.0), (10.6, 0.0)]);
-        let paved = area(&set, "501", (10.6, -5.0), (20.0, 5.0));
+        let path = line(&set, codes::FOOTPATH, &[(0.0, 0.0), (10.0, 0.0)]);
+        let stair = line(&set, codes::FOREST_STAIRWAY, &[(10.0, 0.0), (10.6, 0.0)]);
+        let paved = area(&set, codes::PAVED_AREA_BORDERED, (10.6, -5.0), (20.0, 5.0));
         let (out, report) = run(&set, vec![path, stair, paved]);
         assert_eq!(report.too_small, 0, "{report:?}");
-        assert!(of_code(&set, &out, "532").is_empty(), "{out:?}");
+        assert!(
+            of_code(&set, &out, codes::FOREST_STAIRWAY).is_empty(),
+            "{out:?}"
+        );
         let end = out
             .iter()
-            .filter(|o| o.symbol_id == set.id_for_code("505").unwrap())
+            .filter(|o| o.symbol_id == set.id_for_code(codes::FOOTPATH).unwrap())
             .flat_map(|o| o.coords.iter())
             .any(|c| (c.x, c.y) == (at((10.6, 0.0)).x, at((10.6, 0.0)).y));
         assert!(end, "the way reaches the paved area: {out:?}");
@@ -2247,68 +2323,84 @@ pub(crate) mod tests {
         // No way to take the symbol of: it stays below the minimum of a stairway.
         let set = isom();
         let objects = vec![
-            area(&set, "501", (0.0, -5.0), (10.0, 5.0)),
-            line(&set, "532", &[(10.0, 0.0), (10.6, 0.0)]),
-            area(&set, "501", (10.6, -5.0), (20.0, 5.0)),
+            area(&set, codes::PAVED_AREA_BORDERED, (0.0, -5.0), (10.0, 5.0)),
+            line(&set, codes::FOREST_STAIRWAY, &[(10.0, 0.0), (10.6, 0.0)]),
+            area(&set, codes::PAVED_AREA_BORDERED, (10.6, -5.0), (20.0, 5.0)),
         ];
         let (out, report) = run(&set, objects);
         assert_eq!(report.too_small, 1, "{report:?}");
-        assert!(of_code(&set, &out, "532").is_empty(), "{out:?}");
+        assert!(
+            of_code(&set, &out, codes::FOREST_STAIRWAY).is_empty(),
+            "{out:?}"
+        );
     }
 
     #[test]
     fn a_short_stair_from_a_path_to_an_area_that_is_not_paved_goes() {
         // Open land, the same way round as the paved case: only 501 counts.
         let set = isom();
-        let path = line(&set, "505", &[(0.0, 0.0), (10.0, 0.0)]);
-        let stair = line(&set, "532", &[(10.0, 0.0), (10.6, 0.0)]);
-        let open = area(&set, "401", (10.6, -5.0), (20.0, 5.0));
+        let path = line(&set, codes::FOOTPATH, &[(0.0, 0.0), (10.0, 0.0)]);
+        let stair = line(&set, codes::FOREST_STAIRWAY, &[(10.0, 0.0), (10.6, 0.0)]);
+        let open = area(&set, codes::OPEN_LAND, (10.6, -5.0), (20.0, 5.0));
         let (out, report) = run(&set, vec![path, stair, open]);
         assert_eq!(report.too_small, 1, "{report:?}");
-        assert!(of_code(&set, &out, "532").is_empty(), "{out:?}");
+        assert!(
+            of_code(&set, &out, codes::FOREST_STAIRWAY).is_empty(),
+            "{out:?}"
+        );
     }
 
     #[test]
     fn a_short_stair_that_ends_short_of_a_paved_area_goes() {
         let set = isom();
-        let path = line(&set, "505", &[(0.0, 0.0), (10.0, 0.0)]);
-        let stair = line(&set, "532", &[(10.0, 0.0), (10.6, 0.0)]);
-        let paved = area(&set, "501", (15.0, -5.0), (20.0, 5.0));
+        let path = line(&set, codes::FOOTPATH, &[(0.0, 0.0), (10.0, 0.0)]);
+        let stair = line(&set, codes::FOREST_STAIRWAY, &[(10.0, 0.0), (10.6, 0.0)]);
+        let paved = area(&set, codes::PAVED_AREA_BORDERED, (15.0, -5.0), (20.0, 5.0));
         let (out, report) = run(&set, vec![path, stair, paved]);
         assert_eq!(report.too_small, 1, "{report:?}");
-        assert!(of_code(&set, &out, "532").is_empty(), "{out:?}");
+        assert!(
+            of_code(&set, &out, codes::FOREST_STAIRWAY).is_empty(),
+            "{out:?}"
+        );
     }
 
     #[test]
     fn a_short_stair_with_a_way_at_its_second_end_alone_goes() {
         let set = isom();
-        let stair = line(&set, "532", &[(10.0, 0.0), (10.6, 0.0)]);
-        let path = line(&set, "505", &[(10.6, 0.0), (20.0, 0.0)]);
+        let stair = line(&set, codes::FOREST_STAIRWAY, &[(10.0, 0.0), (10.6, 0.0)]);
+        let path = line(&set, codes::FOOTPATH, &[(10.6, 0.0), (20.0, 0.0)]);
         let (out, report) = run(&set, vec![stair, path]);
         assert_eq!(report.too_small, 1, "{report:?}");
-        assert!(of_code(&set, &out, "532").is_empty(), "{out:?}");
+        assert!(
+            of_code(&set, &out, codes::FOREST_STAIRWAY).is_empty(),
+            "{out:?}"
+        );
     }
 
     #[test]
     fn a_short_stair_from_a_path_to_a_long_stair_alone_goes() {
         // The long stair stays, but it is no way to take the symbol of.
         let set = isom();
-        let path = line(&set, "505", &[(0.0, 0.0), (10.0, 0.0)]);
-        let stair = line(&set, "532", &[(10.0, 0.0), (10.6, 0.0)]);
-        let long = line(&set, "532", &[(10.6, -5.0), (10.6, 5.0)]);
+        let path = line(&set, codes::FOOTPATH, &[(0.0, 0.0), (10.0, 0.0)]);
+        let stair = line(&set, codes::FOREST_STAIRWAY, &[(10.0, 0.0), (10.6, 0.0)]);
+        let long = line(&set, codes::FOREST_STAIRWAY, &[(10.6, -5.0), (10.6, 5.0)]);
         let (out, report) = run(&set, vec![path, stair, long]);
         assert_eq!(report.too_small, 1, "{report:?}");
-        assert_eq!(of_code(&set, &out, "532").len(), 1, "{out:?}");
+        assert_eq!(
+            of_code(&set, &out, codes::FOREST_STAIRWAY).len(),
+            1,
+            "{out:?}"
+        );
     }
 
     #[test]
     fn two_short_stairs_do_not_keep_each_other() {
         // The end of the second touches the middle of the first; no way that stays is near.
         let set = isom();
-        let long = line(&set, "505", &[(0.0, 20.0), (20.0, 20.0)]);
+        let long = line(&set, codes::FOOTPATH, &[(0.0, 20.0), (20.0, 20.0)]);
         let objects = vec![
-            line(&set, "532", &[(0.0, 0.0), (0.4, 0.0)]),
-            line(&set, "532", &[(0.2, 0.0), (0.2, 0.4)]),
+            line(&set, codes::FOREST_STAIRWAY, &[(0.0, 0.0), (0.4, 0.0)]),
+            line(&set, codes::FOREST_STAIRWAY, &[(0.2, 0.0), (0.2, 0.4)]),
             long.clone(),
         ];
         let (out, report) = run(&set, objects);
@@ -2320,8 +2412,8 @@ pub(crate) mod tests {
     fn pieces_of_a_stair_are_joined_before_the_minimum() {
         let set = isom();
         let objects = vec![
-            line(&set, "532", &[(0.0, 0.0), (0.8, 0.0)]),
-            line(&set, "532", &[(0.8, 0.0), (1.6, 0.0)]),
+            line(&set, codes::FOREST_STAIRWAY, &[(0.0, 0.0), (0.8, 0.0)]),
+            line(&set, codes::FOREST_STAIRWAY, &[(0.8, 0.0), (1.6, 0.0)]),
         ];
         let (out, report) = run(&set, objects);
         assert_eq!(out.len(), 1, "{out:?}");
@@ -2334,9 +2426,9 @@ pub(crate) mod tests {
         // The piece before the opening is shorter than what the widening takes from that end.
         let set = SymbolSet::issprom_2019();
         let objects = vec![
-            line(&set, "518", &[(0.0, 0.0), (10.0, 0.0)]),
-            line(&set, "518", &[(10.0, 0.0), (10.2, 0.0)]),
-            line(&set, "518", &[(10.6, 0.0), (20.0, 0.0)]),
+            line(&set, codes::IMPASSABLE_FENCE, &[(0.0, 0.0), (10.0, 0.0)]),
+            line(&set, codes::IMPASSABLE_FENCE, &[(10.0, 0.0), (10.2, 0.0)]),
+            line(&set, codes::IMPASSABLE_FENCE, &[(10.6, 0.0), (20.0, 0.0)]),
         ];
         let (out, report) = train(objects, None, MapKind::Sprint, &georef_at(4000), &set);
         assert_eq!(out.len(), 2, "{out:?}");
@@ -2349,8 +2441,8 @@ pub(crate) mod tests {
     fn a_fence_along_stairs_stays_whole() {
         let set = isom();
         let objects = vec![
-            line(&set, "532", &[(0.0, 0.0), (10.0, 0.0)]),
-            line(&set, "518", &[(0.0, 0.3), (10.0, 0.3)]),
+            line(&set, codes::FOREST_STAIRWAY, &[(0.0, 0.0), (10.0, 0.0)]),
+            line(&set, codes::IMPASSABLE_FENCE, &[(0.0, 0.3), (10.0, 0.3)]),
         ];
         let (out, report) = run(&set, objects.clone());
         assert_eq!(out, objects);
@@ -2363,7 +2455,7 @@ pub(crate) mod tests {
         let objects: Vec<MapObject> = (0..5)
             .map(|k| {
                 let x = 4.0 * f64::from(k);
-                line(&set, "505", &[(x, 0.0), (x + 4.0, 0.0)])
+                line(&set, codes::FOOTPATH, &[(x, 0.0), (x + 4.0, 0.0)])
             })
             .collect();
         let (out, report) = run(&set, objects);
@@ -2376,10 +2468,10 @@ pub(crate) mod tests {
     fn carriageways_and_tracks_beyond_the_gap_are_left_alone() {
         let set = isom();
         let objects = vec![
-            line(&set, "502", &[(0.0, 0.0), (30.0, 0.0)]),
-            line(&set, "502", &[(0.0, 1.0), (30.0, 1.0)]),
-            line(&set, "509", &[(0.0, 20.0), (30.0, 20.0)]),
-            line(&set, "509", &[(0.0, 21.0), (30.0, 21.0)]),
+            line(&set, codes::WIDE_ROAD, &[(0.0, 0.0), (30.0, 0.0)]),
+            line(&set, codes::WIDE_ROAD, &[(0.0, 1.0), (30.0, 1.0)]),
+            line(&set, codes::FOREST_RAILWAY, &[(0.0, 20.0), (30.0, 20.0)]),
+            line(&set, codes::FOREST_RAILWAY, &[(0.0, 21.0), (30.0, 21.0)]),
         ];
         let (out, report) = run(&set, objects.clone());
         assert_eq!(out, objects);
@@ -2390,14 +2482,22 @@ pub(crate) mod tests {
     fn no_apart_conflict_is_left() {
         let set = isom();
         let objects = vec![
-            line(&set, "306", &[(0.0, 0.0), (30.0, 0.0)]),
-            line(&set, "104", &[(-5.0, 0.2), (12.0, 0.2), (12.0, 15.0)]),
-            line(&set, "505", &[(0.0, 10.0), (40.0, 10.0)]),
-            line(&set, "518", &[(20.0, 2.0), (20.0, 10.0), (35.0, 10.2)]),
-            area(&set, "521", (22.0, 12.0), (30.0, 20.0)),
-            point(&set, "526", (26.0, 16.0)),
-            point(&set, "526", (26.0, 11.0)),
-            line(&set, "101", &[(0.0, 20.5), (40.0, 20.5)]),
+            line(&set, codes::MINOR_WATERCOURSE, &[(0.0, 0.0), (30.0, 0.0)]),
+            line(
+                &set,
+                codes::EARTH_BANK,
+                &[(-5.0, 0.2), (12.0, 0.2), (12.0, 15.0)],
+            ),
+            line(&set, codes::FOOTPATH, &[(0.0, 10.0), (40.0, 10.0)]),
+            line(
+                &set,
+                codes::IMPASSABLE_FENCE,
+                &[(20.0, 2.0), (20.0, 10.0), (35.0, 10.2)],
+            ),
+            area(&set, codes::BUILDING, (22.0, 12.0), (30.0, 20.0)),
+            point(&set, codes::MONUMENT, (26.0, 16.0)),
+            point(&set, codes::MONUMENT, (26.0, 11.0)),
+            line(&set, codes::CONTOUR, &[(0.0, 20.5), (40.0, 20.5)]),
         ];
         let (out, report) = run(&set, objects);
         assert_eq!(apart_left(&set, &out), Vec::new(), "{out:?}");
@@ -2421,13 +2521,34 @@ pub(crate) mod tests {
             (SymbolSet::school_2019(), MapKind::Schoolyard, 1000),
             (SymbolSet::issprom_2019(), MapKind::Sprint, 4000),
         ] {
-            let path = first_code(&set, &["505", "505.1", "501.6"]);
-            let fence = first_code(&set, &["518", "516", "515"]);
-            let mark = first_code(&set, &["526", "531", "528"]);
+            let path = first_code(
+                &set,
+                &[
+                    codes::FOOTPATH,
+                    codes::UNPAVED_PATH_1_4M,
+                    codes::PAVED_PATH_1_4M,
+                ],
+            );
+            let fence = first_code(
+                &set,
+                &[
+                    codes::IMPASSABLE_FENCE,
+                    codes::FENCE,
+                    codes::IMPASSABLE_WALL,
+                ],
+            );
+            let mark = first_code(
+                &set,
+                &[
+                    codes::MONUMENT,
+                    codes::PROMINENT_OBJECT,
+                    codes::PROMINENT_LINE,
+                ],
+            );
             let objects = vec![
                 line(&set, path, &[(0.0, 0.0), (20.0, 0.0)]),
                 line(&set, fence, &[(0.0, 0.1), (20.0, 0.1)]),
-                area(&set, "521", (0.0, 5.0), (10.0, 10.0)),
+                area(&set, codes::BUILDING, (0.0, 5.0), (10.0, 10.0)),
                 point(&set, mark, (5.0, 7.5)),
             ];
             let measured = |objects: &[MapObject]| -> usize {
@@ -2462,10 +2583,10 @@ pub(crate) mod tests {
         // half a millimetre, so give way cuts it there. A path ends on the fence just inside
         // the stretch cut out; after the cut its end is drawn onto the end of the fence piece.
         let set = isom();
-        let fence = line(&set, "518", &[(0.0, 0.0), (40.0, 0.0)]);
-        let ditch = line(&set, "306", &[(10.0, 0.0), (30.0, 0.0)]);
+        let fence = line(&set, codes::IMPASSABLE_FENCE, &[(0.0, 0.0), (40.0, 0.0)]);
+        let ditch = line(&set, codes::MINOR_WATERCOURSE, &[(10.0, 0.0), (30.0, 0.0)]);
         let (alone, _) = run(&set, vec![fence.clone(), ditch.clone()]);
-        let pieces = of_code(&set, &alone, "518");
+        let pieces = of_code(&set, &alone, codes::IMPASSABLE_FENCE);
         let cut_at = pieces
             .iter()
             .map(|p| end_mm(p, true).0.max(end_mm(p, false).0))
@@ -2473,9 +2594,9 @@ pub(crate) mod tests {
             .fold(f64::MIN, f64::max);
         assert!((9.0..10.0).contains(&cut_at), "{pieces:?}");
         let x = cut_at + 0.1;
-        let path = line(&set, "505", &[(x, 10.0), (x, 0.0)]);
+        let path = line(&set, codes::FOOTPATH, &[(x, 10.0), (x, 0.0)]);
         let (out, report) = run(&set, vec![fence, ditch, path]);
-        let paths = of_code(&set, &out, "505");
+        let paths = of_code(&set, &out, codes::FOOTPATH);
         assert_eq!(paths.len(), 1, "{out:?}");
         let end = end_mm(paths[0], true);
         assert!(
@@ -2493,14 +2614,14 @@ pub(crate) mod tests {
         // the path that ended on it beyond the ditch is left with a free end.
         let set = isom();
         let bank = tagged(
-            line(&set, "104", &[(0.0, 0.0), (20.0, 0.0)]),
+            line(&set, codes::EARTH_BANK, &[(0.0, 0.0), (20.0, 0.0)]),
             "freemapper:source_id",
             "bank",
         );
-        let ditch = line(&set, "306", &[(0.0, 0.0), (12.0, 0.0)]);
+        let ditch = line(&set, codes::MINOR_WATERCOURSE, &[(0.0, 0.0), (12.0, 0.0)]);
         let path = tagged(
             tagged(
-                line(&set, "505", &[(18.0, 10.0), (18.0, 0.0)]),
+                line(&set, codes::FOOTPATH, &[(18.0, 10.0), (18.0, 0.0)]),
                 "freemapper:source",
                 "osm",
             ),
@@ -2509,18 +2630,18 @@ pub(crate) mod tests {
         );
         let (out, report) = run(&set, vec![bank, ditch, path.clone()]);
         assert_eq!(
-            of_code(&set, &out, "104"),
+            of_code(&set, &out, codes::EARTH_BANK),
             Vec::<&MapObject>::new(),
             "{out:?}"
         );
-        assert_eq!(of_code(&set, &out, "505"), vec![&path]);
+        assert_eq!(of_code(&set, &out, codes::FOOTPATH), vec![&path]);
         assert_eq!(report.gave_way, 1, "{report:?}");
         // The report names it, and an end on an earth bank is no break of the way network.
         assert_eq!(
             report.free_ends,
             [FreeEnd {
                 source_id: Some("osm/way/1".to_string()),
-                symbol: "505".to_string(),
+                symbol: codes::FOOTPATH.to_string(),
                 at: (PaperMm(18.0), PaperMm(0.0)),
                 touched: vec!["bank".to_string()],
                 between_ways: false,
@@ -2535,13 +2656,13 @@ pub(crate) mod tests {
         // 1:10 000) whose ends meet nothing: it goes, and the end is a break of the way network.
         let set = isom();
         let short = tagged(
-            line(&set, "505", &[(0.0, 0.0), (4.0, 0.0)]),
+            line(&set, codes::FOOTPATH, &[(0.0, 0.0), (4.0, 0.0)]),
             "freemapper:source_id",
             "t",
         );
-        let path = line(&set, "505", &[(2.0, 10.0), (2.0, 0.0)]);
+        let path = line(&set, codes::FOOTPATH, &[(2.0, 10.0), (2.0, 0.0)]);
         let (out, report) = run(&set, vec![short, path.clone()]);
-        assert_eq!(of_code(&set, &out, "505"), [&path], "{out:?}");
+        assert_eq!(of_code(&set, &out, codes::FOOTPATH), [&path], "{out:?}");
         assert_eq!(
             (report.free_way_ends(), report.free_other_ends()),
             (1, 0),
@@ -2553,16 +2674,22 @@ pub(crate) mod tests {
     #[test]
     fn a_fence_below_three_millimetres_on_the_map_is_drawn_as_a_wall() {
         let set = isom();
-        let fence = line(&set, "518", &[(0.0, 0.0), (0.0, 2.0)]);
-        let long = line(&set, "518", &[(5.0, 0.0), (5.0, 30.0)]);
+        let fence = line(&set, codes::IMPASSABLE_FENCE, &[(0.0, 0.0), (0.0, 2.0)]);
+        let long = line(&set, codes::IMPASSABLE_FENCE, &[(5.0, 0.0), (5.0, 30.0)]);
         let mut objects = vec![fence, long];
         crate::build::gates::walls_for_short_fences(
             &mut objects,
             &set,
             SymbolScale::new(MapKind::Forest, SCALE),
         );
-        assert_eq!(objects[0].symbol_id, set.id_for_code("515").unwrap());
-        assert_eq!(objects[1].symbol_id, set.id_for_code("518").unwrap());
+        assert_eq!(
+            objects[0].symbol_id,
+            set.id_for_code(codes::IMPASSABLE_WALL).unwrap()
+        );
+        assert_eq!(
+            objects[1].symbol_id,
+            set.id_for_code(codes::IMPASSABLE_FENCE).unwrap()
+        );
     }
 
     #[test]
@@ -2576,8 +2703,16 @@ pub(crate) mod tests {
             o.tags = vec![("freemapper:source_id".to_string(), "way/1".to_string())];
             o
         };
-        let stretch = tagged(line(&set, "518", &[(0.0, 0.0), (0.0, 2.0)]));
-        let rest = tagged(line(&set, "518", &[(0.0, 3.0), (0.0, 30.0)]));
+        let stretch = tagged(line(
+            &set,
+            codes::IMPASSABLE_FENCE,
+            &[(0.0, 0.0), (0.0, 2.0)],
+        ));
+        let rest = tagged(line(
+            &set,
+            codes::IMPASSABLE_FENCE,
+            &[(0.0, 3.0), (0.0, 30.0)],
+        ));
         let whole = too_small(
             &[stretch.clone(), rest],
             &classes,
@@ -2609,16 +2744,18 @@ pub(crate) mod tests {
         let classes = Classes::of(&set);
         let georef = georef_at(SCALE);
         let ways = [
-            line(&set, "506", &[(20.0, -20.0), (20.0, 0.0)]),
-            line(&set, "505", &[(20.0, 0.0), (22.0, 0.0)]),
-            line(&set, "506", &[(22.0, 0.0), (22.0, 20.0)]),
+            line(&set, codes::SMALL_FOOTPATH, &[(20.0, -20.0), (20.0, 0.0)]),
+            line(&set, codes::FOOTPATH, &[(20.0, 0.0), (22.0, 0.0)]),
+            line(&set, codes::SMALL_FOOTPATH, &[(22.0, 0.0), (22.0, 20.0)]),
         ];
         let reach = MAX_SHIFT_MM.0 + gap(MapKind::Forest, SCALE).0;
         for linked in [false, true] {
             let mut objects = ways.to_vec();
             let mut junctions = Junctions::record(&mut objects, &classes, &georef);
-            objects[0].coords = line(&set, "506", &[(19.7, -20.0), (19.7, 0.0)]).coords;
-            objects[2].coords = line(&set, "506", &[(22.3, 0.0), (22.3, 20.0)]).coords;
+            objects[0].coords =
+                line(&set, codes::SMALL_FOOTPATH, &[(19.7, -20.0), (19.7, 0.0)]).coords;
+            objects[2].coords =
+                line(&set, codes::SMALL_FOOTPATH, &[(22.3, 0.0), (22.3, 20.0)]).coords;
             junctions::set_aside(&mut objects);
             let links = if linked {
                 junctions.links(&objects, junctions::ASIDE_TAG, reach)
@@ -2671,7 +2808,7 @@ pub(crate) mod tests {
         let georef = georef_at(SCALE);
         let ring = line(
             &set,
-            "505",
+            codes::FOOTPATH,
             &[
                 (10.15, 0.0),
                 (10.3, 0.0),
@@ -2681,13 +2818,16 @@ pub(crate) mod tests {
                 (10.15, 0.0),
             ],
         );
-        let mut objects = vec![line(&set, "505", &[(10.0, -20.0), (10.0, 0.0)]), ring];
+        let mut objects = vec![
+            line(&set, codes::FOOTPATH, &[(10.0, -20.0), (10.0, 0.0)]),
+            ring,
+        ];
         let mut junctions = Junctions::record(&mut objects, &classes, &georef);
         let path = objects.remove(0);
         let mut far = path.clone();
-        far.coords = line(&set, "505", &[(10.0, -20.0), (10.0, -10.5)]).coords;
+        far.coords = line(&set, codes::FOOTPATH, &[(10.0, -20.0), (10.0, -10.5)]).coords;
         let mut near = path;
-        near.coords = line(&set, "505", &[(10.0, -9.5), (10.0, 0.0)]).coords;
+        near.coords = line(&set, codes::FOOTPATH, &[(10.0, -9.5), (10.0, 0.0)]).coords;
         objects.extend([far, near]);
         let reach = MAX_SHIFT_MM.0 + gap(MapKind::Forest, SCALE).0;
         junctions.follow(&objects, junctions::JUNCTION_TAG, reach + TOLERANCE_MM.0);
@@ -2712,7 +2852,7 @@ pub(crate) mod tests {
         let set = isom();
         let ring = line(
             &set,
-            "505",
+            codes::FOOTPATH,
             &[
                 (10.15, 0.0),
                 (10.3, 0.0),
@@ -2723,9 +2863,9 @@ pub(crate) mod tests {
             ],
         );
         let objects = vec![
-            line(&set, "505", &[(10.0, -10.0), (10.0, 0.0)]),
+            line(&set, codes::FOOTPATH, &[(10.0, -10.0), (10.0, 0.0)]),
             ring.clone(),
-            line(&set, "505", &[(10.3, 10.3), (10.3, 0.3)]),
+            line(&set, codes::FOOTPATH, &[(10.3, 10.3), (10.3, 0.3)]),
         ];
         let xy = |o: &MapObject| o.coords.iter().map(|c| (c.x, c.y)).collect::<Vec<_>>();
         let has_ring = |out: &[MapObject]| out.iter().any(|o| xy(o) == xy(&ring));
@@ -2734,7 +2874,7 @@ pub(crate) mod tests {
         assert!(has_ring(&out), "{out:?}");
         // A ring that one path ends on goes, as before.
         let objects = vec![
-            line(&set, "505", &[(10.0, -10.0), (10.0, 0.0)]),
+            line(&set, codes::FOOTPATH, &[(10.0, -10.0), (10.0, 0.0)]),
             ring.clone(),
         ];
         let (out, report) = run(&set, objects);
@@ -2824,11 +2964,15 @@ pub(crate) mod tests {
             if x < 5.0 { 1.0 } else { 0.0 }
         });
         for (key, value) in [PARK, ("freemapper:osm", "leisure=park; name=Stadtwald")] {
-            let park = tagged(area(&set, "401", (0.0, 0.0), (10.0, 10.0)), key, value);
+            let park = tagged(
+                area(&set, codes::OPEN_LAND, (0.0, 0.0), (10.0, 10.0)),
+                key,
+                value,
+            );
             let (out, report) = run_with(&set, vec![park], &tree_cover);
             assert_eq!(out.len(), 1, "{key}: {out:?}");
             let half = &out[0];
-            assert_eq!(half.symbol_id, set.id_for_code("401").unwrap());
+            assert_eq!(half.symbol_id, set.id_for_code(codes::OPEN_LAND).unwrap());
             assert!((area_mm2(half) - 50.0).abs() < 3.0, "{}", area_mm2(half));
             let west = half.coords.iter().map(|c| c.x).min().unwrap();
             assert!(west > 4_700, "{west}");
@@ -2878,13 +3022,17 @@ pub(crate) mod tests {
         let georef = georef_at(SCALE);
         let tree_cover = cover(&georef, (0.0, 0.0), (10.0, 10.0), |_, _| 1.0);
         let meadow = tagged(
-            area(&set, "401", (0.0, 0.0), (10.0, 10.0)),
+            area(&set, codes::OPEN_LAND, (0.0, 0.0), (10.0, 10.0)),
             "freemapper:nutzart",
             "Landwirtschaft / Grünland",
         );
-        let rough = tagged(area(&set, "403", (0.0, 0.0), (10.0, 10.0)), PARK.0, PARK.1);
+        let rough = tagged(
+            area(&set, codes::ROUGH_OPEN_LAND, (0.0, 0.0), (10.0, 10.0)),
+            PARK.0,
+            PARK.1,
+        );
         let osm_meadow = tagged(
-            area(&set, "401", (0.0, 0.0), (10.0, 10.0)),
+            area(&set, codes::OPEN_LAND, (0.0, 0.0), (10.0, 10.0)),
             "freemapper:osm",
             "landuse=meadow",
         );
@@ -2897,7 +3045,11 @@ pub(crate) mod tests {
     #[test]
     fn without_tree_cover_nothing_changes() {
         let set = isom();
-        let park = tagged(area(&set, "401", (0.0, 0.0), (10.0, 10.0)), PARK.0, PARK.1);
+        let park = tagged(
+            area(&set, codes::OPEN_LAND, (0.0, 0.0), (10.0, 10.0)),
+            PARK.0,
+            PARK.1,
+        );
         let (out, report) = run(&set, vec![park.clone()]);
         assert_eq!(out, vec![park]);
         assert_eq!(report, TrainingReport::default());
@@ -2908,7 +3060,11 @@ pub(crate) mod tests {
         let set = isom();
         let georef = georef_at(SCALE);
         let tree_cover = cover(&georef, (0.0, 0.0), (10.0, 10.0), |_, _| f32::NAN);
-        let park = tagged(area(&set, "401", (0.0, 0.0), (10.0, 10.0)), PARK.0, PARK.1);
+        let park = tagged(
+            area(&set, codes::OPEN_LAND, (0.0, 0.0), (10.0, 10.0)),
+            PARK.0,
+            PARK.1,
+        );
         let (out, report) = run_with(&set, vec![park.clone()], &tree_cover);
         assert_eq!(out, vec![park]);
         assert_eq!(report.open_land_cut, 0, "{report:?}");
@@ -2927,7 +3083,11 @@ pub(crate) mod tests {
             let tree_cover = cover(&georef, (0.0, 0.0), (side, side), |x, y| {
                 if inside(x) && inside(y) { 0.0 } else { 1.0 }
             });
-            let park = tagged(area(&set, "401", (0.0, 0.0), (side, side)), PARK.0, PARK.1);
+            let park = tagged(
+                area(&set, codes::OPEN_LAND, (0.0, 0.0), (side, side)),
+                PARK.0,
+                PARK.1,
+            );
             let (out, report) = train(vec![park.clone()], Some(&tree_cover), kind, &georef, &set);
             assert_eq!(out, vec![park], "{}", set.name);
             assert_eq!(report.open_land_cut, 0, "{}: {report:?}", set.name);
@@ -2946,7 +3106,11 @@ pub(crate) mod tests {
                 0.9
             }
         });
-        let park = tagged(area(&set, "401", (0.0, 0.0), (10.0, 10.0)), PARK.0, PARK.1);
+        let park = tagged(
+            area(&set, codes::OPEN_LAND, (0.0, 0.0), (10.0, 10.0)),
+            PARK.0,
+            PARK.1,
+        );
         let (out, report) = run_with(&set, vec![park], &tree_cover);
         assert_eq!(out, Vec::new());
         assert_eq!(report.open_land_cut, 1, "{report:?}");
@@ -2957,11 +3121,11 @@ pub(crate) mod tests {
     fn the_report_counts_what_is_left() {
         let set = isom();
         // Two paths side by side merge; a railway beside a road is left (not alike, no tram).
-        let road = line(&set, "503", &[(0.0, 10.0), (20.0, 10.0)]);
-        let railway = line(&set, "509", &[(0.0, 10.6), (20.0, 10.6)]);
+        let road = line(&set, codes::ROAD, &[(0.0, 10.0), (20.0, 10.0)]);
+        let railway = line(&set, codes::FOREST_RAILWAY, &[(0.0, 10.6), (20.0, 10.6)]);
         let objects = vec![
-            line(&set, "505", &[(0.0, 0.0), (20.0, 0.0)]),
-            line(&set, "505", &[(0.0, 0.3), (20.0, 0.3)]),
+            line(&set, codes::FOOTPATH, &[(0.0, 0.0), (20.0, 0.0)]),
+            line(&set, codes::FOOTPATH, &[(0.0, 0.3), (20.0, 0.3)]),
             road.clone(),
             railway.clone(),
         ];
@@ -2980,11 +3144,11 @@ pub(crate) mod tests {
         // tolerance.
         let set = isom();
         let first_end = |y: f64| {
-            let fence = line(&set, "518", &[(0.0, 0.0), (0.0, 30.0)]);
-            let path = line(&set, "505", &[(0.0, 0.0), (20.0, 0.0)]);
+            let fence = line(&set, codes::IMPASSABLE_FENCE, &[(0.0, 0.0), (0.0, 30.0)]);
+            let path = line(&set, codes::FOOTPATH, &[(0.0, 0.0), (20.0, 0.0)]);
             let road = line(
                 &set,
-                "503",
+                codes::ROAD,
                 &[
                     (-0.05, 15.0),
                     (-0.05, 10.0),
@@ -2994,7 +3158,7 @@ pub(crate) mod tests {
                 ],
             );
             let (out, report) = run(&set, vec![fence, path, road]);
-            let end = of_code(&set, &out, "518")
+            let end = of_code(&set, &out, codes::IMPASSABLE_FENCE)
                 .iter()
                 .map(|piece| end_mm(piece, false).1)
                 .fold(f64::MAX, f64::min);

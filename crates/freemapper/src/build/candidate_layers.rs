@@ -12,6 +12,7 @@ use crate::build::assembly::outline_symbol_id;
 use crate::build::canopy::is_canopy;
 use crate::build::content::{Classifier, Group};
 use crate::omap::{MapObject, SymbolSet};
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 
 /// One candidate layer, a template map of its own.
@@ -149,7 +150,7 @@ impl CandidateLayer {
 /// of no code goes to features.
 fn layer_of(o: &MapObject, classifier: &Classifier, symbol_set: &SymbolSet) -> CandidateLayer {
     let code = symbol_set.code_for_id(o.symbol_id);
-    if code == Some("522") && is_canopy(o) {
+    if code == Some(codes::CANOPY) && is_canopy(o) {
         return CandidateLayer::Features;
     }
     let group = classifier.group(o);

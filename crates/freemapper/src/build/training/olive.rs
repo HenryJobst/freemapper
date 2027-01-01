@@ -4,6 +4,7 @@
 //! 2026-11-14, "Inside olive green").
 
 use crate::build::geometry::{distance_by_sqrt, distance_to_line_by_sqrt};
+use freemapper_adapter_api::codes;
 use std::collections::{BTreeMap, BTreeSet};
 
 use geo::line_intersection::{LineIntersection, line_intersection};
@@ -34,11 +35,11 @@ pub const WAY_STUB_MM: PaperMm = PaperMm(1.0);
 /// The `freemapper:generalized` value of a piece [`clear_olive`] cut.
 const CUT_INSIDE: &str = "cut: inside olive green";
 /// Area that shall not be entered: the olive green of [`clear_olive`].
-pub(super) const OLIVE_CODE: &str = "520";
+pub(super) const OLIVE_CODE: &str = codes::NO_ENTRY_AREA;
 /// Canopy: roofs, carports and the passages through buildings.
-const CANOPY_CODE: &str = "522";
+const CANOPY_CODE: &str = codes::CANOPY;
 /// Impassable wall and impassable fence: they bar a way into the olive green.
-const IMPASSABLE_CODES: [&str; 2] = ["515", "518"];
+const IMPASSABLE_CODES: [&str; 2] = [codes::IMPASSABLE_WALL, codes::IMPASSABLE_FENCE];
 /// Step 4: inside olive green the training map draws no details (spec 2026-11-14, "Inside olive
 /// green"). The olive green is the union of the [`OLIVE_CODE`] objects; what lies within
 /// [`OLIVE_EDGE_MM`] of its edge is on the edge and stays, so the step works on the union shrunk

@@ -1,4 +1,4 @@
-# ADR 0327: One definition of a closed map object
+# ADR 0331: One definition of a closed map object
 
 Date: 2027-01-01
 

@@ -13,6 +13,7 @@ pub mod alkis;
 pub mod auth;
 pub mod cache;
 pub mod clock;
+pub mod codes;
 pub mod credit;
 pub mod env;
 pub mod error;

@@ -11,6 +11,7 @@
 //! is neither and nothing changes.
 
 use crate::build::geometry::line_length_by_sqrt;
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 use geo::{Area as _, BooleanOps as _, BoundingRect as _, Buffer as _, Intersects as _};
 use geo_types::{LineString, MultiLineString, MultiPolygon, Polygon, Rect};
@@ -30,9 +31,9 @@ use crate::render::geometry::parts;
 use super::{OPEN_LAND_MIN_FOREST, OPEN_LAND_MIN_SPRINT};
 
 /// The street area: 501.5 paved area, light traffic.
-const STREET_CODE: &str = "501.5";
+const STREET_CODE: &str = codes::PAVED_AREA;
 /// The edge of a paved area, the symbol of the survey's kerb lines.
-const EDGE_CODE: &str = "501.1";
+const EDGE_CODE: &str = codes::PAVED_EDGE;
 /// The `freemapper:source` of a kerb line of the street survey.
 const KERB_SOURCE: &str = "geoportal-berlin/sb-bordstein";
 

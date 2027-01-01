@@ -9,6 +9,7 @@
 //! is 405 on a sprint map where no land use lies (ADR 0294).
 
 use chrono::NaiveDate;
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 use freemapper_sources::land_class::{LandClass, land_class};
 use geo::{Area as _, BooleanOps as _, BoundingRect as _, Intersects as _};
@@ -29,17 +30,17 @@ use crate::sources::osm::{OsmFeature, OsmGeometry};
 use freemapper_sources::alkis_source::spelling_key;
 
 /// ISSprOM 401 open land.
-pub const OPEN_LAND_CODE: &str = "401";
+pub const OPEN_LAND_CODE: &str = codes::OPEN_LAND;
 /// ISSprOM 403 rough open land.
-const ROUGH_OPEN_LAND_CODE: &str = "403";
+const ROUGH_OPEN_LAND_CODE: &str = codes::ROUGH_OPEN_LAND;
 /// ISSprOM 405 forest.
-const FOREST_CODE: &str = "405";
+const FOREST_CODE: &str = codes::FOREST;
 /// ISOM and ISSprOM 214 bare rock.
-const BARE_ROCK_CODE: &str = "214";
+const BARE_ROCK_CODE: &str = codes::BARE_ROCK;
 /// ISOM and ISSprOM 210 stony ground (scree).
-const STONY_GROUND_CODE: &str = "210";
+const STONY_GROUND_CODE: &str = codes::STONY_GROUND;
 /// ISOM and ISSprOM 208 boulder field.
-const BOULDER_FIELD_CODE: &str = "208";
+const BOULDER_FIELD_CODE: &str = codes::BOULDER_FIELD;
 /// The symbols of rock, scree and boulders of swissTLM3D.
 const ROCK_CODES: [&str; 3] = [BARE_ROCK_CODE, STONY_GROUND_CODE, BOULDER_FIELD_CODE];
 

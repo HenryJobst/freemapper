@@ -6,6 +6,7 @@
 //! area, a 405 gets a 416 boundary so that it shows), and no point is shown in an area that shall
 //! not be entered (520).
 
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
@@ -35,7 +36,7 @@ use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet, closed_ring};
 pub const POINT_GAP_MM: SymbolMm = LINE_GAP_MM;
 /// The crown diameter (ground metres) of a tree whose source gives none: the Berlin rule draws a
 /// crown of 10 m or more as 417 (ADR 0051).
-pub const DEFAULT_CROWN_M: [(&str, f64); 2] = [("417", 12.0), ("418", 5.0)];
+pub const DEFAULT_CROWN_M: [(&str, f64); 2] = [(codes::LARGE_TREE, 12.0), (codes::SMALL_TREE, 5.0)];
 /// Two trees whose crowns come closer than this on paper (mm) belong to one group: their crowns
 /// touch or nearly touch, a closed canopy, which ISSprOM maps as forest (§4.4, 405). The group
 /// region is closed by the same distance.
@@ -77,11 +78,11 @@ pub const GENERALIZATION_SOURCE: &str = "generalization";
 /// the code, and is left out of the training map.
 pub use freemapper_adapter_api::tags::HIDDEN_KEY;
 /// ISSprOM 520 area that shall not be entered: no point is shown in it.
-pub(crate) const OUT_OF_BOUNDS_CODE: &str = "520";
+pub(crate) const OUT_OF_BOUNDS_CODE: &str = codes::NO_ENTRY_AREA;
 /// The tree symbols, the only points with a group symbol in what the build emits.
-const TREE_CODES: [&str; 2] = ["417", "418"];
+const TREE_CODES: [&str; 2] = [codes::LARGE_TREE, codes::SMALL_TREE];
 /// The large tree stays a point on 402, which allows it to be added (§4.4).
-const LARGE_TREE_CODE: &str = "417";
+const LARGE_TREE_CODE: &str = codes::LARGE_TREE;
 /// Corners of a crown disc.
 const CROWN_SEGMENTS: usize = 32;
 /// Outline simplification tolerance on paper, as for the canopies.
@@ -94,7 +95,12 @@ const PAVED_SHARE: f64 = 0.5;
 const OPEN_LAND_SHARE: f64 = 0.5;
 /// ISSprOM open land: 401 open land, 402 with scattered trees, 403 rough open land, 404 with
 /// scattered trees.
-const OPEN_LAND_CODES: [&str; 4] = ["401", "402", "403", "404"];
+const OPEN_LAND_CODES: [&str; 4] = [
+    codes::OPEN_LAND,
+    codes::OPEN_LAND_SCATTERED_TREES,
+    codes::ROUGH_OPEN_LAND,
+    codes::ROUGH_OPEN_LAND_SCATTERED_TREES,
+];
 /// A cluster whose trees lie in a corridor narrower than this many symbol sizes (the mean of
 /// its trees) is a row ...
 const ROW_WIDTH_SIZES: f64 = 2.0;
@@ -107,7 +113,7 @@ const ROW_ASPECT: f64 = 3.0;
 const ROW_MAX_WIDTH_CROWNS: f64 = 2.0;
 /// 416 distinct vegetation boundary: "a distinct forest edge" (§4.4). It outlines a 405 on the
 /// white base, where the forest's white alone shows nothing.
-const VEGETATION_BOUNDARY_CODE: &str = "416";
+const VEGETATION_BOUNDARY_CODE: &str = codes::VEGETATION_BOUNDARY;
 /// The shortest 416 piece on paper (mm): the norm's minimum length of an isolated 416, five
 /// dots (2.65 mm, §4.4).
 const BOUNDARY_MIN_MM: SymbolMm = SymbolMm(2.65);
@@ -120,18 +126,24 @@ const BOUNDARY_CUT_MM: SymbolMm = SymbolMm(0.1);
 /// lines. A forest never
 /// covers a path (ADR 0069).
 const PATH_WIDTHS_MM: [(&str, SymbolMm); 9] = [
-    ("505.1", SymbolMm(0.55)),
-    ("505.2", SymbolMm(0.70)),
-    ("506", SymbolMm(0.27)),
-    ("507", SymbolMm(0.27)),
-    ("501.6", SymbolMm(0.55)),
-    ("501.7", SymbolMm(0.70)),
-    ("501.8", SymbolMm(1.0)),
-    ("501.9", SymbolMm(1.2)),
-    ("509.1", SymbolMm(0.55)),
+    (codes::UNPAVED_PATH_1_4M, SymbolMm(0.55)),
+    (codes::UNPAVED_TRACK_2M, SymbolMm(0.70)),
+    (codes::SMALL_FOOTPATH, SymbolMm(0.27)),
+    (codes::INDISTINCT_PATH, SymbolMm(0.27)),
+    (codes::PAVED_PATH_1_4M, SymbolMm(0.55)),
+    (codes::PAVED_PATH_2M, SymbolMm(0.70)),
+    (codes::PAVED_WAY_3M, SymbolMm(1.0)),
+    (codes::PAVED_WAY_4M, SymbolMm(1.2)),
+    (codes::RAILWAY, SymbolMm(0.55)),
 ];
 /// The paved areas among the candidates a 402 or 405 is cut at, like the drawn paving.
-pub(crate) const PAVED_AREA_CODES: [&str; 5] = ["501", "501.5", "501.10", "501.11", "501.3"];
+pub(crate) const PAVED_AREA_CODES: [&str; 5] = [
+    codes::PAVED_AREA_BORDERED,
+    codes::PAVED_AREA,
+    codes::HEAVY_TRAFFIC_BORDERED,
+    codes::HEAVY_TRAFFIC,
+    codes::PAVED_SCATTERED_TREES,
+];
 /// The cell of the grid indexes of the areas (ground metres).
 const GRID_CELL_M: f64 = 100.0;
 /// An area spanning more cells than this is checked for every query instead.
@@ -146,27 +158,27 @@ pub(crate) struct GroupSymbol {
 
 /// 402 open land with scattered trees.
 pub(crate) const SCATTERED_TREES: GroupSymbol = GroupSymbol {
-    code: "402",
+    code: codes::OPEN_LAND_SCATTERED_TREES,
     min_area_mm2: SymbolMm2(6.25),
     min_width_mm: SymbolMm(2.2),
 };
 /// 405 forest: the stricter minimum (openings in screens of other colours), as the build does
 /// not know the surrounding screen.
 pub(crate) const FOREST: GroupSymbol = GroupSymbol {
-    code: "405",
+    code: codes::FOREST,
     min_area_mm2: SymbolMm2(1.0),
     min_width_mm: SymbolMm(0.3),
 };
 /// 405 forest on the white base, outlined by a 416 dotted line: the smallest area a dotted line
 /// may enclose, 1.5 mm across (§3.3), so 1.77 mm² and 1.5 mm wide.
 const BOUNDED_FOREST: GroupSymbol = GroupSymbol {
-    code: "405",
+    code: codes::FOREST,
     min_area_mm2: SymbolMm2(1.77),
     min_width_mm: SymbolMm(1.5),
 };
 /// 501.3 paved area with scattered trees.
 const PAVED_WITH_TREES: GroupSymbol = GroupSymbol {
-    code: "501.3",
+    code: codes::PAVED_SCATTERED_TREES,
     min_area_mm2: SymbolMm2(6.25),
     min_width_mm: SymbolMm(2.2),
 };
@@ -1439,7 +1451,7 @@ pub(crate) mod test_support {
                 for j in 0..rows {
                     let at = (i as f64 * spacing, j as f64 * spacing);
                     let id = format!("t{:02}", trees.len());
-                    trees.push(self.tree("418", source, &id, at, Some(crown)));
+                    trees.push(self.tree(codes::SMALL_TREE, source, &id, at, Some(crown)));
                 }
             }
             trees
@@ -1507,7 +1519,7 @@ pub(crate) mod test_support {
             paved: &[MapObject],
             footprints: &[Polygon<f64>],
         ) -> GeneralizedPoints {
-            let land = self.rect("401", (-200.0, -200.0), (400.0, 400.0));
+            let land = self.rect(codes::OPEN_LAND, (-200.0, -200.0), (400.0, 400.0));
             self.run_with(candidates, map, out_of_bounds, paved, &[land], footprints)
         }
 

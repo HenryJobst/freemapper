@@ -7,6 +7,7 @@
 //! symbol set of the map kind (ISSprOM 2019, the school set or ISOM 2017-2) replaces them by
 //! number ("Load colors and symbols from").
 
+use freemapper_adapter_api::codes;
 use std::collections::{HashMap, HashSet};
 
 use super::file::{OcdSymbolKind, TextAlign};
@@ -16,17 +17,17 @@ use crate::omap::SymbolSet;
 /// freemapper codes whose OCAD number differs from the plain `code × 1000` rule, checked against
 /// OCAD's official ISSprOM 2019-2 set (`docs/ocad/ocd12-reference.md` §9).
 const NUMBERS: [(&str, i32); 11] = [
-    ("501.1", 501_100),
-    ("501.5", 501_001),
-    ("501.10", 501_020),
-    ("505.1", 505_000),
-    ("505.2", 505_001),
-    ("513.1", 513_100),
-    ("513.2", 513_200),
-    ("521.1", 521_003),
-    ("410.1", 411_002),
-    ("301.1", 301_001),
-    ("301.6", 301_002),
+    (codes::PAVED_EDGE, 501_100),
+    (codes::PAVED_AREA, 501_001),
+    (codes::HEAVY_TRAFFIC_BORDERED, 501_020),
+    (codes::UNPAVED_PATH_1_4M, 505_000),
+    (codes::UNPAVED_TRACK_2M, 505_001),
+    (codes::PASSABLE_WALL, 513_100),
+    (codes::RETAINED_WALL, 513_200),
+    (codes::BUILDING_MINIMUM, 521_003),
+    (codes::HEDGE, 411_002),
+    (codes::UNCROSSABLE_WATER_FILL, 301_001),
+    (codes::WATER_BANK, 301_002),
 ];
 
 /// The OCAD number of a freemapper symbol code. OCAD reads the part after the dot as a three-place
@@ -34,7 +35,7 @@ const NUMBERS: [(&str, i32); 11] = [
 /// set, which follows the first 2019 edition. The exceptions of `NUMBERS` belong to the ISSprOM
 /// sets; a forest map's ISOM codes follow the decimal rule.
 pub fn ocad_number(code: &str, kind: MapKind) -> Option<i32> {
-    if code == "410.1" && kind == MapKind::Schoolyard {
+    if code == codes::HEDGE && kind == MapKind::Schoolyard {
         return Some(410_002);
     }
     if !kind.uses_forest_terrain()

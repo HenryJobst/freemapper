@@ -77,9 +77,10 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0322](0322-the-engine-holds-every-fetch-of-an-adapter-to-its-hosts.md) | The engine holds every fetch of an adapter to its hosts | Accepted, extends ADR 0106 | 2026-12-31 |
 | [0324](0324-a-country-adapter-is-a-shell-and-what-is-its-own.md) | A country adapter is a shell and what is its own | Accepted | 2026-12-31 |
 | [0330](0330-land-use-classes-as-an-enum.md) | The engine compares land use by class | Accepted | 2027-01-01 |
+| [0331](0331-one-definition-of-a-closed-map-object.md) | One definition of a closed map object | Accepted | 2027-01-01 |
+| [0332](0332-symbol-codes-in-one-module.md) | One constant for each symbol code | Accepted | 2027-01-01 |
 | [0329](0329-one-definition-of-the-small-geometry-helpers.md) | One definition of the small geometry helpers, with hypot and with sqrt | Accepted | 2027-01-01 |
 | [0328](0328-tag-keys-in-one-module.md) | The tag keys of map objects live in one module | Accepted | 2027-01-01 |
-| [0327](0327-one-definition-of-a-closed-map-object.md) | One definition of a closed map object | Accepted | 2027-01-01 |
 | [0325](0325-one-driver-for-every-paged-list.md) | One driver for every paged list | Accepted | 2026-12-31 |
 | [0326](0326-trentino-from-the-files-and-the-wms-of-the-province.md) | Trentino from the files and the WMS of the province | Accepted | 2027-01-01 |
 | [0327](0327-trentino-vegetation-from-the-point-clouds-of-the-province.md) | Trentino, vegetation from the point clouds of the province | Accepted | 2027-01-01 |

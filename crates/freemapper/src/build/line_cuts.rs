@@ -17,6 +17,7 @@
 //! A line is cut where it runs inside one of these footprints; stubs shorter than 1 mm on paper
 //! are dropped, as along a shore.
 
+use freemapper_adapter_api::codes;
 use geo::{BooleanOps as _, BoundingRect as _, Intersects as _, Validation as _};
 use geo_types::{Coord, LineString, MultiPolygon, Polygon};
 
@@ -31,20 +32,28 @@ use crate::measure::PaperMm;
 use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet, closed_ring};
 
 /// The contour and the index contour.
-pub const CONTOUR_CODES: [&str; 2] = ["101", "102"];
+pub const CONTOUR_CODES: [&str; 2] = [codes::CONTOUR, codes::INDEX_CONTOUR];
 /// The magnetic north line.
-pub const NORTH_LINE_CODES: [&str; 1] = ["601"];
+pub const NORTH_LINE_CODES: [&str; 1] = [codes::NORTH_LINE];
 /// Stubs of a cut line shorter than this on paper are noise.
 pub const MIN_PIECE_MM: PaperMm = PaperMm(1.0);
 /// The small landforms the contours are cut out at (ISSprOM 2019-2, 101): small earth wall,
 /// small knoll, small elongated knoll, small depression, pit or hole, prominent landform
 /// feature, and the rock in plan shape (206: a contour does not run through black rock). The
 /// stairways come by `stair_footprints`.
-pub const CONTOUR_CUT_OUT_CODES: [&str; 7] = ["105", "109", "110", "111", "112", "115", "206"];
+pub const CONTOUR_CUT_OUT_CODES: [&str; 7] = [
+    codes::SMALL_EARTH_WALL,
+    codes::SMALL_KNOLL,
+    codes::ELONGATED_KNOLL,
+    codes::SMALL_DEPRESSION,
+    codes::PIT,
+    codes::PROMINENT_LANDFORM,
+    codes::GIGANTIC_BOULDER,
+];
 /// The earth wall of ISOM 2017-2, which the contours cross (ISOM 2017-2, 2.11.3 Graphical minimum
 /// dimensions, "Minimum gaps": "Crossings, such as Contours (101) and Earth walls (105, 106)"):
 /// on a forest map it is no small earth wall and is not cut out.
-const ISOM_EARTH_WALL_CODE: &str = "105";
+const ISOM_EARTH_WALL_CODE: &str = codes::SMALL_EARTH_WALL;
 
 /// Where the contours are cut out (ISSprOM 2019-2, 101): the drawn extent of the small
 /// landforms ([`CONTOUR_CUT_OUT_CODES`]), uncrossable water and stairways among `map` and
@@ -63,7 +72,7 @@ pub fn contour_cut_outs(
             .filter(|o| !o.tag(HIDDEN_KEY).is_some())
     };
     let mut cut_outs = stair_footprints(shown(), kind, georef, symbol_set);
-    if let Some(water) = symbol_set.id_for_code("301") {
+    if let Some(water) = symbol_set.id_for_code(codes::UNCROSSABLE_WATER) {
         cut_outs.extend(
             shown()
                 .filter(|o| o.symbol_id == water)

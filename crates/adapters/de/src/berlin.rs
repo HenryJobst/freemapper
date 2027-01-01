@@ -6,6 +6,7 @@
 //! `rellage`, `nutzart`, `bez`), so the stored files and the build rules stay the same for both
 //! states.
 
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 use std::borrow::Cow;
 use std::collections::HashSet;
@@ -427,7 +428,7 @@ const POINT_DEDUPS: [PointDedup; 13] = [
     },
     // The cadastre monuments (526) beat the OSM memorials beside them (ADR 0075, 0078).
     PointDedup {
-        winner_code: Some("526"),
+        winner_code: Some(codes::MONUMENT),
         winner: (tags::SOURCE_KEY, "geoportal-berlin/bauwerke-flaechen"),
         losers: MEMORIAL_LOSERS,
     },

@@ -21,6 +21,7 @@
 //!   it is missing or flat, the bank takes the way round of the banks beside it that are decided.
 
 use crate::build::geometry::line_length;
+use freemapper_adapter_api::codes;
 use geo::algorithm::buffer::{BufferStyle, LineCap};
 use geo::{BooleanOps as _, BoundingRect as _, Buffer as _, Contains as _, Intersects as _};
 use geo_types::{Coord, Line, MultiPolygon, Point, Polygon, Rect};
@@ -38,18 +39,28 @@ use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet};
 use crate::raster::Raster;
 
 /// The fence whose ticks point to an area that shall not be entered.
-const FENCE_CODE: &str = "518";
+const FENCE_CODE: &str = codes::IMPASSABLE_FENCE;
 /// The lines whose ticks point down the slope (the retained wall has them on its lower side).
-const BANK_CODES: [&str; 4] = ["104", "104.1", "201", "513.2"];
+const BANK_CODES: [&str; 4] = [
+    codes::EARTH_BANK,
+    codes::EARTH_BANK_VERY_HIGH,
+    codes::IMPASSABLE_CLIFF,
+    codes::RETAINED_WALL,
+];
 /// The index of the map among the lists; the candidates follow.
 const MAP_LIST: usize = 0;
 /// The area that shall not be entered.
-const OLIVE_CODE: &str = "520";
+const OLIVE_CODE: &str = codes::NO_ENTRY_AREA;
 /// The park.
-const PARK_CODE: &str = "401";
+const PARK_CODE: &str = codes::OPEN_LAND;
 /// The paved areas of the cadastre and the survey: a street drawn as an area has no centre line
 /// that [`Others::way_vote`] could look at, so a fence along it is turned away by the area itself.
-const PAVED_CODES: [&str; 4] = ["501", "501.5", "501.10", "501.11"];
+const PAVED_CODES: [&str; 4] = [
+    codes::PAVED_AREA_BORDERED,
+    codes::PAVED_AREA,
+    codes::HEAVY_TRAFFIC_BORDERED,
+    codes::HEAVY_TRAFFIC,
+];
 
 /// A fence whose ends are no farther apart than this (ground metres) and than [`CLOSE_SHARE`] of
 /// its length counts as closed.

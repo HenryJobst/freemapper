@@ -5,6 +5,7 @@
 //! OCAD has no grid scale factor, so every coordinate is re-projected: paper → EPSG:25833 with the
 //! freemapper georeferencing, then back to OCAD paper with OCAD's own transformation.
 
+use freemapper_adapter_api::codes;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use super::file::{
@@ -152,7 +153,7 @@ fn symbol_table(
     let mut used: BTreeMap<u32, BTreeSet<u8>> = BTreeMap::new();
     for (&id, placeholder) in placeholders {
         // 990 is the walkable area of a sprint map, which every file of it holds (`build_ocd`).
-        if full_set || placeholder.code == "990" {
+        if full_set || placeholder.code == codes::WALKABLE_AREA {
             used.entry(id).or_default().insert(TextAlign::Left as u8);
         }
     }

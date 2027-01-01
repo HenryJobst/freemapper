@@ -4,6 +4,7 @@
 //! the gaps: where the map or a candidate layer has an area, on residential land and, for open
 //! land, where the height model shows trees, the photo adds nothing.
 
+use freemapper_adapter_api::codes;
 use geo::algorithm::bool_ops::FillRule;
 use geo::orient::Direction;
 use geo::{
@@ -27,7 +28,11 @@ const MIN_AREA_M2: f64 = 100.0;
 
 /// The values of the class raster (`derive/photo_model.rs`: wood, open land, vineyard) and the
 /// ISSprOM symbols they become.
-const CLASSES: [(u8, &str); 3] = [(1, "405"), (2, "401"), (3, "414")];
+const CLASSES: [(u8, &str); 3] = [
+    (1, codes::FOREST),
+    (2, codes::OPEN_LAND),
+    (3, codes::VINEYARD),
+];
 const OPEN: u8 = 2;
 
 /// The areas of `cover` (cells in the projected CRS). `known` are the objects of the map and of

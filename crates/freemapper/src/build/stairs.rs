@@ -33,6 +33,7 @@
 
 use crate::build::geometry::{distance, distance_to_line};
 use chrono::NaiveDate;
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::extras::{LayerKinds, SetDrawing};
 use freemapper_adapter_api::tags;
 use geo::{Area as _, BooleanOps as _, Distance as _, Euclidean, MinimumRotatedRect as _};
@@ -58,8 +59,12 @@ pub const STAIR_MIN_RISE_M: f64 = 0.3;
 /// The footprint symbols are 0.4, 0.5, 0.75 and 1 mm wide on paper (symbols at 100 %; at
 /// 1:4000 the 1.6 / 2 / 3 / 4 m of their names). Upper bounds (mm, exclusive) of each: the
 /// midpoints to the next one; wider stairs get 532.9.
-const FOOTPRINTS: [(f64, &str); 3] = [(0.45, "532.6"), (0.625, "532.7"), (0.875, "532.8")];
-const WIDEST_FOOTPRINT: &str = "532.9";
+const FOOTPRINTS: [(f64, &str); 3] = [
+    (0.45, codes::STAIRWAY_1_6M),
+    (0.625, codes::STAIRWAY_2M),
+    (0.875, codes::STAIRWAY_3M),
+];
+const WIDEST_FOOTPRINT: &str = codes::STAIRWAY_4M;
 /// Paper width of 532.9 (mm, at 100 %).
 const WIDEST_FOOTPRINT_MM: SymbolMm = SymbolMm(1.0);
 /// A stair wider than this many 532.9 widths is drawn as parallel lines across its width.

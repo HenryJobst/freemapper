@@ -10,7 +10,17 @@
 
 /// The point symbols of ISOM 2017-2 and ISSprOM 2019 that are drawn in brown (no point symbol of
 /// either set is black 60 %).
-const BROWN_POINT_CODES: [&str; 7] = ["109", "110", "111", "112", "113.1", "113.6", "115"];
+use freemapper_adapter_api::codes;
+
+const BROWN_POINT_CODES: [&str; 7] = [
+    codes::SMALL_KNOLL,
+    codes::ELONGATED_KNOLL,
+    codes::SMALL_DEPRESSION,
+    codes::PIT,
+    codes::BROKEN_GROUND_DOT,
+    codes::BROKEN_GROUND_DOT_LARGE,
+    codes::PROMINENT_LANDFORM,
+];
 
 /// Gives every brown point symbol of `symbols_xml` its white mask: `brown` is the colour index of
 /// brown, `mask` that of the white colour, `margin` the width of the mask beyond the symbol in

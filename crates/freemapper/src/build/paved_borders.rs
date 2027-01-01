@@ -11,6 +11,7 @@
 //! border going to the list of its areas; a candidate edge along a map edge is not drawn twice.
 //! A border piece shorter than 1 mm on paper is left out.
 
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 use geo::{BooleanOps as _, Buffer as _, unary_union};
 use geo_types::{LineString, MultiPolygon, Polygon, Rect};
@@ -24,8 +25,8 @@ use crate::measure::PaperMm;
 use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet};
 
 /// The paved area, light traffic, and the edge of a paved area.
-const PAVED_CODE: &str = "501.5";
-const EDGE_CODE: &str = "501.1";
+const PAVED_CODE: &str = codes::PAVED_AREA;
+const EDGE_CODE: &str = codes::PAVED_EDGE;
 /// A building outline, water and the edge of the map already show an edge within this distance
 /// (ground metres).
 const KNOWN_EDGE_M: f64 = 0.4;

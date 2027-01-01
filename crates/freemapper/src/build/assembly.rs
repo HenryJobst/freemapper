@@ -12,6 +12,7 @@
 //! lists follow. The project (`project/export.rs`) reads the folder, calls the assembly and
 //! makes the documents from what it returns.
 
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 use std::ops::Range;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -142,10 +143,10 @@ fn rock_face_polygons(landforms: Option<&Landforms>) -> Vec<geo_types::Polygon<f
 }
 
 /// Line symbol used for the map area outline in the candidates template map.
-pub const OUTLINE_SYMBOL_CODE: &str = "501.1";
+pub const OUTLINE_SYMBOL_CODE: &str = codes::PAVED_EDGE;
 /// The outline of a symbol set without 501.1 (the forest map): the sheet symbol 994, which no
 /// content group claims.
-const OUTLINE_FALLBACK_CODE: &str = "994";
+const OUTLINE_FALLBACK_CODE: &str = codes::SCALE_BAR;
 /// The distance of the north lines on paper at symbol size 100 %. ISOM 2017-2 (symbol 601) says
 /// 20 mm, which is 300 m on the ground at 1:15 000 (ISOM 2000 had 30 mm); ISSprOM 2019 and the
 /// school symbol set keep 30 mm.
@@ -590,8 +591,8 @@ pub fn build(frame: Frame, stored: Stored, saved: &ContentSettings) -> Result<Bu
     let gates = crate::build::gates::open_gate_maps(gate_features, &frame.georef)?;
     let barriers = frame
         .symbol_set
-        .id_for_code("518")
-        .zip(frame.symbol_set.id_for_code("515"))
+        .id_for_code(codes::IMPASSABLE_FENCE)
+        .zip(frame.symbol_set.id_for_code(codes::IMPASSABLE_WALL))
         .map(|(fence, wall)| crate::build::gates::Barriers { fence, wall });
     let scale = SymbolScale::new(frame.map_kind, frame.georef.scale_denominator);
     // The fences cut at a gate, each whole as it was: the candidates of their own layer.

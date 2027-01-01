@@ -6,18 +6,19 @@ use crate::crs::{BoundingBox, ProjectedPoint};
 use crate::georef::{GeorefError, Georeferencing};
 use crate::measure::PaperMm;
 use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet};
+use freemapper_adapter_api::codes;
 
 /// ISSprOM 601 magnetic north line.
-const NORTH_LINE_CODE: &str = "601";
-const TITLE_CODE: &str = "991";
-const TEXT_CODE: &str = "992";
-const SMALL_TEXT_CODE: &str = "993";
+const NORTH_LINE_CODE: &str = codes::NORTH_LINE;
+const TITLE_CODE: &str = codes::MAP_TITLE;
+const TEXT_CODE: &str = codes::MAP_TEXT;
+const SMALL_TEXT_CODE: &str = codes::MAP_SMALL_TEXT;
 /// Tag key of the role of a sheet object. Every sheet object has `freemapper:source=sheet`
 /// (the contract with freemapper-print and freemapper-courseplan); the scale bar objects add
 /// `freemapper:sheet=scale-bar`, which the PDF export uses to leave them out unless asked.
 const SHEET_ROLE_KEY: &str = freemapper_contract::tags::ROLE_KEY;
 const SCALE_BAR_ROLE: &str = freemapper_contract::tags::ROLE_SCALE_BAR;
-const BAR_LINE_CODE: &str = "994";
+const BAR_LINE_CODE: &str = codes::SCALE_BAR;
 /// Longest bar scale on paper; the bar is the longest round ground distance that fits.
 const BAR_MAX_MM: PaperMm = PaperMm(60.0);
 /// Text alignments as in OOM.

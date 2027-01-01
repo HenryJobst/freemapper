@@ -2,6 +2,7 @@
 
 //! Conservative translation of OpenStreetMap way tags into ISMTBOM 2022 riding classes.
 
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 use std::collections::HashMap;
 
@@ -11,10 +12,10 @@ use crate::sources::osm::{OsmFeature, Tags};
 use super::candidates::{number, value};
 
 /// A survey line with no inferred riding class. This symbol stays off the training map too.
-pub(super) const UNCERTAIN_PATH: &str = "996";
+pub(super) const UNCERTAIN_PATH: &str = codes::MTBO_PATH_TO_CHECK;
 
 /// The one-way chevron (ISMTBOM 841), set on ways that may be ridden in one direction only.
-pub(super) const ONE_WAY_CODE: &str = "841";
+pub(super) const ONE_WAY_CODE: &str = codes::ONE_WAY;
 
 /// Distance of the first and last chevron from the end of the way. ADR 0259 sets it on paper:
 /// it is where the chevron is put, no size of a symbol, so it does not grow with the symbols.
@@ -376,13 +377,13 @@ pub(super) fn way_symbol(tags: &Tags, highway: &str) -> Option<&'static str> {
             Some("asphalt" | "concrete" | "paving_stones")
         )
     {
-        return Some("502");
+        return Some(codes::WIDE_ROAD);
     }
     const RIDING: [[&str; 2]; 4] = [
-        ["816", "815"],
-        ["818", "817"],
-        ["820", "819"],
-        ["822", "821"],
+        [codes::NARROW_PATH_FAST, codes::WIDE_TRACK_FAST],
+        [codes::NARROW_PATH_MEDIUM, codes::WIDE_TRACK_MEDIUM],
+        [codes::NARROW_PATH_SLOW, codes::WIDE_TRACK_SLOW],
+        [codes::NARROW_PATH_VERY_SLOW, codes::WIDE_TRACK_VERY_SLOW],
     ];
     Some(RIDING[speed][usize::from(wide)])
 }

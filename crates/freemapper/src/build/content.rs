@@ -10,6 +10,7 @@
 //! survey) on the map, and those of OpenStreetMap for the groups it maps well (walls, fences,
 //! hedges, water): a wall that the cadastre surveyed is as reliable as a building.
 
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 use freemapper_sources::land_class::LandClass;
 use std::collections::{HashMap, HashSet};
@@ -138,28 +139,28 @@ pub enum Group {
 /// forest map, ISSprOM has none of them. Also what makes two lines of different sources the
 /// same path (`build/dedup.rs`).
 pub(crate) const PATH_CODES: &[&str] = &[
-    "501.6",
-    "501.7",
-    "501.8",
-    "501.9",
-    "505.1",
-    "505.2",
-    "506",
-    "507",
-    "509.1",
-    "509.2",
-    "502",
-    "503",
-    "504",
-    "505",
-    "815",
-    "816",
-    "817",
-    "818",
-    "819",
-    "820",
-    "821",
-    "822",
+    codes::PAVED_PATH_1_4M,
+    codes::PAVED_PATH_2M,
+    codes::PAVED_WAY_3M,
+    codes::PAVED_WAY_4M,
+    codes::UNPAVED_PATH_1_4M,
+    codes::UNPAVED_TRACK_2M,
+    codes::SMALL_FOOTPATH,
+    codes::INDISTINCT_PATH,
+    codes::RAILWAY,
+    codes::TRAMWAY,
+    codes::WIDE_ROAD,
+    codes::ROAD,
+    codes::VEHICLE_TRACK,
+    codes::FOOTPATH,
+    codes::WIDE_TRACK_FAST,
+    codes::NARROW_PATH_FAST,
+    codes::WIDE_TRACK_MEDIUM,
+    codes::NARROW_PATH_MEDIUM,
+    codes::WIDE_TRACK_SLOW,
+    codes::NARROW_PATH_SLOW,
+    codes::WIDE_TRACK_VERY_SLOW,
+    codes::NARROW_PATH_VERY_SLOW,
     super::mtbo::UNCERTAIN_PATH,
 ];
 
@@ -212,33 +213,83 @@ impl Group {
     /// The ISSprOM codes of the group.
     fn codes(self) -> &'static [&'static str] {
         match self {
-            Group::Walls => &["515", "513.2"],
-            Group::Fences => &["518"],
-            Group::Hedges => &["410.1"],
+            Group::Walls => &[codes::IMPASSABLE_WALL, codes::RETAINED_WALL],
+            Group::Fences => &[codes::IMPASSABLE_FENCE],
+            Group::Hedges => &[codes::HEDGE],
             // 105, 203, 203.2 and 205: the earth walls, cave entrances and rocks of a landscape
             // model (ADR 0135); no other source draws them. 210 is scree (ADR 0306).
-            Group::Slopes => &["104", "104.1", "201", "105", "203", "203.2", "205", "210"],
-            Group::Stairs => &["532.6", "532.7", "532.8", "532.9"],
-            Group::Trees => &["417", "418"],
-            Group::WaterFeatures => &["301", "305", "306", "311", "312", "313"],
-            Group::Monuments => &["510", "511", "524", "525", "526", "528", "529"],
-            Group::Furniture => &["321", "531", "541", "542", "543", "544", "545"],
-            Group::Passages => &["522"],
-            Group::Contours => &["101", "102"],
-            Group::Landforms => &["109", "110", "111"],
+            Group::Slopes => &[
+                codes::EARTH_BANK,
+                codes::EARTH_BANK_VERY_HIGH,
+                codes::IMPASSABLE_CLIFF,
+                codes::SMALL_EARTH_WALL,
+                codes::ROCKY_PIT,
+                codes::FOREST_CAVE,
+                codes::LARGE_BOULDER,
+                codes::STONY_GROUND,
+            ],
+            Group::Stairs => &[
+                codes::STAIRWAY_1_6M,
+                codes::STAIRWAY_2M,
+                codes::STAIRWAY_3M,
+                codes::STAIRWAY_4M,
+            ],
+            Group::Trees => &[codes::LARGE_TREE, codes::SMALL_TREE],
+            Group::WaterFeatures => &[
+                codes::UNCROSSABLE_WATER,
+                codes::SMALL_WATERCOURSE,
+                codes::MINOR_WATERCOURSE,
+                codes::WELL_OR_FOUNTAIN,
+                codes::SPRING,
+                codes::WATER_FEATURE,
+            ],
+            Group::Monuments => &[
+                codes::POWER_LINE,
+                codes::MAJOR_POWER_LINE,
+                codes::HIGH_TOWER,
+                codes::SMALL_TOWER,
+                codes::MONUMENT,
+                codes::PROMINENT_LINE,
+                codes::IMPASSABLE_LINE,
+            ],
+            Group::Furniture => &[
+                codes::HYDRANT,
+                codes::PROMINENT_OBJECT,
+                codes::PLAYGROUND_EQUIPMENT,
+                codes::TABLE,
+                codes::BENCH,
+                codes::POLE,
+                codes::LAMPPOST,
+            ],
+            Group::Passages => &[codes::CANOPY],
+            Group::Contours => &[codes::CONTOUR, codes::INDEX_CONTOUR],
+            Group::Landforms => &[
+                codes::SMALL_KNOLL,
+                codes::ELONGATED_KNOLL,
+                codes::SMALL_DEPRESSION,
+            ],
             // Known by their tag (`POINT_CLOUD_KEY`), not their codes: ALKIS and OpenStreetMap
             // draw open land and forest with the same symbols.
             Group::Vegetation => &[],
-            Group::OutOfBounds => &["520"],
+            Group::OutOfBounds => &[codes::NO_ENTRY_AREA],
             // 502 to 505 are the ISOM path classes of a forest map; ISSprOM has none of them.
             Group::Paths => PATH_CODES,
-            Group::Streets => &["501.5", "501.10", "501.11"],
+            Group::Streets => &[
+                codes::PAVED_AREA,
+                codes::HEAVY_TRAFFIC_BORDERED,
+                codes::HEAVY_TRAFFIC,
+            ],
         }
     }
 
     /// The group areas of tree candidates (402, 405, 501.3 and the 416 boundary) that
     /// `generalize_points` makes belong to the trees, whatever the profile says about them.
-    const TREE_AREA_CODES: [&'static str; 4] = ["402", "405", "501.3", "416"];
+    const TREE_AREA_CODES: [&'static str; 4] = [
+        codes::OPEN_LAND_SCATTERED_TREES,
+        codes::FOREST,
+        codes::PAVED_SCATTERED_TREES,
+        codes::VEGETATION_BOUNDARY,
+    ];
 
     /// The lowest rank of a source whose objects of this group the `balanced` profile puts on the
     /// map; `None` for a group it leaves as the build has it (areas that shall not be entered,
@@ -483,8 +534,8 @@ impl Classifier {
             tree_areas,
             // The edge of a paved area (501.1) of the street survey or the cadastre belongs to
             // the streets; one from OpenStreetMap is the outline of the map area.
-            edge_id: symbol_set.id_for_code("501.1"),
-            open_land_id: symbol_set.id_for_code("401"),
+            edge_id: symbol_set.id_for_code(codes::PAVED_EDGE),
+            open_land_id: symbol_set.id_for_code(codes::OPEN_LAND),
         }
     }
 
@@ -526,7 +577,7 @@ pub fn route(
     symbol_set: &SymbolSet,
 ) -> Routed {
     let classifier = Classifier::new(symbol_set);
-    let out_of_bounds_id = symbol_set.id_for_code("520");
+    let out_of_bounds_id = symbol_set.id_for_code(codes::NO_ENTRY_AREA);
     let tag = |o: &MapObject, key: &str| -> Option<String> { o.tag(key).map(str::to_string) };
     // A hidden candidate and one that stays a candidate whatever the profile are left alone.
     let classify = |o: &MapObject| -> Option<Group> {
