@@ -13,6 +13,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Karten in UTM 35N und 36N (Finnland, Estland, Norwegen) bestehen die gemeinsame Vertragsprüfung der Suite, und der OCAD-Leser kennt ihre Gittercodes (freemapper-core 0.58.2).
 - Genehmigungshinweise aus ArcGIS-Diensten (Deutschland): Eine lange Liste endet nicht mehr still nach 20 Seiten, und liefert der Server weniger als eine volle Seite, überspringt freemapper keine Objekte mehr.
 - Linux: Das Fenster von `freemapper gui` nutzt eine neuere Fassung der D-Bus-Bibliothek `zbus` (5.19.3). In der alten konnte eine Anfrage eines anderen Programms die Verbindung für Bedienhilfen dauerhaft blockieren (RUSTSEC-2026-0752).
 
