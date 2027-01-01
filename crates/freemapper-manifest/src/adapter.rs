@@ -368,6 +368,7 @@ pub fn info_of(manifest: &Manifest) -> RegionInfo {
         },
         crs: adapter.crs,
         country: freemapper_adapter_api::info::Country::De,
+        cadastre_label: "ALKIS",
         coverage: freemapper_adapter_api::info::Coverage::Full,
         object_id_prefix: adapter.object_id_prefix.clone(),
         osm: manifest

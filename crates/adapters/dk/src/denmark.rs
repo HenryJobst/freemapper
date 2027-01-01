@@ -89,6 +89,7 @@ impl Denmark {
                     },
                     crs: Crs::Utm32,
                     country: Country::Dk,
+                    cadastre_label: "GeoDanmark",
                     // The rasters, the buildings and the land use of Datafordeler.
                     coverage: Coverage::Full,
                     object_id_prefix: None,

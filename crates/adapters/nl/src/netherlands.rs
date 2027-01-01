@@ -78,6 +78,7 @@ impl Netherlands {
                     },
                     crs: Crs::Utm31,
                     country: Country::Nl,
+                    cadastre_label: "BAG/BGT",
                     // The rasters, the buildings and the land use of PDOK.
                     coverage: Coverage::Full,
                     object_id_prefix: None,

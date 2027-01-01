@@ -804,6 +804,7 @@ mod tests {
                 },
                 crs: Crs::Utm33,
                 country: crate::info::Country::De,
+                cadastre_label: "ALKIS",
                 coverage: crate::info::Coverage::Full,
                 object_id_prefix: None,
                 osm: Vec::new(),

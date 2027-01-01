@@ -102,6 +102,7 @@ impl France {
                 // The zone most of the country lies in; `crs_for` picks the one of an area.
                 crs: Crs::Utm31,
                 country: Country::Fr,
+                cadastre_label: "IGN",
                 coverage: Coverage::Full,
                 object_id_prefix: None,
                 osm: extracts.features.iter().map(extract_info).collect(),

@@ -182,6 +182,7 @@ impl Belgium {
                 },
                 crs: Crs::Utm31,
                 country: Country::Be,
+                cadastre_label: "OpenStreetMap",
                 // The rasters and the buildings of Flanders; the land use comes from OpenStreetMap.
                 coverage: Coverage::Rasters,
                 object_id_prefix: None,

@@ -366,6 +366,7 @@ pub(crate) mod test_support {
                 },
                 crs: crate::crs::Crs::Utm33,
                 country: freemapper_adapter_api::info::Country::De,
+                cadastre_label: "ALKIS",
                 coverage: freemapper_adapter_api::info::Coverage::Full,
                 object_id_prefix: None,
                 osm: Vec::new(),

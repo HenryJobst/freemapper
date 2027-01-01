@@ -71,6 +71,7 @@ impl Estonia {
                     },
                     crs: Crs::Utm35,
                     country: Country::Ee,
+                    cadastre_label: "ETAK",
                     // The rasters, the buildings and the land use of the Board; paths from
                     // OpenStreetMap.
                     coverage: Coverage::Full,

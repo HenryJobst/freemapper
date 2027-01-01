@@ -223,6 +223,7 @@ impl Polska {
                 // The zone of a map is chosen by its centre ([`RegionAdapter::crs_for`]).
                 crs: Crs::Utm33,
                 country: Country::Pl,
+                cadastre_label: "EGiB",
                 // Rasters and the cadastre (EGiB) of GUGiK (ADR 0170, 0171).
                 coverage: Coverage::Full,
                 object_id_prefix: None,

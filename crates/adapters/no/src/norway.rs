@@ -80,6 +80,7 @@ impl Norway {
                     },
                     crs: Crs::Utm33,
                     country: Country::No,
+                    cadastre_label: "OpenStreetMap",
                     // The rasters; buildings and land use come from OSM.
                     coverage: Coverage::Rasters,
                     object_id_prefix: None,

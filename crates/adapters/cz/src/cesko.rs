@@ -84,6 +84,7 @@ impl Cesko {
                     // border of zone 33 by less than a degree, where the scale is still 1:1.0004).
                     crs: Crs::Utm33,
                     country: Country::Cz,
+                    cadastre_label: "RÚIAN",
                     // The rasters and the cadastre of ČÚZK: RÚIAN and ZABAGED (ADR 0197).
                     coverage: Coverage::Full,
                     object_id_prefix: None,

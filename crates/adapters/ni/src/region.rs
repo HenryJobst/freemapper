@@ -94,6 +94,7 @@ pub fn register(
         // The province lies on both sides of 6° W; a map takes the zone of its centre.
         crs: Crs::Utm29,
         country: Country::Gb,
+        cadastre_label: "OpenStreetMap",
         coverage: Coverage::Rasters,
         object_id_prefix: None,
         osm: extracts.features.iter().map(extract_info).collect(),

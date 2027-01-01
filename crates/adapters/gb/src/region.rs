@@ -106,6 +106,7 @@ pub fn register(
         },
         crs: Crs::Utm30,
         country: Country::Gb,
+        cadastre_label: "OpenStreetMap",
         coverage: Coverage::Rasters,
         object_id_prefix: None,
         osm: extracts.features.iter().map(extract_info).collect(),

@@ -1498,8 +1498,7 @@ pub(crate) fn outside_germany(region_bbox: &RegionBox) -> bool {
 /// downloads name it.
 pub(crate) fn cadastre_name(region_bbox: &RegionBox) -> &'static str {
     raster_region_in(registry(), region_bbox)
-        .map_or(Country::De, |adapter| adapter.info().country)
-        .cadastre_name()
+        .map_or("ALKIS", |adapter| adapter.info().cadastre_label)
 }
 
 /// The CRS of a map of `region_bbox` (EPSG:25833): that of its raster region.
@@ -15177,6 +15176,49 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         assert!(log[0].contains("BEVdataDLM"), "{log:?}");
         assert!(!stored.contains("ATTI"), "{stored}");
         assert_eq!(stored.matches("ATBV").count(), 2, "{stored}");
+    }
+    /// What the progress lines call the buildings and land use of each region.
+    #[test]
+    fn every_region_names_its_cadastre() {
+        let mut labels: Vec<(String, &str)> = registry()
+            .adapters()
+            .filter(|adapter| adapter.info().country != Country::De)
+            .map(|adapter| {
+                let info = adapter.info();
+                (info.id.to_string(), info.cadastre_label)
+            })
+            .collect();
+        labels.sort();
+        let labels: Vec<(&str, &str)> = labels.iter().map(|(id, l)| (id.as_str(), *l)).collect();
+        assert_eq!(
+            labels,
+            [
+                ("austria", "BEV/Tirol/Wien"),
+                ("belgium", "OpenStreetMap"),
+                ("cesko", "RÚIAN"),
+                ("denmark", "GeoDanmark"),
+                ("emiliaromagna", "OpenStreetMap"),
+                ("estonia", "ETAK"),
+                ("finland", "Maanmittauslaitos"),
+                ("france", "IGN"),
+                ("greatbritain", "OpenStreetMap"),
+                ("netherlands", "BAG/BGT"),
+                ("northernireland", "OpenStreetMap"),
+                ("norway", "OpenStreetMap"),
+                ("polska", "EGiB"),
+                ("portugal", "DGT"),
+                ("spain", "INSPIRE"),
+                ("sweden", "Lantmäteriet"),
+                ("switzerland", "swisstopo"),
+                ("trentino", "OpenStreetMap"),
+            ]
+        );
+        assert!(
+            registry()
+                .adapters()
+                .filter(|adapter| adapter.info().country == Country::De)
+                .all(|adapter| adapter.info().cadastre_label == "ALKIS")
+        );
     }
     /// The progress lines of the cadastre downloads say ALKIS for a map in Germany, EGiB for
     /// one in Poland and RÚIAN for one in Czechia; the same message ids serve both.

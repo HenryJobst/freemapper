@@ -75,6 +75,7 @@ impl Portugal {
                 },
                 crs: Crs::Utm29,
                 country: Country::Pt,
+                cadastre_label: "DGT",
                 // The rasters and the land cover of the DGT; the buildings are OSM's.
                 coverage: Coverage::Full,
                 object_id_prefix: Some(cos::OBJECT_ID_PREFIX),

@@ -125,6 +125,7 @@ impl Spain {
                 // The zone of the capital; `crs_for` picks the one of an area.
                 crs: Crs::Utm30,
                 country: Country::Es,
+                cadastre_label: "INSPIRE",
                 // The rasters and the buildings of the Catastro; the land use is OSM's.
                 coverage: Coverage::Rasters,
                 object_id_prefix: Some(cadastre::OBJECT_ID_PREFIX.into()),

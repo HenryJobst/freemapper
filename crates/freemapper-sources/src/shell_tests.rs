@@ -22,6 +22,7 @@ fn facts() -> RegionFacts {
         },
         crs: Crs::Utm33,
         country: Country::No,
+        cadastre_label: "OpenStreetMap",
         coverage: Coverage::Rasters,
         object_id_prefix: None,
         credit_short: Some("Nobody"),

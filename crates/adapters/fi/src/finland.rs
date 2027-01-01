@@ -93,6 +93,7 @@ impl Finland {
                     },
                     crs: Crs::Utm35,
                     country: Country::Fi,
+                    cadastre_label: "Maanmittauslaitos",
                     // The rasters, the buildings and the land use of the National Land Survey; paths
                     // from OpenStreetMap.
                     coverage: Coverage::Full,

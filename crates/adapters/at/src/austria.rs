@@ -103,6 +103,7 @@ impl Austria {
                     // The zone of a map is chosen by its centre ([`RegionAdapter::crs_for`]).
                     crs: Crs::Utm33,
                     country: Country::At,
+                    cadastre_label: "BEV/Tirol/Wien",
                     // The rasters; buildings, paths and land use are those of OSM (ADR 0215), the
                     // buildings of Tirol and Vienna those of their services (ADR 0223).
                     coverage: Coverage::Rasters,

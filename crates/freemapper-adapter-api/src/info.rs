@@ -165,39 +165,6 @@ impl Country {
             Self::GbNir => "gb-nir",
         }
     }
-
-    /// What a message calls the source of the buildings and the land use of a region there. It
-    /// stands beside the variants, so that a new country changes one file of the engine side.
-    pub fn cadastre_name(self) -> &'static str {
-        match self {
-            Self::Pl => "EGiB",
-            Self::Cz => "RÚIAN",
-            // Its land cover; it has no buildings (they come from OpenStreetMap).
-            Self::Se => "Lantmäteriet",
-            // It has no cadastre in this stage: its buildings and land use come from OpenStreetMap.
-            Self::Ch => "swisstopo",
-            // No cadastre: the buildings come from the services of Tirol and Vienna, elsewhere from
-            // the BEV (ADR 0223, 0228).
-            Self::At => "BEV/Tirol/Wien",
-            // No cadastre: the buildings and the land use come from OpenStreetMap.
-            Self::Gb | Self::GbNir | Self::It | Self::No => "OpenStreetMap",
-            // The buildings and the land use of the topographic database of the survey.
-            Self::Fi => "Maanmittauslaitos",
-            // The Estonian Topographic Database.
-            Self::Ee => "ETAK",
-            // The buildings and the land use of GeoDanmark Vektor.
-            Self::Dk => "GeoDanmark",
-            Self::Fr => "IGN",
-            Self::Es => "INSPIRE",
-            // The land cover COS of the DGT; the buildings come from OpenStreetMap.
-            Self::Pt => "DGT",
-            // The buildings of the BAG and the land use of the BGT, both from PDOK.
-            Self::Nl => "BAG/BGT",
-            // No cadastre yet: the buildings and the land use come from OpenStreetMap.
-            Self::Be => "OpenStreetMap",
-            Self::De => "ALKIS",
-        }
-    }
 }
 
 /// What a region supplies besides its OSM extracts.
@@ -225,6 +192,8 @@ pub struct RegionInfo {
     pub crs: Crs,
     /// The country of the region.
     pub country: Country,
+    /// What a message calls the source of the buildings and the land use of the region (`ALKIS`).
+    pub cadastre_label: &'static str,
     /// What the region supplies besides OSM.
     pub coverage: Coverage,
     /// What the ALKIS object ids of the region start with (`DEBB`), if it has ALKIS.

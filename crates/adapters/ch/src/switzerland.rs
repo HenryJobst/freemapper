@@ -124,6 +124,7 @@ impl Switzerland {
                 // Switzerland lies between 6° and 10.5° E: zone 32 serves all of it.
                 crs: Crs::Utm32,
                 country: Country::Ch,
+                cadastre_label: "swisstopo",
                 // The rasters and the land cover of swisstopo; the buildings and paths are those
                 // of OSM (ADR 0208, ADR 0209).
                 coverage: Coverage::Full,
