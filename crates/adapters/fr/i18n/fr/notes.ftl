@@ -1,0 +1,1 @@
+warning-terrain-general-model = { $percent } % de la zone de la carte n’a pas de modèle de terrain LiDAR HD ; les altitudes y viennent du modèle altimétrique général de l’IGN, qui peut être plus grossier

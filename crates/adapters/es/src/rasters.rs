@@ -361,7 +361,7 @@ fn read_fine(
             }
             Ok(None) => {}
             Err(error) => (env.progress)(note!(
-                "warning-spain-second-coverage-file",
+                in crate::messages::NOTES, "warning-spain-second-coverage-file",
                 filename = tile.path.display().to_string(),
                 error = error
             )),
@@ -393,7 +393,7 @@ fn listed_files(
         Err(error) => error.to_string(),
     };
     (env.progress)(note!(
-        "warning-cnig-catalogue",
+        in crate::messages::NOTES, "warning-cnig-catalogue",
         product = product.code(),
         reason = reason
     ));
@@ -430,7 +430,7 @@ fn fetch_terrain(
         .filter(|_| require_stored(&out, bbox, MDT02_LABEL).is_ok());
     if let (None, false, Some(fetched)) = (&fine, listed, stored) {
         (env.progress)(note!(
-            "warning-spain-terrain-kept",
+            in crate::messages::NOTES, "warning-spain-terrain-kept",
             fetched = fetched.to_string()
         ));
         return Ok(());
@@ -447,20 +447,22 @@ fn fetch_terrain(
                 Some(mut fine) => {
                     let filled = fill_gaps(&mut fine.heights, &coarse);
                     (env.progress)(note!(
-                        "progress-spain-second-coverage-used",
+                        in crate::messages::NOTES, "progress-spain-second-coverage-used",
                         count = fine.tiles
                     ));
                     if filled > 0 {
                         let share = filled as f64 * 100.0 / coarse.data.len() as f64;
                         (env.progress)(note!(
-                            "warning-spain-terrain-fallback",
+                            in crate::messages::NOTES, "warning-spain-terrain-fallback",
                             percent = format!("{share:.1}")
                         ));
                     }
                     (fine.heights, MDT02_LABEL)
                 }
                 None => {
-                    (env.progress)(note!("warning-terrain-coarse-source"));
+                    (env.progress)(
+                        note!(in crate::messages::NOTES, "warning-terrain-coarse-source"),
+                    );
                     (coarse, TERRAIN_LABEL)
                 }
             }
@@ -586,7 +588,7 @@ impl RasterBackend for IgnRasters {
         if !missing.is_empty() {
             let megabytes: f64 = missing.iter().map(|file| file.megabytes).sum();
             (env.progress)(note!(
-                "warning-cnig-manual-tiles",
+                in crate::messages::NOTES, "warning-cnig-manual-tiles",
                 path = root.join(TERRAIN_TILES_MD).display().to_string(),
                 megabytes = format!("{megabytes:.1}")
             ));

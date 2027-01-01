@@ -1,0 +1,73 @@
+warning-bdom-tile-unavailable = ytmodellen (bDOM) för rutan { $tile } är inte tillgänglig ({ $error }); ingen nDSM-mall där
+warning-bdom-unavailable = ytmodellen (bDOM) är inte tillgänglig ({ $error }); ingen nDSM-mall för { $tiles }
+warning-archive-passed-over = { $model }: ett arkiv gick inte att läsa ({ $error }); det hoppades över, och rutorna i kartområdet kommer från de andra arkiven
+warning-archive-directory-kept = { $model }: ett arkiv gick inte att läsa ({ $error }); dess katalog från en tidigare körning används, så en ruta som LVGL har ersatt sedan dess upptäcks inte
+warning-surface-older-than-orthophoto = ytmodellen (bDOM { $surface }) är äldre än ortofotot ({ $photo }); nya byggnader kan saknas i nDSM
+progress-orthophoto-in-leaf = ortofotot flögs den { $date }, med lövade träd; trädkronorna döljer det som ligger under dem
+progress-orthophoto-bare = ortofotot flögs den { $date }, med kala träd
+warning-lgln-orthophoto-kept = ortofoto (LGLN WMS): { $reason }; behöll det sparade ortofotot och dess flygdatum { $date }
+warning-lgln-orthophoto-undated = ortofoto (LGLN WMS): inget flygdatum, { $reason }
+word-stac-no-image = STAC listar ingen bild i kartområdets mitt
+word-stac-no-answer = STAC-sökningen gav inget användbart svar ({ $error })
+warning-downloadcenter-no-file = Downloadcenter har ingen fil för { $places }
+warning-downloadcenter-no-file-empty = Downloadcenter har ingen fil för { $places }; { $count ->
+        [one] rutan
+       *[other] rutorna
+    } { $names } förblev tomma
+progress-feinkartierung-none-stored = ingen Hamburg-Feinkartierung sparad; kör `freemapper fetch` online för räcken, murar, trappor och gatuinredning
+progress-feinkartierung-removing = tar bort den sparade Hamburg-Feinkartierung: kartområdet ligger inte längre i Hamburg
+progress-feinkartierung-download = laddar ner Hamburg-Feinkartierung (gatuutrymme och offentligt grönt)
+progress-feinkartierung-features = { $count } Feinkartierung-objekt i { $file }
+warning-feinkartierung-layer-kept = Feinkartierung { $file } är inte tillgänglig ({ $detail }); behåller det sparade lagret
+warning-feinkartierung-layer-skipped = Feinkartierung { $file } är inte tillgänglig ({ $detail }); lagret hoppades över
+progress-tile-index-download = laddar ner rutindexet för { $product }
+progress-tile-cached = cachad { $tile }
+progress-surface-blocks = läser { $count } av de { $total } blocken i ytmodellrutan { $tile } ({ $megabytes } MB)
+progress-surface-whole = ytmodellrutan { $tile } laddas ner i sin helhet: { $reason }
+warning-ndsm-no-cached = ingen cachad nDSM för rutan { $tile }
+warning-ndsm-tile-unavailable-cached = nDSM-rutan { $tile } är inte tillgänglig ({ $reason }); använder den cachade filen
+warning-ndsm-tile-unavailable-skipped = nDSM-rutan { $tile } är inte tillgänglig ({ $reason }); hoppades över
+warning-file-check-failed = kunde inte kontrollera om { $file } fortfarande är aktuell ({ $reason }); använder den cachade filen, och de andra cachade filerna från den här servern utan att fråga
+warning-ldbv-no-buildings-file = ingen byggnadsfil för rutan { $tile } på servern; kartan kan sakna byggnader där
+progress-ndsm-not-published = inget nDSM-punktmoln publicerat för rutan { $tile }
+progress-ndsm-cached = cachad nDSM { $tile }
+warning-point-cloud-unavailable-cached = punktmolnet { $tile } är inte tillgängligt ({ $reason }); använder den cachade filen
+warning-osm-nrw-nearest = inget distriktsextrakt för Nordrhein-Westfalen inom 100 m från området; läser det närmaste, { $district }
+progress-sh-bdom-download = laddar ner bDOM-rutan { $tile } ({ $megabytes } MB, { $index } av { $total })
+progress-sh-dgm-not-in-atom = DGM1-rutan { $tile } finns inte i INSPIRE ATOM-katalogen; laddar ner dess XYZ ({ $megabytes } MB)
+progress-sh-dgm-atom-unreadable = DGM1-rutan { $tile } från INSPIRE ATOM-katalogen går inte att läsa ({ $error }); laddar ner dess XYZ ({ $megabytes } MB)
+progress-sh-tile = ruta { $tile }: { $text }
+progress-sh-download-again = ruta { $tile }: nedladdningen går inte att läsa ({ $message }); laddar ner den en gång till
+warning-sh-portal-no-date = Downloadportal anger inget datum för { $model }-rutan { $tile }
+warning-sh-dgm-xyz-used = DGM1-rutan { $tile } finns inte i INSPIRE ATOM-katalogen; använde dess XYZ från Downloadportal
+warning-sh-dgm-xyz-used-unreadable = DGM1-rutan { $tile } från INSPIRE ATOM-katalogen går inte att läsa ({ $error }); använde dess XYZ från Downloadportal
+warning-tlbg-surveys-mixed = höjderna i det här kartområdet kommer från två mätningar från TLBG: { $older } för { $names }, { $newer } för övriga rutor; höjdkurvor och nDSM förbinder höjder som mätts med års mellanrum
+warning-list-unreadable-kept = rutlistan för { $model } gick inte att läsa ({ $error }); använde den som sparades från en tidigare körning
+warning-portal-list-unreadable-kept = Downloadportals rutlista för { $model } gick inte att läsa ({ $error }); använde den som sparades från en tidigare körning
+warning-surface-much-older = { $model } är från { $surface }, ortofotot från { $flight }. nDSM kan sakna nyare byggnader och träd.
+warning-rp-list-features-unusable = { $count } objekt i rutlistan har ingen användbar rutnyckel; hoppades över
+warning-rp-list-unreadable-kept = LVermGeo RP:s rutlista gick inte att läsa ({ $error }); använde den som sparades från en tidigare körning
+warning-rp-metalink-not-kept = LVermGeo RP:s Metalink sparades inte: { $error }
+warning-rp-metalink-unreadable-kept = LVermGeo RP:s Metalink för { $model } gick inte att läsa ({ $detail }); använde den som sparades från en tidigare körning
+warning-rp-metalink-unreadable = LVermGeo RP:s Metalink för { $model } gick inte att läsa ({ $detail }), så de rutor som rutlistan inte anger något flygår för förblir utan höjder
+warning-rp-tile-without-name = { $model }-rutan { $tile }: den här kilometerrutan har inga höjder i kartan. LVermGeo RP:s rutlista (Laserbefliegung) { $note } för den, så filnamnet är okänt{ $either ->
+        [metalink] , och dess Metalink anger ingen fil för den heller
+       *[none] {""}
+    }
+warning-rp-centre-no-date = { $model }-rutan { $tile } har inget datum: LVermGeo RP:s rutlista (Laserbefliegung) { $note } för den
+word-rp-list-neither = anger varken flygår eller flygdagar
+word-rp-list-no-days = anger inga flygdagar
+word-rp-list-no-year = anger inget flygår
+word-rp-list-days-unreadable = anger flygdagar { $days } som inte går att läsa
+word-rp-list-disagree = anger flygdagar { $days } och ett flygår { $year } som inte stämmer överens om ett och samma år
+warning-hvbg-undated = metadatalistan har inget läsbart Bildflugdatum för rutan { $tiles }; deras projektposter har inget flygdatum
+warning-hvbg-undated-more = metadatalistan har inget läsbart Bildflugdatum för rutan { $tiles } och { $more } till; deras projektposter har inget flygdatum
+warning-hvbg-list-unreadable-older = den nya HVBG-metadatalistan { $name } gick inte att läsa ({ $detail }); använder den äldre listan { $older }
+warning-lgln-no-date = { $model }: inget datum ({ $error })
+warning-mv-list-failed-date-kept = { $error }; den sparade modellen behåller sitt registrerade datum
+warning-mv-cells-empty = { $model }: { $count } celler inom rutorna i Mecklenburg-Vorpommern saknar höjd
+warning-mv-centre-no-date = { $model }: inget datum för mittrutan { $tile }
+warning-list-rows-unusable = { $count } rader i rutlistan för { $model } har inget användbart rutnamn; hoppades över
+warning-list-rows-undated = { $count } rader i rutlistan för { $model } har inget läsbart datum
+warning-nrw-list-older = serverns rutlista för { $model } är daterad { $server }, äldre än den sparade från { $kept }; använde den sparade
+warning-nrw-list-no-date = rutlistan anger inget datum för { $model }-rutan { $tile }

@@ -283,6 +283,7 @@ static INFO: ExtraSetInfo = ExtraSetInfo {
     crs: Crs::Utm33,
     legacy_field: None,
     notes: ExtraNotes {
+        catalog: freemapper_adapter_api::note::Messages(&crate::messages::NOTES),
         none_stored: "progress-bdot-roads-none-stored",
         removing: "progress-bdot-roads-removing",
         download: "progress-bdot-roads-download",

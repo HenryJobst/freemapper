@@ -4,8 +4,8 @@
 //!
 //! The engine reports what it does through a callback. It hands over a [`Note`]: a message id
 //! and the values the message names. The texts live in `i18n/<language>/notes.ftl` of this crate:
-//! one catalog for the engine, the readers and the adapters built in (a code adapter adds its
-//! messages there). The engine never picks a language: the caller renders a note with
+//! the catalog of this crate for the engine, the readers and what several adapters say, and one
+//! catalog in each adapter crate for what only it says ([`adapter_catalog!`]). The engine never picks a language: the caller renders a note with
 //! [`Note::text`] in the language of its run, and `Display` gives English for logs and tests.
 //!
 //! An id starts with `progress-` or `warning-`; that prefix decides the kind. `word-` ids name
@@ -16,9 +16,9 @@ use std::error::Error;
 use std::fmt;
 use std::sync::Arc;
 
-use freemapper_text::{Catalog, FluentValue};
+use freemapper_text::FluentValue;
 
-pub use freemapper_text::Lang;
+pub use freemapper_text::{Catalog, Lang};
 
 /// The embedded catalogs: language code and file content. English comes first.
 pub static NOTES: Catalog = Catalog::new(&[
@@ -45,9 +45,28 @@ pub static NOTES: Catalog = Catalog::new(&[
     ("uk", include_str!("../i18n/uk/notes.ftl")),
 ]);
 
+/// The catalog a set of message ids belongs to, where an adapter hands the ids over as data.
+#[derive(Clone, Copy)]
+pub struct Messages(pub &'static Catalog);
+
+impl fmt::Debug for Messages {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Messages")
+    }
+}
+
+impl PartialEq for Messages {
+    fn eq(&self, other: &Messages) -> bool {
+        std::ptr::eq(self.0, other.0)
+    }
+}
+
+impl Eq for Messages {}
+
 /// What the engine reports while it works: a progress line or a warning.
 #[derive(Debug, Clone)]
 pub struct Note {
+    catalog: Messages,
     id: &'static str,
     args: Vec<(&'static str, Arg)>,
 }
@@ -111,11 +130,109 @@ macro_rules! count_from {
 count_from!(usize, u64, u32, u16, u8, i64, i32);
 
 /// A [`Note`] from a message id and the values the message names:
-/// `note!("progress-ndsm-from-bdom", tile = tile.name())`.
+/// `note!("progress-ndsm-from-bdom", tile = tile.name())`. A message of an adapter's own catalog
+/// names it: `note!(in crate::messages::NOTES, "warning-own", count = 2)`.
 #[macro_export]
 macro_rules! note {
+    (in $catalog:path, $id:literal $(, $name:ident = $value:expr)* $(,)?) => {
+        $crate::note::Note::of(&$catalog, $id)$(.with(stringify!($name), $value))*
+    };
     ($id:literal $(, $name:ident = $value:expr)* $(,)?) => {
         $crate::note::Note::new($id)$(.with(stringify!($name), $value))*
+    };
+}
+
+/// The catalog `NOTES` of an adapter, from `i18n/<language>/notes.ftl` of its crate, one file for
+/// each language of the program. Its messages are checked by `testing::assert_catalog`.
+#[macro_export]
+macro_rules! adapter_catalog {
+    () => {
+        pub(crate) static NOTES: $crate::note::Catalog = $crate::note::Catalog::new(&[
+            (
+                "en",
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/i18n/en/notes.ftl")),
+            ),
+            (
+                "de",
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/i18n/de/notes.ftl")),
+            ),
+            (
+                "pl",
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/i18n/pl/notes.ftl")),
+            ),
+            (
+                "cs",
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/i18n/cs/notes.ftl")),
+            ),
+            (
+                "nl",
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/i18n/nl/notes.ftl")),
+            ),
+            (
+                "da",
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/i18n/da/notes.ftl")),
+            ),
+            (
+                "fr",
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/i18n/fr/notes.ftl")),
+            ),
+            (
+                "sv",
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/i18n/sv/notes.ftl")),
+            ),
+            (
+                "nb",
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/i18n/nb/notes.ftl")),
+            ),
+            (
+                "fi",
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/i18n/fi/notes.ftl")),
+            ),
+            (
+                "sk",
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/i18n/sk/notes.ftl")),
+            ),
+            (
+                "et",
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/i18n/et/notes.ftl")),
+            ),
+            (
+                "it",
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/i18n/it/notes.ftl")),
+            ),
+            (
+                "sl",
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/i18n/sl/notes.ftl")),
+            ),
+            (
+                "hu",
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/i18n/hu/notes.ftl")),
+            ),
+            (
+                "lt",
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/i18n/lt/notes.ftl")),
+            ),
+            (
+                "lv",
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/i18n/lv/notes.ftl")),
+            ),
+            (
+                "es",
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/i18n/es/notes.ftl")),
+            ),
+            (
+                "pt",
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/i18n/pt/notes.ftl")),
+            ),
+            (
+                "ru",
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/i18n/ru/notes.ftl")),
+            ),
+            (
+                "uk",
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/i18n/uk/notes.ftl")),
+            ),
+        ]);
     };
 }
 
@@ -139,9 +256,15 @@ pub fn model(label: &str) -> Arg {
 }
 
 impl Note {
-    /// The message `id` without values.
+    /// The message `id` of the shared catalog, without values.
     pub fn new(id: &'static str) -> Note {
+        Note::of(&NOTES, id)
+    }
+
+    /// The message `id` of `catalog`, without values.
+    pub fn of(catalog: &'static Catalog, id: &'static str) -> Note {
         Note {
+            catalog: Messages(catalog),
             id,
             args: Vec::new(),
         }
@@ -202,7 +325,7 @@ impl Note {
                 (*name, value)
             })
             .collect();
-        let text = NOTES.text(lang, id, &values);
+        let text = self.catalog.0.text(lang, id, &values);
         // A missing text comes back as the id, a missing value as `{$name}`.
         debug_assert!(text != id && !text.contains("{$"), "{id}: {text}");
         text
@@ -288,48 +411,31 @@ mod tests {
         );
     }
 
-    /// The `src/` folders of the workspace crates that emit notes, from this crate's folder.
-    const EMITTING_CRATES: [&str; 15] = [
-        "../adapters/ee/src",
-        "../adapters/it/src",
-        "../adapters/fi/src",
-        "../adapters/gb/src",
-        "../adapters/ni/src",
-        "../adapters/es/src",
-        "../adapters/pt/src",
-        "../adapters/fr/src",
-        "src",
-        "../freemapper/src",
-        "../freemapper-sources/src",
-        "../freemapper-manifest/src",
-        "../adapters/de/src",
-        "../adapters/pl/src",
-        "../adapters/se/src",
-    ];
-
-    /// The ids every `.rs` file of the emitting crates names, tests included.
+    /// The ids the `.rs` files of the crates beside this one name for the shared catalog, tests
+    /// included: what an adapter's own catalog holds is checked in the adapter.
     fn ids_in_the_code() -> BTreeSet<String> {
-        fn visit(dir: &Path, ids: &mut BTreeSet<String>) {
-            for entry in std::fs::read_dir(dir).unwrap() {
-                let path = entry.unwrap().path();
-                if path.is_dir() {
-                    visit(&path, ids);
-                } else if path.extension().is_some_and(|e| e == "rs") {
-                    // `ids_in_source` stops at the first test marker; these files have code below it.
-                    let source = std::fs::read_to_string(&path)
-                        .unwrap()
-                        .replace("#[cfg(test)]", "");
-                    ids.extend(freemapper_text::ids_in_source(
-                        &source,
-                        &["progress-", "warning-", "word-", "note-", "error-"],
-                    ));
-                }
-            }
-        }
+        let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let adapters = std::fs::read_dir(here.join("../adapters"))
+            .unwrap()
+            .map(|entry| entry.unwrap().path());
+        let shared = [
+            "",
+            "../freemapper",
+            "../freemapper-sources",
+            "../freemapper-manifest",
+        ];
         let mut ids = BTreeSet::new();
-        for src in EMITTING_CRATES {
-            visit(&Path::new(env!("CARGO_MANIFEST_DIR")).join(src), &mut ids);
+        for crate_dir in shared.into_iter().map(|c| here.join(c)).chain(adapters) {
+            let mut named = crate::testing::message_ids_in(&crate_dir.join("src"));
+            if crate_dir != here.join("")
+                && let Ok(own) = std::fs::read_to_string(crate_dir.join("i18n/en/notes.ftl"))
+            {
+                named.retain(|id| !own.lines().any(|l| l.starts_with(&format!("{id} ="))));
+            }
+            ids.extend(named);
         }
+        // The id of the made-up catalog in the test of `note!(in …)` above.
+        ids.remove("warning-own");
         ids
     }
 
@@ -413,6 +519,20 @@ mod tests {
         assert!(note.to_string().contains("district borders"), "{note}");
         let german = note.text(&de(), &|e, _| e.to_string());
         assert!(german.contains("Bezirksgrenzen"), "{german}");
+    }
+
+    #[test]
+    fn a_note_of_an_adapter_reads_from_the_catalog_of_the_adapter() {
+        static OWN: Catalog = Catalog::new(&[
+            ("en", "warning-own = { $count } own tiles"),
+            ("de", "warning-own = { $count } eigene Kacheln"),
+        ]);
+        let note = note!(in OWN, "warning-own", count = 2);
+        assert_eq!(note.to_string(), "warning: 2 own tiles");
+        assert_eq!(
+            note.text(&de(), &|e, _| e.to_string()),
+            "Warnung: 2 eigene Kacheln"
+        );
     }
 
     #[test]

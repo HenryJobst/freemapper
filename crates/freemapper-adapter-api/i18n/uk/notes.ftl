@@ -8,17 +8,8 @@ warning-other-zone = територія карти лежить у зоні UTM 
 warning-other-state = територія карти тепер потрапила в дані іншої федеральної землі; freemapper знову завантажує все
 warning-no-orthophoto = для цієї ділянки карти немає ортофотоплану; карта не має підкладки з ортофотопланом
 warning-open-sources-buildings = будівлі взято з OpenStreetMap: на реєстр будівель діє обмеження на публікацію
-warning-open-sources-orthophoto = на карті немає ортофото: на його джерело діє обмеження на публікацію
 warning-no-terrain = для цього регіону ще немає моделі рельєфу; на карті немає шаблонів відмивання, нахилу, рельєфу та nDSM, немає горизонталей і кандидатів рельєфу (укоси, горбки, западини, скельні стіни), а напрям сходів береться за довшою стороною
 warning-terrain-area-uncovered = Для { $percent } % області мапи в { $model } немає висот (море, закордон або прогалина в даних); там немає горизонталей, відмивки та нахилу
-warning-terrain-general-model = Для { $percent } % області мапи немає моделі рельєфу LiDAR HD; висоти там узято із загальної моделі висот IGN, яка може бути грубішою
-warning-terrain-coarse-source = Модель рельєфу Іспанії має комірку 5 м (IGN, з PNOA-LiDAR); горизонталі, відмивка рельєфу й нахил грубіші, ніж за моделлю 1 м, а невеликі уступи, горби та ями втрачаються
-warning-terrain-coarse-rer-share = { $percent } % of the map area has no 0.5 m LiDAR terrain model; the heights there come from the 5 m model of the region, so contours, hillshade and slope are coarser there and small banks, knolls and pits are lost
-warning-orthophoto-rer-share = { $percent } % of the map area has no open orthophoto of Emilia-Romagna; the orthophoto template is white there
-warning-terrain-coarse-osni = висоти Північної Ірландії взято з OSNI 50 m DTM, де одна висота припадає на кожні 50 м; горизонталі, відмивка рельєфу й нахил показують лише загальну форму місцевості, а уступи, горби, ями та невеликі пагорби втрачаються
-warning-terrain-coarse-osni-share = { $percent } % території карти не має лідарної зйомки Північної Ірландії; висоти там взято з OSNI 50 m DTM, де одна висота припадає на кожні 50 м, тому горизонталі, відмивка рельєфу й нахил показують там лише загальну форму місцевості, а уступи, горби, ями та невеликі пагорби втрачаються
-warning-terrain-coarse-terrain-fifty-share = { $percent } % території карти не має лідарної зйомки; висоти там взято з OS Terrain 50, де одна висота припадає на кожні 50 м, тому горизонталі, відмивка рельєфу й нахил показують там лише загальну форму місцевості, а уступи, горби, ями та невеликі пагорби втрачаються
-warning-catastro-tiles-missing = { $cadastre } не відповів для { $percent } % області мапи; там можуть бути відсутні будівлі
 warning-beyond-coverage = частина території карти лежить за межами підтримуваних федеральних земель: за кордоном або в морі. Там немає даних, тому ортофото може бути білим, а ALKIS не дає ні будівель, ні землекористування
 # A warning whose text is an error.
 warning-error = { $error }
@@ -49,8 +40,6 @@ warning-disk-space-unreadable = не вдається прочитати віл�
 ## Tiles
 
 warning-tile-changed = плитка { $product } { $tile } змінилася в постачальника ({ $old } → { $new })
-warning-bdom-tile-unavailable = модель поверхні (bDOM) для плитки { $tile } недоступна ({ $error }); шаблона nDSM там немає
-warning-bdom-unavailable = модель поверхні (bDOM) недоступна ({ $error }); шаблона nDSM для { $tiles } немає
 progress-ndsm-from-bdom = nDSM плитки { $tile } з моделі поверхні (bDOM)
 
 ## Height models and orthophotos
@@ -65,8 +54,6 @@ progress-model-read = читання: { $model }
 warning-model-unavailable = { $model }: недоступно ({ $error }); шаблона nDSM немає
 warning-model-unavailable-kept = { $model }: недоступно ({ $error }); збережено модель поверхні, завантажену { $fetched }
 warning-model-tile-unavailable = { $model }, плитка { $tile }: недоступно ({ $error }); шаблона nDSM там немає
-warning-archive-passed-over = { $model }: архів не вдалося прочитати ({ $error }); його пропущено, а плитки території карти беруться з інших архівів
-warning-archive-directory-kept = { $model }: архів не вдалося прочитати ({ $error }); використано його каталог із попереднього запуску, тому плитку, яку LVGL відтоді замінило, не буде помічено
 warning-model-tiles-missing = у { $model } { $state ->
         [the-map-area] на території карти
         [hamburg] у Гамбурзі
@@ -84,7 +71,6 @@ warning-model-tiles-missing = у { $model } { $state ->
        *[other] плиток
     } { $names }; шаблони там залишаються порожніми
 warning-no-surface-stored = модель поверхні не збережено; запустіть `freemapper fetch` з мережею, щоб отримати шаблон nDSM
-warning-surface-older-than-orthophoto = модель поверхні (bDOM { $surface }) старіша за ортофото ({ $photo }); у nDSM можуть бути відсутні нові будівлі
 warning-orthophoto-gaps = на ортофото немає зображення для { $percent } % області карти; там воно біле
 progress-surface-kept = freemapper зберігає модель поверхні, завантажену { $fetched }, для шаблона nDSM
 progress-surface-tiles-kept = freemapper зберігає кешовану модель поверхні для { $count ->
@@ -96,19 +82,6 @@ progress-surface-tiles-kept = freemapper зберігає кешовану мо�
 progress-orthophoto-unchanged = ортофото без змін
 progress-orthophoto-unchanged-dated = ортофото без змін ({ $label } { $date })
 progress-orthophoto-download = завантаження ортофото з { $service } ({ $provider })
-progress-orthophoto-in-leaf = ортофото знято { $date }, дерева були вкриті листям; їхні крони закривають те, що під ними
-progress-orthophoto-bare = ортофото знято { $date }, дерева були без листя
-warning-lgln-orthophoto-kept = ортофото (LGLN WMS): { $reason }; збережено старе ортофото та дату його зйомки { $date }
-warning-lgln-orthophoto-undated = ортофото (LGLN WMS): немає дати зйомки, { $reason }
-word-stac-no-image = пошук STAC не знаходить знімка в центрі території карти
-word-stac-no-answer = пошук STAC не дав придатної відповіді ({ $error })
-warning-downloadcenter-no-file = у Downloadcenter немає файлу для { $places }
-warning-downloadcenter-no-file-empty = у Downloadcenter немає файлу для { $places }; шаблони для { $count ->
-        [one] плитки
-        [few] плиток
-        [many] плиток
-       *[other] плиток
-    } { $names } залишилися порожніми
 progress-k-five-unchanged = шаблон K5 без змін
 progress-k-five-download = завантаження карти K5 (1:5000) із WMS Geoportal Berlin
 warning-k-five-unavailable = шаблон карти K5 недоступний ({ $detail }); пропущено
@@ -149,9 +122,6 @@ progress-alkis-land-use-parts = ділянок землекористуванн�
 warning-alkis-land-use-kept = землекористування { $cadastre } недоступне ({ $error }); зберігається наявне землекористування
 warning-alkis-land-use-removed = землекористування { $cadastre } недоступне ({ $error }); збережене землекористування більше не покриває територію карти, тому freemapper його видалив
 warning-alkis-land-use-none = землекористування { $cadastre } недоступне ({ $error }); кандидатів заборонених зон немає
-progress-bdot-filled = додано { $count } об'єктів BDOT10k ({ $what }) там, де EGiB нічого не дає ({ $powiat })
-warning-bdot-failed = BDOT10k не зміг заповнити прогалину в EGiB ({ $what }): { $error }
-warning-bdot-instead = EGiB недоступний ({ $error }); замість нього використано BDOT10k ({ $what }, { $powiat })
 
 ## The Berlin layers
 
@@ -161,18 +131,6 @@ progress-berlin-download = завантаження споруд ALKIS Берл�
 progress-berlin-features = об'єктів Берліна { $file }: { $count }
 warning-berlin-layer-kept = Берлін, { $file }: недоступно ({ $detail }); зберігається наявний шар
 warning-berlin-layer-skipped = Берлін, { $file }: недоступно ({ $detail }); шар пропущено
-progress-feinkartierung-none-stored = Feinkartierung Гамбурга не збережено; запустіть `freemapper fetch` з мережею, щоб отримати огорожі, стіни, сходи та вуличні меблі
-progress-feinkartierung-removing = видалення збереженої Feinkartierung Гамбурга: територія карти вже не в Гамбурзі
-progress-feinkartierung-download = завантаження Feinkartierung Гамбурга (вуличний простір і громадська зелень)
-progress-feinkartierung-features = об'єктів Feinkartierung { $file }: { $count }
-warning-feinkartierung-layer-kept = Feinkartierung { $file }: недоступно ({ $detail }); зберігається наявний шар
-warning-feinkartierung-layer-skipped = Feinkartierung { $file }: недоступно ({ $detail }); шар пропущено
-progress-bdot-roads-none-stored = збережених доріг і стежок BDOT10k немає; запустіть `freemapper fetch` онлайн, щоб отримати дороги й стежки з реєстру
-progress-bdot-roads-removing = видаляються збережені дороги й стежки BDOT10k: область карти більше не лежить у Польщі
-progress-bdot-roads-download = завантаження доріг і стежок BDOT10k
-progress-bdot-roads-features = об'єктів BDOT10k { $file }: { $count }
-warning-bdot-roads-layer-kept = BDOT10k { $file } недоступний ({ $detail }); збережений шар лишається
-warning-bdot-roads-layer-skipped = BDOT10k { $file } недоступний ({ $detail }); шар пропущено
 error-extra-layer-unknown = це не шар { $folder }
 warning-berlin-buildings-missing = для цієї території в Берліні не збережено будівель ALKIS; запустіть `freemapper fetch`, щоб отримати їх із Geoportal Berlin
 
@@ -225,23 +183,11 @@ progress-downloading = завантаження { $url }
 progress-retry-wait = сервіс зайнятий; наступна спроба через { $seconds } с
 progress-downloaded = завантажено { $megabytes } МБ
 progress-downloaded-of = завантажено { $megabytes } МБ із { $total } МБ
-progress-tile-index-download = завантаження індексу плиток { $product }
-progress-tile-cached = у кеші { $tile }
-progress-surface-blocks = читання { $count } із { $total } блоків плитки моделі поверхні { $tile } ({ $megabytes } МБ)
-progress-surface-whole = плитку моделі поверхні { $tile } завантажено цілком: { $reason }
 warning-tile-cached-older = використано кешовану плитку { $product } { $tile } від { $published } (новішу { $newer } не завантажено)
-warning-ndsm-no-cached = для плитки { $tile } немає кешованого nDSM
-warning-ndsm-tile-unavailable-cached = плитка nDSM { $tile } недоступна ({ $reason }); використано кешований файл
-warning-ndsm-tile-unavailable-skipped = плитка nDSM { $tile } недоступна ({ $reason }); пропущено
-warning-file-check-failed = не вдалося перевірити, чи { $file } ще актуальний ({ $reason }); використано кешований файл і решту кешованих файлів цього сервера без запиту
-warning-ldbv-no-buildings-file = на сервері немає файлу будівель для плитки { $tile }; на карті там можуть бути відсутні будівлі
-progress-ndsm-not-published = для плитки { $tile } не опубліковано хмари точок nDSM
-progress-ndsm-cached = nDSM { $tile } у кеші
 progress-point-cloud-not-published = для плитки { $tile } не опубліковано лазерної хмари точок
 progress-point-cloud-cached = хмара точок { $tile } у кеші
 progress-photo-tiles = модель аерофотознімків: фрагмент { $done } з { $total }
 warning-point-cloud-no-cached = для плитки { $tile } немає кешованої хмари точок; кандидатів рослинності там немає
-warning-point-cloud-unavailable-cached = хмара точок { $tile } недоступна ({ $reason }); використано кешований файл
 warning-point-cloud-unavailable-skipped = хмара точок { $tile } недоступна ({ $reason }); кандидатів рослинності там немає
 warning-point-clouds-unavailable = лазерні хмари точок недоступні ({ $reason }); кандидати рослинності використовують кешовані плитки, якщо вони є
 progress-photo-model = завантаження моделі аерофотознімків IGN ({ $megabytes } МБ, один раз)
@@ -255,7 +201,6 @@ progress-no-point-clouds = для рослинності тут поки нем�
 warning-point-clouds-not-fetched = рослинність вибрано, але хмари точок не завантажено; запустіть `freemapper fetch`, щоб їх завантажити
 warning-point-cloud-unreadable = хмара точок { $tile } не читається ({ $error }); видаліть { $path } і запустіть `freemapper fetch`
 warning-osm-extract-nearest = у межах 100 м від ділянки немає витягу OSM. Зчитується найближчий витяг, { $extract }
-warning-osm-nrw-nearest = у межах 100 м від території немає витягу округу Північного Рейну-Вестфалії; читається найближчий, { $district }
 warning-osm-disk-full-cached = диск заповнений, тому freemapper використовує кешований витяг OSM від { $date }. Звільніть місце та знову запустіть `freemapper fetch`, щоб отримати новіший
 warning-osm-geofabrik-unavailable = Geofabrik недоступний ({ $error }); використано кешований витяг OSM від { $date }
 warning-osm-extract-damaged = витяг OSM { $file } у кеші пошкоджено ({ $error }); freemapper його вилучив
@@ -264,66 +209,23 @@ progress-osm-extract-download = завантаження { $url } (прибли�
 
 ## Schleswig-Holstein
 
-progress-sh-bdom-download = завантаження плитки bDOM { $tile } ({ $megabytes } МБ, { $index } із { $total })
-progress-sh-dgm-not-in-atom = плитки DGM1 { $tile } немає в каталозі INSPIRE ATOM; завантажується її XYZ ({ $megabytes } МБ)
-progress-sh-dgm-atom-unreadable = плитка DGM1 { $tile } з каталогу INSPIRE ATOM не читається ({ $error }); завантажується її XYZ ({ $megabytes } МБ)
-progress-sh-tile = плитка { $tile }: { $text }
-progress-sh-download-again = плитка { $tile }: завантажене не читається ({ $message }); завантажується ще раз
-warning-sh-portal-no-date = Downloadportal не дає дати для плитки { $model } { $tile }
-warning-sh-dgm-xyz-used = плитки DGM1 { $tile } немає в каталозі INSPIRE ATOM; використано її XYZ із Downloadportal
-warning-sh-dgm-xyz-used-unreadable = плитка DGM1 { $tile } з каталогу INSPIRE ATOM не читається ({ $error }); використано її XYZ із Downloadportal
-
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = { $model }, плитка { $tile }: клітинок території карти без висоти: { $count }
-warning-tlbg-surveys-mixed = висоти цієї області мапи взято з двох знімань TLBG: { $older } для { $names }, { $newer } для решти плиток; горизонталі та nDSM поєднують висоти, виміряні з різницею в роки
 warning-centre-tile-missing = плитки { $model } { $tile } у центрі території карти немає, тому дати немає
 warning-centre-tile-unlisted = у списку плиток немає плитки { $model } { $tile } у центрі території карти, тому дати немає
-warning-list-unreadable-kept = список плиток { $model } не вдалося прочитати ({ $error }); використано збережений із попереднього запуску
-warning-portal-list-unreadable-kept = список плиток { $model } на Downloadportal не вдалося прочитати ({ $error }); використано збережений із попереднього запуску
-warning-surface-much-older = { $model } датується { $surface }, ортофото { $flight }. У nDSM можуть бути відсутні новіші будівлі та дерева.
 
 ## Rhineland-Palatinate
 
-warning-rp-list-features-unusable = об'єктів списку плиток без придатного ключа плитки: { $count }; пропущено
-warning-rp-list-unreadable-kept = список плиток LVermGeo RP не вдалося прочитати ({ $error }); використано збережений із попереднього запуску
-warning-rp-metalink-not-kept = Metalink LVermGeo RP не збережено: { $error }
-warning-rp-metalink-unreadable-kept = Metalink LVermGeo RP для { $model } не вдалося прочитати ({ $detail }); використано збережений із попереднього запуску
-warning-rp-metalink-unreadable = Metalink LVermGeo RP для { $model } не вдалося прочитати ({ $detail }), тому плитки, для яких список плиток не дає року польоту, залишаються без висот
-warning-rp-tile-without-name = { $model }, плитка { $tile }: цей квадрат 1 км на карті без висот. Список плиток LVermGeo RP (Laserbefliegung) для нього { $note }, тому назва файлу невідома{ $either ->
-        [metalink] , і його Metalink також не називає для нього файлу
-       *[none] {""}
-    }
-warning-rp-centre-no-date = плитка { $model } { $tile } не має дати: список плиток LVermGeo RP (Laserbefliegung) для неї { $note }
-word-rp-list-neither = не дає ні року польоту, ні днів польоту
-word-rp-list-no-days = не дає днів польоту
-word-rp-list-no-year = не дає року польоту
-word-rp-list-days-unreadable = дає дні польоту { $days }, які не читаються
-word-rp-list-disagree = дає дні польоту { $days } і рік польоту { $year }, які не збігаються за роком
-
 ## Hesse
-
-warning-hvbg-undated = у списку метаданих немає читабельної Bildflugdatum для плитки { $tiles }; їхні записи проєкту не мають дати польоту
-warning-hvbg-undated-more = у списку метаданих немає читабельної Bildflugdatum для плитки { $tiles } і ще { $more }; їхні записи проєкту не мають дати польоту
-warning-hvbg-list-unreadable-older = новий список метаданих HVBG { $name } не вдалося прочитати ({ $detail }); використано старіший список { $older }
 
 ## Lower Saxony
 
 warning-lgln-no-date-unlisted = { $model }: дати немає, STAC не містить плитки в центрі території карти
-warning-lgln-no-date = { $model }: дати немає ({ $error })
 
 ## Mecklenburg-Vorpommern
 
-warning-mv-list-failed-date-kept = { $error }; збережена модель зберігає свою записану дату
-warning-mv-cells-empty = { $model }: клітинок у плитках Мекленбург-Передньої Померанії без висоти: { $count }
-warning-mv-centre-no-date = { $model }: немає дати для центральної плитки { $tile }
-
 ## North Rhine-Westphalia
-
-warning-list-rows-unusable = рядків списку плиток { $model } без придатної назви плитки: { $count }; пропущено
-warning-list-rows-undated = рядків списку плиток { $model } без читабельної дати: { $count }
-warning-nrw-list-older = список плиток { $model } на сервері датується { $server }, тобто старіший за збережений від { $kept }; використано збережений
-warning-nrw-list-no-date = список плиток не дає дати для плитки { $model } { $tile }
 
 ## After `init`
 
@@ -364,10 +266,3 @@ warning-stored-raster-unreadable = { $path } не читається ({ $error }
 warning-ocad-no-paper-frames = стартовий проєкт OCAD ще не має паперових рамок; вони в templates/paper-frame.omap, шаблоні для OOM
 warning-paper-frames-left-out = пропущено паперових рамок у templates/paper-frame.omap: { $count }; для карти OOM вони лежать задалеко від карти; перетягніть їх на сторінці території ближче до області карти
 
-warning-cnig-catalogue = Не вдалося прочитати список файлів CNIG для { $product } ({ $reason })
-warning-cnig-manual-tiles = Докладніші дані про висоти можна завантажити в браузері ({ $megabytes } МБ). Файли й папки призначення вказані в { $path }
-# English fallback for PNOA second-coverage notices.
-warning-spain-terrain-kept = збережено рельєф 2 м, записаний { $fetched }
-warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
-warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
-progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback

@@ -1,0 +1,73 @@
+warning-bdom-tile-unavailable = oppervlaktemodel (bDOM) van tegel { $tile } niet beschikbaar ({ $error }); daar geen nDSM-template
+warning-bdom-unavailable = oppervlaktemodel (bDOM) niet beschikbaar ({ $error }); geen nDSM-template voor { $tiles }
+warning-archive-passed-over = { $model }: een archief kon niet worden gelezen ({ $error }); het is overgeslagen en de tegels van het kaartgebied komen uit de andere archieven
+warning-archive-directory-kept = { $model }: een archief kon niet worden gelezen ({ $error }); de inhoudsopgave uit een eerdere run wordt gebruikt, dus een tegel die de LVGL sindsdien heeft vervangen wordt niet opgemerkt
+warning-surface-older-than-orthophoto = het oppervlaktemodel (bDOM { $surface }) is ouder dan de orthofoto ({ $photo }); nieuwe gebouwen kunnen in de nDSM ontbreken
+progress-orthophoto-in-leaf = de orthofoto is gemaakt op { $date }, met bomen in blad; hun kruinen verbergen wat eronder ligt
+progress-orthophoto-bare = de orthofoto is gemaakt op { $date }, met kale bomen
+warning-lgln-orthophoto-kept = orthofoto (LGLN WMS): { $reason }; de opgeslagen orthofoto en de vluchtdatum { $date } zijn behouden
+warning-lgln-orthophoto-undated = orthofoto (LGLN WMS): geen vluchtdatum, { $reason }
+word-stac-no-image = de STAC vermeldt geen beeld in het midden van het kaartgebied
+word-stac-no-answer = de STAC-zoekopdracht gaf geen bruikbaar antwoord ({ $error })
+warning-downloadcenter-no-file = het Downloadcenter heeft geen bestand voor { $places }
+warning-downloadcenter-no-file-empty = het Downloadcenter heeft geen bestand voor { $places }; { $count ->
+        [one] tegel
+       *[other] tegels
+    } { $names } bleef leeg
+progress-feinkartierung-none-stored = geen Hamburgse Feinkartierung opgeslagen; voer `freemapper fetch` online uit voor leuningen, muren, trappen en straatmeubilair
+progress-feinkartierung-removing = de opgeslagen Hamburgse Feinkartierung wordt verwijderd: het kaartgebied ligt niet meer in Hamburg
+progress-feinkartierung-download = de Hamburgse Feinkartierung (straatruimte en openbaar groen) wordt gedownload
+progress-feinkartierung-features = { $count } Feinkartierung-{ $file }-objecten
+warning-feinkartierung-layer-kept = Feinkartierung { $file } niet beschikbaar ({ $detail }); de opgeslagen laag blijft behouden
+warning-feinkartierung-layer-skipped = Feinkartierung { $file } niet beschikbaar ({ $detail }); laag overgeslagen
+progress-tile-index-download = de tegelindex van { $product } wordt gedownload
+progress-tile-cached = { $tile } in de cache
+progress-surface-blocks = { $count } van de { $total } blokken van oppervlaktemodeltegel { $tile } worden gelezen ({ $megabytes } MB)
+progress-surface-whole = oppervlaktemodeltegel { $tile } wordt in zijn geheel gedownload: { $reason }
+warning-ndsm-no-cached = geen nDSM in de cache voor tegel { $tile }
+warning-ndsm-tile-unavailable-cached = nDSM-tegel { $tile } niet beschikbaar ({ $reason }); het gecachete bestand wordt gebruikt
+warning-ndsm-tile-unavailable-skipped = nDSM-tegel { $tile } niet beschikbaar ({ $reason }); overgeslagen
+warning-file-check-failed = kon niet controleren of { $file } nog actueel is ({ $reason }); het gecachete bestand wordt gebruikt, en de andere gecachete bestanden van deze server zonder te vragen
+warning-ldbv-no-buildings-file = geen gebouwenbestand voor tegel { $tile } op de server; de kaart kan daar gebouwen missen
+progress-ndsm-not-published = geen nDSM-puntenwolk gepubliceerd voor tegel { $tile }
+progress-ndsm-cached = nDSM { $tile } in de cache
+warning-point-cloud-unavailable-cached = puntenwolk { $tile } niet beschikbaar ({ $reason }); het gecachete bestand wordt gebruikt
+warning-osm-nrw-nearest = geen districtsextract van Noordrijn-Westfalen binnen 100 m van het gebied; het dichtstbijzijnde wordt gelezen, { $district }
+progress-sh-bdom-download = bDOM-tegel { $tile } wordt gedownload ({ $megabytes } MB, { $index } van { $total })
+progress-sh-dgm-not-in-atom = DGM1-tegel { $tile } staat niet in de INSPIRE ATOM-map; de XYZ wordt gedownload ({ $megabytes } MB)
+progress-sh-dgm-atom-unreadable = DGM1-tegel { $tile } uit de INSPIRE ATOM-map is niet leesbaar ({ $error }); de XYZ wordt gedownload ({ $megabytes } MB)
+progress-sh-tile = tegel { $tile }: { $text }
+progress-sh-download-again = tegel { $tile }: de download is niet leesbaar ({ $message }); hij wordt opnieuw gedownload
+warning-sh-portal-no-date = het Downloadportal geeft geen datum voor { $model }-tegel { $tile }
+warning-sh-dgm-xyz-used = DGM1-tegel { $tile } staat niet in de INSPIRE ATOM-map; de XYZ van het Downloadportal is gebruikt
+warning-sh-dgm-xyz-used-unreadable = DGM1-tegel { $tile } uit de INSPIRE ATOM-map is niet leesbaar ({ $error }); de XYZ van het Downloadportal is gebruikt
+warning-tlbg-surveys-mixed = de hoogten van dit kaartgebied komen uit twee opnamen van het TLBG: { $older } voor { $names }, { $newer } voor de overige tegels; hoogtelijnen en nDSM verbinden hoogten die jaren na elkaar zijn gemeten
+warning-list-unreadable-kept = de tegellijst van { $model } kon niet worden gelezen ({ $error }); de lijst uit een eerdere run is gebruikt
+warning-portal-list-unreadable-kept = de tegellijst van het Downloadportal voor { $model } kon niet worden gelezen ({ $error }); de lijst uit een eerdere run is gebruikt
+warning-surface-much-older = { $model } is van { $surface }, de orthofoto van { $flight }. De nDSM kan nieuwere gebouwen en bomen missen.
+warning-rp-list-features-unusable = { $count } objecten van de tegellijst hebben geen bruikbare tegelsleutel; overgeslagen
+warning-rp-list-unreadable-kept = de LVermGeo RP-tegellijst kon niet worden gelezen ({ $error }); de lijst uit een eerdere run is gebruikt
+warning-rp-metalink-not-kept = de LVermGeo RP-Metalink is niet bewaard: { $error }
+warning-rp-metalink-unreadable-kept = de LVermGeo RP-Metalink van { $model } kon niet worden gelezen ({ $detail }); de Metalink uit een eerdere run is gebruikt
+warning-rp-metalink-unreadable = de LVermGeo RP-Metalink van { $model } kon niet worden gelezen ({ $detail }), dus de tegels waarvoor de tegellijst geen vluchtjaar geeft blijven zonder hoogtes
+warning-rp-tile-without-name = { $model }-tegel { $tile }: dit vierkant van 1 km heeft geen hoogtes in de kaart. De tegellijst van LVermGeo RP (Laserbefliegung) { $note } ervoor, dus de bestandsnaam is niet bekend{ $either ->
+        [metalink] , en ook de Metalink noemt er geen bestand voor
+       *[none] {""}
+    }
+warning-rp-centre-no-date = { $model }-tegel { $tile } heeft geen datum: de tegellijst van LVermGeo RP (Laserbefliegung) { $note } ervoor
+word-rp-list-neither = geeft geen vluchtjaar en geen vluchtdagen
+word-rp-list-no-days = geeft geen vluchtdagen
+word-rp-list-no-year = geeft geen vluchtjaar
+word-rp-list-days-unreadable = geeft vluchtdagen { $days } die niet te lezen zijn
+word-rp-list-disagree = geeft vluchtdagen { $days } en een vluchtjaar { $year } die het niet eens zijn over één jaar
+warning-hvbg-undated = de metadatalijst heeft geen leesbare Bildflugdatum voor tegel { $tiles }; hun projectgegevens hebben geen vluchtdatum
+warning-hvbg-undated-more = de metadatalijst heeft geen leesbare Bildflugdatum voor tegel { $tiles } en { $more } meer; hun projectgegevens hebben geen vluchtdatum
+warning-hvbg-list-unreadable-older = de nieuwe HVBG-metadatalijst { $name } kon niet worden gelezen ({ $detail }); de oudere lijst { $older } wordt gebruikt
+warning-lgln-no-date = { $model }: geen datum ({ $error })
+warning-mv-list-failed-date-kept = { $error }; het opgeslagen model behoudt zijn vastgelegde datum
+warning-mv-cells-empty = { $model }: { $count } cellen binnen de tegels van Mecklenburg-Voor-Pommeren hebben geen hoogte
+warning-mv-centre-no-date = { $model }: geen datum voor de middelste tegel { $tile }
+warning-list-rows-unusable = { $count } rijen van de tegellijst van { $model } hebben geen bruikbare tegelnaam; overgeslagen
+warning-list-rows-undated = { $count } rijen van de tegellijst van { $model } hebben geen leesbare datum
+warning-nrw-list-older = de tegellijst van de server voor { $model } is van { $server }, ouder dan de bewaarde van { $kept }; de bewaarde is gebruikt
+warning-nrw-list-no-date = de tegellijst geeft geen datum voor { $model }-tegel { $tile }

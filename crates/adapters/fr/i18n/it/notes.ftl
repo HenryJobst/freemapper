@@ -1,0 +1,1 @@
+warning-terrain-general-model = { $percent } % dell’area della mappa non ha un modello del terreno LiDAR HD; lì le quote vengono dal modello altimetrico generale dell’IGN, che può essere più grossolano

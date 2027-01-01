@@ -7,6 +7,10 @@
 //!
 //! Terms follow `docs/glossary.md`.
 
+/// The messages only this adapter has.
+mod messages {
+    freemapper_adapter_api::adapter_catalog!();
+}
 pub mod emilia_romagna;
 pub mod orthophoto;
 pub mod rasters;
@@ -29,4 +33,15 @@ pub fn register_with_hosts(
 ) -> Result<(), DuplicateAdapter> {
     emilia_romagna::register_with_hosts(registry, extra)?;
     trentino::register_with_hosts(registry, extra)
+}
+
+#[cfg(test)]
+mod catalog_tests {
+    #[test]
+    fn the_messages_of_the_adapter_are_complete_and_used() {
+        freemapper_adapter_api::testing::assert_catalog(
+            &crate::messages::NOTES,
+            env!("CARGO_MANIFEST_DIR"),
+        );
+    }
 }

@@ -1,0 +1,2 @@
+warning-terrain-coarse-osni = the heights of Northern Ireland come from the OSNI 50 m DTM, with one height every 50 m; contours, hillshade and slope show only the broad shape of the ground, and banks, knolls, pits and small hills are lost
+warning-terrain-coarse-osni-share = { $percent } % of the map area has no LiDAR of Northern Ireland; the heights there come from the OSNI 50 m DTM, with one height every 50 m, so contours, hillshade and slope show only the broad shape of the ground there, and banks, knolls, pits and small hills are lost

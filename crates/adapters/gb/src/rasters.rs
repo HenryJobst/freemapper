@@ -344,7 +344,7 @@ impl RasterBackend for BritishTerrain {
                         // Where neither has a height, that is said below.
                         let share = coarse as f64 * 100.0 / raster.data.len() as f64;
                         (env.progress)(note!(
-                            "warning-terrain-coarse-terrain-fifty-share",
+                            in crate::messages::NOTES, "warning-terrain-coarse-terrain-fifty-share",
                             percent = format!("{:.1}", share.max(0.1))
                         ));
                     }

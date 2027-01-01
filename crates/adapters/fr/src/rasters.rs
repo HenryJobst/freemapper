@@ -352,7 +352,7 @@ impl RasterBackend for IgnRasters {
                     let terrain = read_terrain(fetcher, bbox, crs)?;
                     if terrain.filled_share > 0.0 {
                         progress(note!(
-                            "warning-terrain-general-model",
+                            in crate::messages::NOTES, "warning-terrain-general-model",
                             percent = percent_of(terrain.filled_share)
                         ));
                     }

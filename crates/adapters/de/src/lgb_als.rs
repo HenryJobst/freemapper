@@ -177,7 +177,7 @@ impl PointCloudBackend for LgbAlsBackend {
                 Err(e) => match cached.into_iter().next() {
                     Some(older) => {
                         (env.progress)(note!(
-                            "warning-point-cloud-unavailable-cached",
+                            in crate::messages::NOTES, "warning-point-cloud-unavailable-cached",
                             tile = tile.name(),
                             reason = Arg::error(e)
                         ));

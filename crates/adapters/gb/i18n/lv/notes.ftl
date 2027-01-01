@@ -1,0 +1,1 @@
+warning-terrain-coarse-terrain-fifty-share = { $percent } % kartes teritorijas nav LiDAR; augstumi tur nāk no OS Terrain 50 ar vienu augstumu ik pēc 50 m, tāpēc horizontāles, reljefa ēnojums un slīpums tur rāda tikai reljefa vispārējo formu, un nogāzes, pauguri, bedres un mazi kalni zūd

@@ -651,7 +651,7 @@ fn metadata_list(
             };
             let old_name = older.file_name().unwrap_or_default().to_string_lossy();
             let warning = note!(
-                "warning-hvbg-list-unreadable-older",
+                in crate::messages::NOTES, "warning-hvbg-list-unreadable-older",
                 name = &name,
                 detail = &message,
                 older = old_name.to_string()
@@ -776,12 +776,12 @@ impl<'a> Session<'a> {
                 let more = index.undated.len() - shown.len();
                 warnings.push(if more > 0 {
                     note!(
-                        "warning-hvbg-undated-more",
+                        in crate::messages::NOTES, "warning-hvbg-undated-more",
                         tiles = shown.join(", "),
                         more = more
                     )
                 } else {
-                    note!("warning-hvbg-undated", tiles = shown.join(", "))
+                    note!(in crate::messages::NOTES, "warning-hvbg-undated", tiles = shown.join(", "))
                 });
             }
             memo.loaded = Some((Rc::new(index), warnings));
@@ -1227,10 +1227,10 @@ fn fetch_rasters(
     if !unresolved.is_empty() {
         let places: Vec<String> = unresolved.iter().map(|p| format!("\"{p}\"")).collect();
         (env.progress)(if unresolved_empty.is_empty() {
-            note!("warning-downloadcenter-no-file", places = places.join(", "))
+            note!(in crate::messages::NOTES, "warning-downloadcenter-no-file", places = places.join(", "))
         } else {
             note!(
-                "warning-downloadcenter-no-file-empty",
+                in crate::messages::NOTES, "warning-downloadcenter-no-file-empty",
                 places = places.join(", "),
                 count = unresolved_empty.len(),
                 names = crate::sources::lgv::names(&unresolved_empty)

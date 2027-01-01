@@ -155,7 +155,7 @@ pub fn current(
                 // Said once: the other cached files of this run are used without asking.
                 checks.unreachable = true;
                 progress(note!(
-                    "warning-file-check-failed",
+                    in crate::messages::NOTES, "warning-file-check-failed",
                     file = file.url,
                     reason = Arg::error(e)
                 ));

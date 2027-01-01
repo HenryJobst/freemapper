@@ -202,3 +202,66 @@ impl crate::adapter::RegionAdapter for StubRegion {
         }
     }
 }
+
+/// The message ids the `.rs` files under `src` name, tests included.
+pub fn message_ids_in(src: &std::path::Path) -> std::collections::BTreeSet<String> {
+    let mut ids = std::collections::BTreeSet::new();
+    for source in sources_under(src) {
+        ids.extend(freemapper_text::ids_in_source(
+            // `ids_in_source` stops at the first test marker; some files have code below it.
+            &source.replace("#[cfg(test)]", ""),
+            &["progress-", "warning-", "word-", "note-", "error-"],
+        ));
+    }
+    ids
+}
+
+/// The content of every `.rs` file under `dir`.
+fn sources_under(dir: &std::path::Path) -> Vec<String> {
+    let mut sources = Vec::new();
+    for entry in std::fs::read_dir(dir).expect("a source folder") {
+        let path = entry.expect("a folder entry").path();
+        if path.is_dir() {
+            sources.extend(sources_under(&path));
+        } else if path.extension().is_some_and(|e| e == "rs") {
+            sources.push(std::fs::read_to_string(&path).expect("a source file"));
+        }
+    }
+    sources
+}
+
+/// Checks the catalog of the adapter in `crate_dir`: complete in every language with the same
+/// variables, every message used, none also in the shared catalog, and every note of one of
+/// them naming this catalog.
+pub fn assert_catalog(catalog: &'static crate::note::Catalog, crate_dir: &str) {
+    let crate_dir = std::path::Path::new(crate_dir);
+    let english = std::fs::read_to_string(crate_dir.join("i18n/en/notes.ftl")).expect("a catalog");
+    let variables: std::collections::BTreeSet<String> = english
+        .split('$')
+        .skip(1)
+        .map(|rest| {
+            rest.chars()
+                .take_while(|c| c.is_ascii_lowercase() || *c == '-')
+                .collect()
+        })
+        .collect();
+    let sample: Vec<(&str, freemapper_text::FluentValue)> = variables
+        .iter()
+        .map(|name| (name.as_str(), freemapper_text::FluentValue::from(2)))
+        .collect();
+    assert_eq!(catalog.problems(&sample), Vec::<String>::new());
+    let src = crate_dir.join("src");
+    let used = message_ids_in(&src);
+    let packed: String = sources_under(&src).concat().split_whitespace().collect();
+    let shared = crate::note::NOTES.message_ids("en");
+    for id in catalog.message_ids("en") {
+        assert!(used.contains(&id), "{id} is in the catalog but not used");
+        assert!(!shared.contains(&id), "{id} is in the shared catalog too");
+        for wrong in [format!("note!(\"{id}\""), format!("Note::new(\"{id}\"")] {
+            assert!(
+                !packed.contains(&wrong),
+                "{id}: name the catalog of the adapter"
+            );
+        }
+    }
+}

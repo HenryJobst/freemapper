@@ -1,0 +1,1 @@
+warning-terrain-coarse-terrain-fifty-share = { $percent } % de la zone de la carte n'a pas de LiDAR ; les altitudes y viennent d'OS Terrain 50, avec une altitude tous les 50 m, donc les courbes de niveau, l'ombrage et la pente n'y montrent que la forme générale du terrain, et les talus, buttes, dépressions et petites collines sont perdus

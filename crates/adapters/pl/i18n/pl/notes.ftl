@@ -1,0 +1,9 @@
+progress-bdot-filled = dodano { $count } obiektów BDOT10k ({ $what }) tam, gdzie EGiB nic nie podaje ({ $powiat })
+warning-bdot-failed = BDOT10k nie mógł uzupełnić luki w EGiB ({ $what }): { $error }
+warning-bdot-instead = EGiB jest niedostępny ({ $error }); zamiast niego użyto BDOT10k ({ $what }, { $powiat })
+progress-bdot-roads-none-stored = brak zapisanych dróg i ścieżek BDOT10k; uruchom `freemapper fetch` online, aby dostać drogi i ścieżki z bazy
+progress-bdot-roads-removing = usuwam zapisane drogi i ścieżki BDOT10k: obszar mapy nie leży już w Polsce
+progress-bdot-roads-download = pobieranie dróg i ścieżek BDOT10k
+progress-bdot-roads-features = obiekty BDOT10k { $file }: { $count }
+warning-bdot-roads-layer-kept = BDOT10k { $file } niedostępne ({ $detail }); zachowuję zapisaną warstwę
+warning-bdot-roads-layer-skipped = BDOT10k { $file } niedostępne ({ $detail }); pominięto warstwę

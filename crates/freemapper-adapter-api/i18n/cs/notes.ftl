@@ -8,17 +8,8 @@ warning-other-zone = území mapy leží v zóně UTM { $zone } (EPSG:{ $epsg })
 warning-other-state = území mapy nyní leží v datech jiné spolkové země; freemapper stáhne vše znovu
 warning-no-orthophoto = pro tento výřez mapy není ortofoto; mapa nemá šablonu s ortofotem
 warning-open-sources-buildings = budovy pocházejí z OpenStreetMap: rejstřík budov omezuje zveřejnění
-warning-open-sources-orthophoto = mapa nemá ortofoto: jeho zdroj omezuje zveřejnění
 warning-no-terrain = tato oblast zatím nemá výškový model; mapa nemá šablonu stínovaného reliéfu, sklonu, reliéfu ani nDSM, žádné vrstevnice a žádné kandidáty terénu (svahy, pahorky, prohlubně, skalní stěny) a schody dostanou směr podle delší strany
 warning-terrain-area-uncovered = { $model } nemá výšky pro { $percent } % území mapy (moře, zahraničí nebo mezera v datech); nejsou tam vrstevnice, stínování ani sklon
-warning-terrain-general-model = { $percent } % území mapy nemá model terénu LiDAR HD; výšky tam pocházejí z obecného výškového modelu IGN, který může být hrubší
-warning-terrain-coarse-source = Model terénu Španělska má buňku 5 m (IGN, z PNOA-LiDAR); vrstevnice, stínování a sklon jsou hrubší než z modelu 1 m a drobné svahy, kupky a jámy se ztrácejí
-warning-terrain-coarse-rer-share = { $percent } % of the map area has no 0.5 m LiDAR terrain model; the heights there come from the 5 m model of the region, so contours, hillshade and slope are coarser there and small banks, knolls and pits are lost
-warning-orthophoto-rer-share = { $percent } % of the map area has no open orthophoto of Emilia-Romagna; the orthophoto template is white there
-warning-terrain-coarse-osni = výšky Severního Irska pocházejí z OSNI 50 m DTM s jednou výškou každých 50 m; vrstevnice, stínování a sklon ukazují jen hrubý tvar terénu a svahy, kupky, jámy a malé kopce se ztrácejí
-warning-terrain-coarse-osni-share = { $percent } % území mapy nemá LiDAR Severního Irska; výšky tam pocházejí z OSNI 50 m DTM s jednou výškou každých 50 m, takže vrstevnice, stínování a sklon tam ukazují jen hrubý tvar terénu a svahy, kupky, jámy a malé kopce se ztrácejí
-warning-terrain-coarse-terrain-fifty-share = { $percent } % území mapy nemá LiDAR; výšky tam pocházejí z OS Terrain 50 s jednou výškou každých 50 m, takže vrstevnice, stínování a sklon tam ukazují jen hrubý tvar terénu a svahy, kupky, jámy a malé kopce se ztrácejí
-warning-catastro-tiles-missing = { $cadastre } neodpověděl pro { $percent } % území mapy; budovy tam mohou chybět
 warning-beyond-coverage = část území mapy leží mimo podporované spolkové země. Leží v zahraničí nebo na moři. Spolkové země tam nemají data, takže ortofoto může být bílé a ALKIS nedodá budovy ani využití pozemků
 # A warning whose text is an error.
 warning-error = { $error }
@@ -42,8 +33,6 @@ warning-disk-space-unreadable = nelze zjistit volné místo na disku pro { $path
 ## Tiles
 
 warning-tile-changed = dlaždice { $tile } produktu { $product } se u zdroje změnila ({ $old } → { $new })
-warning-bdom-tile-unavailable = model povrchu (bDOM) pro dlaždici { $tile } není k dispozici ({ $error }); tam žádný podklad nDSM
-warning-bdom-unavailable = model povrchu (bDOM) není k dispozici ({ $error }); žádný podklad nDSM pro { $tiles }
 progress-ndsm-from-bdom = nDSM dlaždice { $tile } z modelu povrchu (bDOM)
 
 ## Height models and orthophotos
@@ -58,8 +47,6 @@ progress-model-read = čtu: { $model }
 warning-model-unavailable = { $model } není k dispozici ({ $error }); žádný podklad nDSM
 warning-model-unavailable-kept = { $model } není k dispozici ({ $error }); ponechán model povrchu stažený { $fetched }
 warning-model-tile-unavailable = { $model }, dlaždice { $tile }: není k dispozici ({ $error }); tam žádný podklad nDSM
-warning-archive-passed-over = { $model }: archiv nelze přečíst ({ $error }); byl přeskočen a dlaždice území mapy pocházejí z ostatních archivů
-warning-archive-directory-kept = { $model }: archiv nelze přečíst ({ $error }); použije se jeho adresář uchovaný z dřívějšího běhu, takže dlaždice, kterou LVGL mezitím nahradil, nebude zaznamenána
 warning-model-tiles-missing = { $model }: v rámci { $state ->
         [the-map-area] území mapy
         [hamburg] Hamburku
@@ -75,7 +62,6 @@ warning-model-tiles-missing = { $model }: v rámci { $state ->
        *[other] chybějí dlaždice
     } { $names }; podklady tam zůstanou prázdné
 warning-no-surface-stored = není uložen žádný model povrchu; pro podklad nDSM spusťte online `freemapper fetch`
-warning-surface-older-than-orthophoto = model povrchu (bDOM { $surface }) je starší než ortofoto ({ $photo }); v nDSM mohou chybět nové budovy
 warning-orthophoto-gaps = ortofoto nemá pro { $percent } % mapové oblasti žádný snímek; tam je bílé
 progress-surface-kept = freemapper pro podklad nDSM ponechává model povrchu stažený { $fetched }
 progress-surface-tiles-kept = freemapper pro podklad nDSM ponechává model povrchu z mezipaměti pro { $count ->
@@ -87,17 +73,6 @@ progress-surface-tiles-kept = freemapper pro podklad nDSM ponechává model povr
 progress-orthophoto-unchanged = ortofoto beze změny
 progress-orthophoto-unchanged-dated = ortofoto beze změny ({ $label } { $date })
 progress-orthophoto-download = stahuji ortofoto z { $provider } { $service }
-progress-orthophoto-in-leaf = ortofoto bylo pořízeno { $date }, když stromy měly listí; jejich koruny zakrývají, co leží pod nimi
-progress-orthophoto-bare = ortofoto bylo pořízeno { $date }, když byly stromy bez listí
-warning-lgln-orthophoto-kept = ortofoto (LGLN WMS): { $reason }; ponecháno uložené ortofoto a datum jeho snímkování { $date }
-warning-lgln-orthophoto-undated = ortofoto (LGLN WMS): bez data snímkování, { $reason }
-word-stac-no-image = STAC neuvádí žádný snímek ve středu území mapy
-word-stac-no-answer = vyhledávání ve STAC nedalo použitelnou odpověď ({ $error })
-warning-downloadcenter-no-file = Downloadcenter nemá soubor pro { $places }
-warning-downloadcenter-no-file-empty = Downloadcenter nemá soubor pro { $places }; { $count ->
-        [one] dlaždice { $names } zůstala prázdná
-       *[other] dlaždice { $names } zůstaly prázdné
-    }
 progress-k-five-unchanged = podklad K5 beze změny
 progress-k-five-download = stahuji mapu K5 (1:5000) z WMS Geoportal Berlin
 warning-k-five-unavailable = podklad mapy K5 není k dispozici ({ $detail }); přeskočeno
@@ -138,9 +113,6 @@ progress-alkis-land-use-parts = částí využití pozemků { $cadastre }: { $co
 warning-alkis-land-use-kept = využití pozemků { $cadastre } není k dispozici ({ $error }); ponechávám uložené využití pozemků
 warning-alkis-land-use-removed = využití pozemků { $cadastre } není k dispozici ({ $error }); uložené využití pozemků už nepokrývá území mapy, proto ho freemapper odstranil
 warning-alkis-land-use-none = využití pozemků { $cadastre } není k dispozici ({ $error }); žádní kandidáti zakázaného prostoru
-progress-bdot-filled = doplněno { $count } objektů BDOT10k ({ $what }) tam, kde EGiB nic nedává ({ $powiat })
-warning-bdot-failed = BDOT10k nemohl zaplnit mezeru v EGiB ({ $what }): { $error }
-warning-bdot-instead = EGiB není dostupný ({ $error }); místo něj se použilo BDOT10k ({ $what }, { $powiat })
 
 ## The Berlin layers
 
@@ -150,18 +122,6 @@ progress-berlin-download = stahuji struktury ALKIS Berlína, katastr stromů, ma
 progress-berlin-features = Berlín { $file }, objektů: { $count }
 warning-berlin-layer-kept = Berlín { $file } není k dispozici ({ $detail }); ponechávám uloženou vrstvu
 warning-berlin-layer-skipped = Berlín { $file } není k dispozici ({ $detail }); vrstva přeskočena
-progress-feinkartierung-none-stored = není uloženo žádné Feinkartierung Hamburku; pro zábradlí, zdi, schody a uliční mobiliář spusťte online `freemapper fetch`
-progress-feinkartierung-removing = odstraňuji uložené Feinkartierung Hamburku: území mapy už není v Hamburku
-progress-feinkartierung-download = stahuji Feinkartierung Hamburku (uliční prostor a veřejná zeleň)
-progress-feinkartierung-features = Feinkartierung { $file }, objektů: { $count }
-warning-feinkartierung-layer-kept = Feinkartierung { $file } není k dispozici ({ $detail }); ponechávám uloženou vrstvu
-warning-feinkartierung-layer-skipped = Feinkartierung { $file } není k dispozici ({ $detail }); vrstva přeskočena
-progress-bdot-roads-none-stored = nejsou uloženy žádné silnice a cesty BDOT10k; pro silnice a cesty z databáze spusťte online `freemapper fetch`
-progress-bdot-roads-removing = odstraňuji uložené silnice a cesty BDOT10k: území mapy už není v Polsku
-progress-bdot-roads-download = stahuji silnice a cesty BDOT10k
-progress-bdot-roads-features = BDOT10k { $file }, objektů: { $count }
-warning-bdot-roads-layer-kept = BDOT10k { $file } není k dispozici ({ $detail }); ponechávám uloženou vrstvu
-warning-bdot-roads-layer-skipped = BDOT10k { $file } není k dispozici ({ $detail }); vrstva přeskočena
 error-extra-layer-unknown = není vrstvou složky { $folder }
 warning-berlin-buildings-missing = pro tuto oblast nejsou v Berlíně uloženy žádné budovy ALKIS; získáte je z Geoportal Berlin příkazem `freemapper fetch`
 
@@ -214,23 +174,11 @@ progress-downloading = stahuji { $url }
 progress-retry-wait = služba je vytížená; další pokus za { $seconds } s
 progress-downloaded = staženo { $megabytes } MB
 progress-downloaded-of = staženo { $megabytes } z { $total } MB
-progress-tile-index-download = stahuji index dlaždic produktu { $product }
-progress-tile-cached = v mezipaměti: { $tile }
-progress-surface-blocks = čtu { $count } z { $total } bloků dlaždice { $tile } modelu povrchu ({ $megabytes } MB)
-progress-surface-whole = dlaždice { $tile } modelu povrchu se stahuje celá: { $reason }
 warning-tile-cached-older = používám dlaždici { $tile } produktu { $product } z mezipaměti ze dne { $published } (novější { $newer } nestažena)
-warning-ndsm-no-cached = pro dlaždici { $tile } není v mezipaměti žádné nDSM
-warning-ndsm-tile-unavailable-cached = dlaždice nDSM { $tile } není k dispozici ({ $reason }); používám soubor z mezipaměti
-warning-ndsm-tile-unavailable-skipped = dlaždice nDSM { $tile } není k dispozici ({ $reason }); přeskočeno
-warning-file-check-failed = nepodařilo se zjistit, zda je { $file } stále aktuální ({ $reason }); používám soubor z mezipaměti a ostatní soubory tohoto serveru z mezipaměti bez dotazu
-warning-ldbv-no-buildings-file = na serveru není soubor s budovami pro dlaždici { $tile }; na mapě tam mohou chybět budovy
-progress-ndsm-not-published = pro dlaždici { $tile } není zveřejněno žádné mračno bodů nDSM
-progress-ndsm-cached = nDSM { $tile } v mezipaměti
 progress-point-cloud-not-published = pro dlaždici { $tile } není zveřejněno žádné laserové mračno bodů
 progress-point-cloud-cached = mračno bodů { $tile } v mezipaměti
 progress-photo-tiles = model leteckých snímků: dlaždice { $done } z { $total }
 warning-point-cloud-no-cached = pro dlaždici { $tile } není v mezipaměti žádné mračno bodů; tam žádní kandidáti vegetace
-warning-point-cloud-unavailable-cached = mračno bodů { $tile } není k dispozici ({ $reason }); používám soubor z mezipaměti
 warning-point-cloud-unavailable-skipped = mračno bodů { $tile } není k dispozici ({ $reason }); tam žádní kandidáti vegetace
 warning-point-clouds-unavailable = laserová mračna bodů nejsou k dispozici ({ $reason }); kandidáti vegetace použijí dlaždice z mezipaměti, pokud nějaké jsou
 progress-photo-model = stahuje se model IGN pro letecké snímky ({ $megabytes } MB, jednorázově)
@@ -244,7 +192,6 @@ progress-no-point-clouds = pro vegetaci zde zatím nejsou laserová mračna bod�
 warning-point-clouds-not-fetched = vegetace je zvolena, ale nejsou načtena žádná mračna bodů; načtete je příkazem `freemapper fetch`
 warning-point-cloud-unreadable = mračno bodů { $tile } nelze přečíst ({ $error }); smažte { $path } a spusťte `freemapper fetch`
 warning-osm-extract-nearest = v okruhu 100 m od oblasti není žádný výřez OSM. Čte se nejbližší výřez, { $extract }
-warning-osm-nrw-nearest = do 100 m od oblasti není žádný výřez okresu Severního Porýní-Vestfálska; čtu nejbližší, { $district }
 warning-osm-disk-full-cached = disk je plný, proto freemapper používá výřez OSM z mezipaměti ze dne { $date }. Uvolněte místo a spusťte `freemapper fetch` znovu, abyste dostali novější
 warning-osm-geofabrik-unavailable = Geofabrik není dostupný ({ $error }); používám výřez OSM z mezipaměti ze dne { $date }
 warning-osm-extract-damaged = OSM výřez { $file } v mezipaměti je poškozený ({ $error }); freemapper jej odstranil
@@ -253,66 +200,23 @@ progress-osm-extract-download = stahuji { $url } (asi { $megabytes } MB)
 
 ## Schleswig-Holstein
 
-progress-sh-bdom-download = stahuji dlaždici bDOM { $tile } ({ $megabytes } MB, { $index } z { $total })
-progress-sh-dgm-not-in-atom = dlaždice DGM1 { $tile } není v adresáři INSPIRE ATOM; stahuji její XYZ ({ $megabytes } MB)
-progress-sh-dgm-atom-unreadable = dlaždici DGM1 { $tile } z adresáře INSPIRE ATOM nelze přečíst ({ $error }); stahuji její XYZ ({ $megabytes } MB)
-progress-sh-tile = dlaždice { $tile }: { $text }
-progress-sh-download-again = dlaždice { $tile }: stažený soubor nelze přečíst ({ $message }); stahuji ji znovu
-warning-sh-portal-no-date = Downloadportal neuvádí datum pro dlaždici { $tile } ({ $model })
-warning-sh-dgm-xyz-used = dlaždice DGM1 { $tile } není v adresáři INSPIRE ATOM; použit její XYZ z Downloadportalu
-warning-sh-dgm-xyz-used-unreadable = dlaždici DGM1 { $tile } z adresáře INSPIRE ATOM nelze přečíst ({ $error }); použit její XYZ z Downloadportalu
-
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = { $model }, dlaždice { $tile }: buněk území mapy bez výšky: { $count }
-warning-tlbg-surveys-mixed = výšky tohoto území mapy pocházejí ze dvou mapování TLBG: { $older } pro { $names }, { $newer } pro ostatní dlaždice; vrstevnice a nDSM spojují výšky měřené s odstupem let
 warning-centre-tile-missing = dlaždice { $tile } ({ $model }) ve středu území mapy chybí, proto není datum
 warning-centre-tile-unlisted = seznam dlaždic neuvádí dlaždici { $tile } ({ $model }) ve středu území mapy, proto není datum
-warning-list-unreadable-kept = seznam dlaždic ({ $model }) nelze přečíst ({ $error }); použit seznam uchovaný z dřívějšího běhu
-warning-portal-list-unreadable-kept = seznam dlaždic Downloadportalu ({ $model }) nelze přečíst ({ $error }); použit seznam uchovaný z dřívějšího běhu
-warning-surface-much-older = { $model } je z { $surface }, ortofoto z { $flight }. V nDSM mohou chybět novější budovy a stromy.
 
 ## Rhineland-Palatinate
 
-warning-rp-list-features-unusable = prvků seznamu dlaždic bez použitelného klíče dlaždice: { $count }; přeskočeno
-warning-rp-list-unreadable-kept = seznam dlaždic LVermGeo RP nelze přečíst ({ $error }); použit seznam uchovaný z dřívějšího běhu
-warning-rp-metalink-not-kept = Metalink LVermGeo RP nebyl uchován: { $error }
-warning-rp-metalink-unreadable-kept = Metalink LVermGeo RP pro { $model } nelze přečíst ({ $detail }); použit Metalink uchovaný z dřívějšího běhu
-warning-rp-metalink-unreadable = Metalink LVermGeo RP pro { $model } nelze přečíst ({ $detail }), proto zůstanou bez výšek dlaždice, u nichž jejich seznam dlaždic neuvádí rok snímkování
-warning-rp-tile-without-name = { $model }, dlaždice { $tile }: tento čtverec 1 km nemá v mapě žádné výšky. Seznam dlaždic LVermGeo RP (Laserbefliegung) pro něj { $note }, proto není znám název souboru{ $either ->
-        [metalink] , a ani jeho Metalink pro něj žádný soubor neuvádí
-       *[none] {""}
-    }
-warning-rp-centre-no-date = dlaždice { $tile } ({ $model }) nemá datum: seznam dlaždic LVermGeo RP (Laserbefliegung) pro ni { $note }
-word-rp-list-neither = neuvádí ani rok snímkování, ani dny snímkování
-word-rp-list-no-days = neuvádí dny snímkování
-word-rp-list-no-year = neuvádí rok snímkování
-word-rp-list-days-unreadable = uvádí dny snímkování { $days }, které nelze přečíst
-word-rp-list-disagree = uvádí dny snímkování { $days } a rok snímkování { $year }, které se na jednom roce neshodují
-
 ## Hesse
-
-warning-hvbg-undated = seznam metadat nemá čitelné Bildflugdatum pro dlaždice { $tiles }; jejich záznamy v projektu nemají datum snímkování
-warning-hvbg-undated-more = seznam metadat nemá čitelné Bildflugdatum pro dlaždice { $tiles } a dalších { $more }; jejich záznamy v projektu nemají datum snímkování
-warning-hvbg-list-unreadable-older = nový seznam metadat HVBG { $name } nelze přečíst ({ $detail }); používám starší seznam { $older }
 
 ## Lower Saxony
 
 warning-lgln-no-date-unlisted = { $model }: bez data, STAC neuvádí žádnou dlaždici ve středu území mapy
-warning-lgln-no-date = { $model }: bez data ({ $error })
 
 ## Mecklenburg-Vorpommern
 
-warning-mv-list-failed-date-kept = { $error }; uložený model si ponechává zaznamenané datum
-warning-mv-cells-empty = { $model }: buněk bez výšky uvnitř dlaždic Meklenburska-Předního Pomořanska: { $count }
-warning-mv-centre-no-date = { $model }: bez data pro střední dlaždici { $tile }
-
 ## North Rhine-Westphalia
-
-warning-list-rows-unusable = řádků seznamu dlaždic { $model } bez použitelného názvu dlaždice: { $count }; přeskočeno
-warning-list-rows-undated = řádků seznamu dlaždic { $model } bez čitelného data: { $count }
-warning-nrw-list-older = seznam dlaždic { $model } na serveru je z { $server }, tedy starší než uchovaný z { $kept }; použit uchovaný
-warning-nrw-list-no-date = seznam dlaždic neuvádí datum pro dlaždici { $tile } ({ $model })
 
 ## After `init`
 
@@ -353,10 +257,3 @@ warning-stored-raster-unreadable = { $path } nelze přečíst ({ $error }); mapa
 warning-ocad-no-paper-frames = výchozí projekt OCAD zatím nemá papírové rámy; jsou v templates/paper-frame.omap, podkladu pro OOM
 warning-paper-frames-left-out = papírové rámy vynechané v templates/paper-frame.omap: { $count }; pro mapu OOM leží příliš daleko od mapy; přesuňte je na stránce území blíže k mapovému území
 
-warning-cnig-catalogue = Seznam souborů CNIG pro { $product } se nepodařilo načíst ({ $reason })
-warning-cnig-manual-tiles = Podrobnější výšková data lze stáhnout v prohlížeči ({ $megabytes } MB). Soubory a cílové složky najdete v { $path }
-# English fallback for PNOA second-coverage notices.
-warning-spain-terrain-kept = ponechán terén 2 m uložený { $fetched }
-warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
-warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
-progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback

@@ -224,7 +224,7 @@ pub fn surface_age_warning(surface: NaiveDate, flight: NaiveDate) -> Option<Note
     let limit = surface.checked_add_months(chrono::Months::new(SURFACE_AGE_WARNING_MONTHS))?;
     (limit < flight).then(|| {
         note!(
-            "warning-surface-much-older",
+            in crate::messages::NOTES, "warning-surface-much-older",
             model = crate::note::model(Model::Dom1.label()),
             surface = surface.format("%d.%m.%Y").to_string(),
             flight = flight.format("%d.%m.%Y").to_string()
@@ -237,9 +237,9 @@ pub fn surface_age_warning(surface: NaiveDate, flight: NaiveDate) -> Option<Note
 pub fn leaf_state(flight: NaiveDate) -> Note {
     let date = flight.format("%d.%m.%Y").to_string();
     if (5..=10).contains(&flight.month()) {
-        note!("progress-orthophoto-in-leaf", date = date)
+        note!(in crate::messages::NOTES, "progress-orthophoto-in-leaf", date = date)
     } else {
-        note!("progress-orthophoto-bare", date = date)
+        note!(in crate::messages::NOTES, "progress-orthophoto-bare", date = date)
     }
 }
 
@@ -308,7 +308,7 @@ pub fn fetch_model_at(
         }
         Err(e) => {
             warnings.push(note!(
-                "warning-lgln-no-date",
+                in crate::messages::NOTES, "warning-lgln-no-date",
                 model = crate::note::model(model.label()),
                 error = Arg::error(e)
             ));
@@ -406,10 +406,15 @@ fn fetch_rasters(
     let (flown, missing) = match mode {
         FetchMode::Online => match orthophoto_date(fetcher, &addresses.dop_stac, bbox) {
             Ok(Some(date)) => (Some(date), None),
-            Ok(None) => (None, Some(note!("word-stac-no-image"))),
+            Ok(None) => (
+                None,
+                Some(note!(in crate::messages::NOTES, "word-stac-no-image")),
+            ),
             Err(e) => (
                 None,
-                Some(note!("word-stac-no-answer", error = Arg::error(e))),
+                Some(
+                    note!(in crate::messages::NOTES, "word-stac-no-answer", error = Arg::error(e)),
+                ),
             ),
         },
         FetchMode::Offline => (None, None),
@@ -431,8 +436,12 @@ fn fetch_rasters(
         .and_then(|o| o.flight.clone());
     if let Some(reason) = missing {
         (env.progress)(match &stored {
-            Some(date) => note!("warning-lgln-orthophoto-kept", reason = reason, date = date),
-            None => note!("warning-lgln-orthophoto-undated", reason = reason),
+            Some(date) => {
+                note!(in crate::messages::NOTES, "warning-lgln-orthophoto-kept", reason = reason, date = date)
+            }
+            None => {
+                note!(in crate::messages::NOTES, "warning-lgln-orthophoto-undated", reason = reason)
+            }
         });
     }
     let shown = stored

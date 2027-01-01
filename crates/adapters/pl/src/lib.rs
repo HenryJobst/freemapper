@@ -5,6 +5,10 @@
 //!
 //! Terms follow `docs/glossary.md`.
 
+/// The messages only this adapter has.
+mod messages {
+    freemapper_adapter_api::adapter_catalog!();
+}
 pub mod bdot10k;
 pub mod bdot_roads;
 pub mod egib;
@@ -15,3 +19,14 @@ pub mod rasters;
 pub mod sheets;
 
 pub use polska::{register, register_with_hosts};
+
+#[cfg(test)]
+mod catalog_tests {
+    #[test]
+    fn the_messages_of_the_adapter_are_complete_and_used() {
+        freemapper_adapter_api::testing::assert_catalog(
+            &crate::messages::NOTES,
+            env!("CARGO_MANIFEST_DIR"),
+        );
+    }
+}

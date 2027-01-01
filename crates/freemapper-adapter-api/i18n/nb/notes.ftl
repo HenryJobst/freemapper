@@ -8,17 +8,8 @@ warning-other-zone = kartområdet ligger i UTM-sone { $zone } (EPSG:{ $epsg }); 
 warning-other-state = kartområdet ligger nå i en annen delstats data; freemapper henter alt på nytt
 warning-no-orthophoto = det finnes ikke ortofoto for dette kartutsnittet; kartet har ingen ortofotomal
 warning-open-sources-buildings = bygningene kommer fra OpenStreetMap: bygningsregisteret har en begrensning på publisering
-warning-open-sources-orthophoto = kartet har ikke ortofoto: kilden har en begrensning på publisering
 warning-no-terrain = denne regionen har ennå ingen terrengmodell; kartet har ingen skyggerelieff-, helnings-, relieff- eller nDSM-mal, ingen høydekurver og ingen terrengkandidater (skråninger, knauser, forsenkninger, bergvegger), og trapper får retningen fra den lange siden
 warning-terrain-area-uncovered = { $model } har ingen høyder for { $percent } % av kartområdet (hav, utland eller hull i dataene); der finnes det ingen høydekurver, skyggerelieff eller helning
-warning-terrain-general-model = { $percent } % av kartområdet har ingen terrengmodell fra LiDAR HD; høydene der kommer fra IGNs generelle høydemodell, som kan være grovere
-warning-terrain-coarse-source = Terrengmodellen for Spania har en cellestørrelse på 5 m (IGN, fra PNOA-LiDAR); høydekurver, skyggerelieff og helning er grovere enn fra en 1 m-modell, og små skråninger, knauser og groper går tapt
-warning-terrain-coarse-rer-share = { $percent } % of the map area has no 0.5 m LiDAR terrain model; the heights there come from the 5 m model of the region, so contours, hillshade and slope are coarser there and small banks, knolls and pits are lost
-warning-orthophoto-rer-share = { $percent } % of the map area has no open orthophoto of Emilia-Romagna; the orthophoto template is white there
-warning-terrain-coarse-osni = høydene i Nord-Irland kommer fra OSNI 50 m DTM med én høyde for hver 50 m; høydekurver, skyggerelieff og helning viser bare terrengets grove form, og skråninger, knauser, groper og små åser går tapt
-warning-terrain-coarse-osni-share = { $percent } % av kartområdet har ingen LiDAR fra Nord-Irland; høydene der kommer fra OSNI 50 m DTM med én høyde for hver 50 m, så høydekurver, skyggerelieff og helning viser bare terrengets grove form der, og skråninger, knauser, groper og små åser går tapt
-warning-terrain-coarse-terrain-fifty-share = { $percent } % av kartområdet har ingen LiDAR; høydene der kommer fra OS Terrain 50 med én høyde for hver 50 m, så høydekurver, skyggerelieff og helning viser bare terrengets grove form der, og skråninger, knauser, groper og små åser går tapt
-warning-catastro-tiles-missing = { $cadastre } svarte ikke for { $percent } % av kartområdet; der kan det mangle bygninger
 warning-beyond-coverage = en del av kartområdet ligger utenfor de støttede delstatene. Den ligger i utlandet eller på havet. Delstatene har ingen data der, så ortofotoet kan være hvitt og ALKIS gir ingen bygninger eller arealbruk
 # A warning whose text is an error.
 warning-error = { $error }
@@ -49,8 +40,6 @@ warning-disk-space-unreadable = kan ikke lese ledig diskplass for { $path } ({ $
 ## Tiles
 
 warning-tile-changed = { $product }-flis { $tile } er endret hos leverandøren ({ $old } → { $new })
-warning-bdom-tile-unavailable = overflatemodell (bDOM) for flis { $tile } ikke tilgjengelig ({ $error }); ingen nDSM-mal der
-warning-bdom-unavailable = overflatemodell (bDOM) ikke tilgjengelig ({ $error }); ingen nDSM-mal for { $tiles }
 progress-ndsm-from-bdom = nDSM for flis { $tile } fra overflatemodellen (bDOM)
 
 ## Height models and orthophotos
@@ -65,8 +54,6 @@ progress-model-read = leser { $model }
 warning-model-unavailable = { $model } ikke tilgjengelig ({ $error }); ingen nDSM-mal
 warning-model-unavailable-kept = { $model } ikke tilgjengelig ({ $error }); beholdt overflatemodellen som ble hentet { $fetched }
 warning-model-tile-unavailable = { $model } for flis { $tile } ikke tilgjengelig ({ $error }); ingen nDSM-mal der
-warning-archive-passed-over = { $model }: et arkiv kunne ikke leses ({ $error }); det ble hoppet over, og flisene i kartområdet kommer fra de andre arkivene
-warning-archive-directory-kept = { $model }: et arkiv kunne ikke leses ({ $error }); katalogen fra en tidligere kjøring brukes, så en flis som LVGL har erstattet siden, blir ikke oppdaget
 warning-model-tiles-missing = { $model } har ingen { $count ->
         [one] flis
        *[other] fliser
@@ -82,7 +69,6 @@ warning-model-tiles-missing = { $model } har ingen { $count ->
        *[other] { $state }
     }; malene forblir tomme der
 warning-no-surface-stored = ingen overflatemodell lagret; kjør `freemapper fetch` tilkoblet for nDSM-malen
-warning-surface-older-than-orthophoto = overflatemodellen (bDOM { $surface }) er eldre enn ortofotoet ({ $photo }); nye bygninger kan mangle i nDSM
 warning-orthophoto-gaps = ortofotoet har ikke bilde for { $percent } % av kartområdet; der er det hvitt
 progress-surface-kept = freemapper beholder overflatemodellen som ble hentet { $fetched } for nDSM-malen
 progress-surface-tiles-kept = freemapper beholder den bufrede overflatemodellen for { $count ->
@@ -92,17 +78,6 @@ progress-surface-tiles-kept = freemapper beholder den bufrede overflatemodellen 
 progress-orthophoto-unchanged = ortofoto uendret
 progress-orthophoto-unchanged-dated = ortofoto uendret ({ $label } { $date })
 progress-orthophoto-download = laster ned ortofotoet fra { $provider } { $service }
-progress-orthophoto-in-leaf = ortofotoet ble fløyet { $date }, med trærne i løv; kronene skjuler det som ligger under dem
-progress-orthophoto-bare = ortofotoet ble fløyet { $date }, med bare trær
-warning-lgln-orthophoto-kept = ortofoto (LGLN WMS): { $reason }; beholdt det lagrede ortofotoet og flydatoen { $date }
-warning-lgln-orthophoto-undated = ortofoto (LGLN WMS): ingen flydato, { $reason }
-word-stac-no-image = STAC lister ikke noe bilde i sentrum av kartområdet
-word-stac-no-answer = STAC-søket ga ikke noe brukbart svar ({ $error })
-warning-downloadcenter-no-file = Downloadcenter har ingen fil for { $places }
-warning-downloadcenter-no-file-empty = Downloadcenter har ingen fil for { $places }; { $count ->
-        [one] flis
-       *[other] fliser
-    } { $names } ble stående tomme
 progress-k-five-unchanged = K5-mal uendret
 progress-k-five-download = laster ned K5-kartet (1:5000) fra Geoportal Berlin WMS
 warning-k-five-unavailable = K5-kartmalen er ikke tilgjengelig ({ $detail }); hoppet over
@@ -143,9 +118,6 @@ progress-alkis-land-use-parts = { $count } { $cadastre }-arealbruksdeler
 warning-alkis-land-use-kept = { $cadastre }-arealbruk ikke tilgjengelig ({ $error }); beholder den lagrede arealbruken
 warning-alkis-land-use-removed = { $cadastre }-arealbruk ikke tilgjengelig ({ $error }); den lagrede arealbruken dekker ikke lenger kartområdet, så freemapper fjernet den
 warning-alkis-land-use-none = { $cadastre }-arealbruk ikke tilgjengelig ({ $error }); ingen forbudsområdekandidater
-progress-bdot-filled = { $count } BDOT10k-objekter ({ $what }) lagt til der EGiB ikke gir noe ({ $powiat })
-warning-bdot-failed = BDOT10k kunne ikke fylle hullet i EGiB ({ $what }): { $error }
-warning-bdot-instead = EGiB er ikke tilgjengelig ({ $error }); BDOT10k brukes i stedet ({ $what }, { $powiat })
 
 ## The Berlin layers
 
@@ -155,18 +127,6 @@ progress-berlin-download = laster ned Berlins ALKIS-strukturer, trematrikkel, ga
 progress-berlin-features = { $count } Berlin { $file }-objekter
 warning-berlin-layer-kept = Berlin { $file } ikke tilgjengelig ({ $detail }); beholder det lagrede laget
 warning-berlin-layer-skipped = Berlin { $file } ikke tilgjengelig ({ $detail }); laget hoppet over
-progress-feinkartierung-none-stored = ingen Hamburg Feinkartierung lagret; kjør `freemapper fetch` tilkoblet for rekkverk, murer, trapper og gatemøbler
-progress-feinkartierung-removing = fjerner den lagrede Hamburg Feinkartierung: kartområdet ligger ikke lenger i Hamburg
-progress-feinkartierung-download = laster ned Hamburg Feinkartierung (gaterom og offentlig grønt)
-progress-feinkartierung-features = { $count } Feinkartierung { $file }-objekter
-warning-feinkartierung-layer-kept = Feinkartierung { $file } ikke tilgjengelig ({ $detail }); beholder det lagrede laget
-warning-feinkartierung-layer-skipped = Feinkartierung { $file } ikke tilgjengelig ({ $detail }); laget hoppet over
-progress-bdot-roads-none-stored = ingen BDOT10k-veier og -stier lagret; kjør `freemapper fetch` på nett for å hente veiene og stiene fra registeret
-progress-bdot-roads-removing = fjerner de lagrede BDOT10k-veiene og -stiene: kartområdet ligger ikke lenger i Polen
-progress-bdot-roads-download = laster ned BDOT10k-veier og -stier
-progress-bdot-roads-features = { $count } BDOT10k-objekter i { $file }
-warning-bdot-roads-layer-kept = BDOT10k { $file } er utilgjengelig ({ $detail }); beholder det lagrede laget
-warning-bdot-roads-layer-skipped = BDOT10k { $file } er utilgjengelig ({ $detail }); laget hoppes over
 error-extra-layer-unknown = ikke et lag i { $folder }
 warning-berlin-buildings-missing = ingen ALKIS-bygninger lagret for dette området i Berlin; kjør `freemapper fetch` for å hente dem fra Geoportal Berlin
 
@@ -219,23 +179,11 @@ progress-downloading = laster ned { $url }
 progress-retry-wait = tjenesten er opptatt; prøver igjen om { $seconds } s
 progress-downloaded = lastet ned { $megabytes } MB
 progress-downloaded-of = lastet ned { $megabytes } MB av { $total } MB
-progress-tile-index-download = laster ned flisindeksen for { $product }
-progress-tile-cached = bufret { $tile }
-progress-surface-blocks = leser { $count } av { $total } blokker i flisen { $tile } av overflatemodellen ({ $megabytes } MB)
-progress-surface-whole = flisen { $tile } av overflatemodellen lastes ned hel: { $reason }
 warning-tile-cached-older = bruker den bufrede { $product }-flisen { $tile } fra { $published } (nyere { $newer } ikke lastet ned)
-warning-ndsm-no-cached = ingen bufret nDSM for flis { $tile }
-warning-ndsm-tile-unavailable-cached = nDSM-flis { $tile } ikke tilgjengelig ({ $reason }); bruker den bufrede filen
-warning-ndsm-tile-unavailable-skipped = nDSM-flis { $tile } ikke tilgjengelig ({ $reason }); hoppet over
-warning-file-check-failed = kunne ikke sjekke om { $file } fortsatt er aktuell ({ $reason }); bruker den bufrede filen, og de andre bufrede filene fra denne tjeneren uten å spørre
-warning-ldbv-no-buildings-file = ingen bygningsfil for flis { $tile } på tjeneren; kartet kan mangle bygninger der
-progress-ndsm-not-published = ingen nDSM-punktsky publisert for flis { $tile }
-progress-ndsm-cached = bufret nDSM { $tile }
 progress-point-cloud-not-published = ingen laserpunktsky publisert for flis { $tile }
 progress-point-cloud-cached = bufret punktsky { $tile }
 progress-photo-tiles = flyfotomodell: flis { $done } av { $total }
 warning-point-cloud-no-cached = ingen bufret punktsky for flis { $tile }; ingen vegetasjonskandidater der
-warning-point-cloud-unavailable-cached = punktsky { $tile } ikke tilgjengelig ({ $reason }); bruker den bufrede filen
 warning-point-cloud-unavailable-skipped = punktsky { $tile } ikke tilgjengelig ({ $reason }); ingen vegetasjonskandidater der
 warning-point-clouds-unavailable = laserpunktskyene er ikke tilgjengelige ({ $reason }); vegetasjonskandidatene bruker de bufrede flisene, hvis det finnes noen
 progress-photo-model = laster ned flyfotomodellen til IGN ({ $megabytes } MB, én gang)
@@ -249,7 +197,6 @@ progress-no-point-clouds = ingen laserpunktskyer for vegetasjonen her ennå: del
 warning-point-clouds-not-fetched = vegetasjonen er valgt, men ingen punktskyer er lastet; kjør `freemapper fetch` for å laste dem
 warning-point-cloud-unreadable = punktsky { $tile } kan ikke leses ({ $error }); slett { $path } og kjør `freemapper fetch`
 warning-osm-extract-nearest = ingen OSM-uttrekk innenfor 100 m fra området. Det nærmeste uttrekket leses, { $extract }
-warning-osm-nrw-nearest = ikke noe distriktsutdrag for Nordrhein-Westfalen innen 100 m fra området; leser det nærmeste, { $district }
 warning-osm-disk-full-cached = disken er full, så freemapper bruker det bufrede OSM-utdraget fra { $date }. Frigjør plass og kjør `freemapper fetch` på nytt for et nyere
 warning-osm-geofabrik-unavailable = Geofabrik ikke tilgjengelig ({ $error }); bruker det bufrede OSM-utdraget fra { $date }
 warning-osm-extract-damaged = OSM-utdraget { $file } i hurtigbufferen er skadet ({ $error }); freemapper har fjernet det
@@ -258,66 +205,23 @@ progress-osm-extract-download = laster ned { $url } (ca. { $megabytes } MB)
 
 ## Schleswig-Holstein
 
-progress-sh-bdom-download = laster ned bDOM-flis { $tile } ({ $megabytes } MB, { $index } av { $total })
-progress-sh-dgm-not-in-atom = DGM1-flis { $tile } finnes ikke i INSPIRE ATOM-katalogen; laster ned XYZ-filen ({ $megabytes } MB)
-progress-sh-dgm-atom-unreadable = DGM1-flis { $tile } fra INSPIRE ATOM-katalogen kan ikke leses ({ $error }); laster ned XYZ-filen ({ $megabytes } MB)
-progress-sh-tile = flis { $tile }: { $text }
-progress-sh-download-again = flis { $tile }: nedlastingen kan ikke leses ({ $message }); laster den ned én gang til
-warning-sh-portal-no-date = Downloadportal gir ingen dato for { $model }-flisen { $tile }
-warning-sh-dgm-xyz-used = DGM1-flis { $tile } finnes ikke i INSPIRE ATOM-katalogen; brukte XYZ-filen fra Downloadportal
-warning-sh-dgm-xyz-used-unreadable = DGM1-flis { $tile } fra INSPIRE ATOM-katalogen kan ikke leses ({ $error }); brukte XYZ-filen fra Downloadportal
-
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = { $model }-flis { $tile }: { $count } celler i kartområdet har ingen høyde
-warning-tlbg-surveys-mixed = høydene i dette kartområdet kommer fra to oppmålinger fra TLBG: { $older } for { $names }, { $newer } for de øvrige flisene; høydekurver og nDSM knytter sammen høyder som er målt med års mellomrom
 warning-centre-tile-missing = { $model }-flisen { $tile } i sentrum av kartområdet mangler, så det er ingen dato
 warning-centre-tile-unlisted = fliselisten navngir ingen { $model }-flis { $tile } i sentrum av kartområdet, så det er ingen dato
-warning-list-unreadable-kept = fliselisten for { $model } kunne ikke leses ({ $error }); brukte den som ble beholdt fra en tidligere kjøring
-warning-portal-list-unreadable-kept = Downloadportals fliseliste for { $model } kunne ikke leses ({ $error }); brukte den som ble beholdt fra en tidligere kjøring
-warning-surface-much-older = { $model } er fra { $surface }, ortofotoet fra { $flight }. nDSM kan mangle nyere bygninger og trær.
 
 ## Rhineland-Palatinate
 
-warning-rp-list-features-unusable = { $count } objekter i fliselisten har ingen brukbar flisnøkkel; hoppet over
-warning-rp-list-unreadable-kept = fliselisten fra LVermGeo RP kunne ikke leses ({ $error }); brukte den som ble beholdt fra en tidligere kjøring
-warning-rp-metalink-not-kept = Metalink fra LVermGeo RP ble ikke beholdt: { $error }
-warning-rp-metalink-unreadable-kept = Metalink fra LVermGeo RP for { $model } kunne ikke leses ({ $detail }); brukte den som ble beholdt fra en tidligere kjøring
-warning-rp-metalink-unreadable = Metalink fra LVermGeo RP for { $model } kunne ikke leses ({ $detail }), så flisene som fliselisten ikke gir noe flyår for, blir stående uten høyder
-warning-rp-tile-without-name = { $model }-flis { $tile }: denne 1 km-ruten har ingen høyder i kartet. Fliselisten fra LVermGeo RP (Laserbefliegung) { $note } for den, så filnavnet er ikke kjent{ $either ->
-        [metalink] , og Metalink navngir heller ingen fil for den
-       *[none] {""}
-    }
-warning-rp-centre-no-date = { $model }-flisen { $tile } har ingen dato: fliselisten fra LVermGeo RP (Laserbefliegung) { $note } for den
-word-rp-list-neither = gir verken flyår eller flydager
-word-rp-list-no-days = gir ingen flydager
-word-rp-list-no-year = gir ikke noe flyår
-word-rp-list-days-unreadable = gir flydager { $days } som ikke kan leses
-word-rp-list-disagree = gir flydager { $days } og et flyår { $year } som ikke stemmer overens om ett år
-
 ## Hesse
-
-warning-hvbg-undated = metadatalisten har ingen lesbar Bildflugdatum for flis { $tiles }; prosjektpostene deres har ingen flydato
-warning-hvbg-undated-more = metadatalisten har ingen lesbar Bildflugdatum for flis { $tiles } og { $more } til; prosjektpostene deres har ingen flydato
-warning-hvbg-list-unreadable-older = den nye HVBG-metadatalisten { $name } kunne ikke leses ({ $detail }); bruker den eldre listen { $older }
 
 ## Lower Saxony
 
 warning-lgln-no-date-unlisted = { $model }: ingen dato, STAC lister ingen flis i sentrum av kartområdet
-warning-lgln-no-date = { $model }: ingen dato ({ $error })
 
 ## Mecklenburg-Vorpommern
 
-warning-mv-list-failed-date-kept = { $error }; den lagrede modellen beholder sin registrerte dato
-warning-mv-cells-empty = { $model }: { $count } celler innenfor flisene i Mecklenburg-Vorpommern har ingen høyde
-warning-mv-centre-no-date = { $model }: ingen dato for sentrumsflisen { $tile }
-
 ## North Rhine-Westphalia
-
-warning-list-rows-unusable = { $count } rader i fliselisten for { $model } har ikke noe brukbart flisnavn; hoppet over
-warning-list-rows-undated = { $count } rader i fliselisten for { $model } har ingen lesbar dato
-warning-nrw-list-older = tjenerens fliseliste for { $model } er fra { $server }, eldre enn den beholdte fra { $kept }; brukte den beholdte
-warning-nrw-list-no-date = fliselisten gir ingen dato for { $model }-flisen { $tile }
 
 ## After `init`
 
@@ -356,10 +260,3 @@ warning-stored-raster-unreadable = { $path } kan ikke leses ({ $error }); kartet
 warning-ocad-no-paper-frames = OCAD-startpunktet har ennå ingen papirrammer; de ligger i templates/paper-frame.omap, en mal for OOM
 warning-paper-frames-left-out = papirrammer utelatt fra templates/paper-frame.omap: { $count }; de ligger for langt fra kartet for et OOM-kart; flytt dem nærmere kartområdet på områdesiden
 
-warning-cnig-catalogue = Kunne ikke lese CNIGs filliste for { $product } ({ $reason })
-warning-cnig-manual-tiles = Mer detaljerte høydedata kan lastes ned i nettleseren ({ $megabytes } MB). Se filene og målmappene i { $path }
-# English fallback for PNOA second-coverage notices.
-warning-spain-terrain-kept = beholdt 2 m-terrenget som ble lagret { $fetched }
-warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
-warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
-progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback

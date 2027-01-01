@@ -1,0 +1,1 @@
+warning-terrain-coarse-terrain-fifty-share = { $percent } % obszaru mapy nie ma LiDAR; wysokości pochodzą tam z OS Terrain 50, z jedną wysokością co 50 m, więc warstwice, cieniowanie i nachylenie pokazują tam tylko ogólny kształt terenu, a skarpy, pagórki, zagłębienia i małe wzgórza giną

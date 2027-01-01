@@ -1,0 +1,73 @@
+warning-bdom-tile-unavailable = flīzes { $tile } virsmas modelis (bDOM) nav pieejams ({ $error }); tur nav nDSM veidnes
+warning-bdom-unavailable = virsmas modelis (bDOM) nav pieejams ({ $error }); nav nDSM veidnes flīzēm { $tiles }
+warning-archive-passed-over = { $model }: arhīvu nevarēja nolasīt ({ $error }); tas tika izlaists, un kartes apgabala flīzes nāk no pārējiem arhīviem
+warning-archive-directory-kept = { $model }: arhīvu nevarēja nolasīt ({ $error }); tiek izmantots tā satura saraksts no iepriekšējās palaišanas, tāpēc flīze, ko LVGL kopš tā laika nomainīja, netiek pamanīta
+warning-surface-older-than-orthophoto = virsmas modelis (bDOM { $surface }) ir vecāks par ortofoto ({ $photo }); nDSM var trūkt jaunu ēku
+progress-orthophoto-in-leaf = ortofoto uzņemts { $date }, kad kokiem bija lapas; to vainagi aizsedz to, kas atrodas zem tiem
+progress-orthophoto-bare = ortofoto uzņemts { $date }, kad koki bija kaili
+warning-lgln-orthophoto-kept = ortofoto (LGLN WMS): { $reason }; atstāts saglabātais ortofoto un tā uzņemšanas datums { $date }
+warning-lgln-orthophoto-undated = ortofoto (LGLN WMS): nav uzņemšanas datuma, { $reason }
+word-stac-no-image = STAC neuzskaita nevienu attēlu kartes apgabala centrā
+word-stac-no-answer = STAC meklēšana nedeva lietojamu atbildi ({ $error })
+warning-downloadcenter-no-file = Downloadcenter nav faila šim: { $places }
+warning-downloadcenter-no-file-empty = Downloadcenter nav faila šim: { $places }; { $count ->
+        [one] flīze { $names } palika tukša
+       *[other] flīzes { $names } palika tukšas
+    }
+progress-feinkartierung-none-stored = nav saglabātas Hamburgas Feinkartierung; margām, mūriem, kāpnēm un ielu aprīkojumam palaidiet `freemapper fetch` tiešsaistē
+progress-feinkartierung-removing = noņem saglabāto Hamburgas Feinkartierung: kartes apgabals vairs nav Hamburgā
+progress-feinkartierung-download = lejupielādē Hamburgas Feinkartierung (ielu telpa un publiskā zaļā zona)
+progress-feinkartierung-features = Feinkartierung { $file } objekti: { $count }
+warning-feinkartierung-layer-kept = Feinkartierung { $file } nav pieejams ({ $detail }); tiek atstāts saglabātais slānis
+warning-feinkartierung-layer-skipped = Feinkartierung { $file } nav pieejams ({ $detail }); slānis izlaists
+progress-tile-index-download = lejupielādē { $product } flīžu indeksu
+progress-tile-cached = kešatmiņā: { $tile }
+progress-surface-blocks = nolasa virsmas modeļa flīzes { $tile } blokus: { $count } no { $total } ({ $megabytes } MB)
+progress-surface-whole = virsmas modeļa flīze { $tile } tiek lejupielādēta pilnībā: { $reason }
+warning-ndsm-no-cached = flīzei { $tile } nav kešota nDSM
+warning-ndsm-tile-unavailable-cached = nDSM flīze { $tile } nav pieejama ({ $reason }); tiek izmantots kešotais fails
+warning-ndsm-tile-unavailable-skipped = nDSM flīze { $tile } nav pieejama ({ $reason }); izlaista
+warning-file-check-failed = nevarēja pārbaudīt, vai { $file } vēl ir aktuāls ({ $reason }); tiek izmantots kešotais fails un šī servera pārējie kešotie faili bez vaicāšanas
+warning-ldbv-no-buildings-file = serverī nav ēku faila flīzei { $tile }; kartē tur var trūkt ēku
+progress-ndsm-not-published = flīzei { $tile } nav publicēts nDSM punktu mākonis
+progress-ndsm-cached = kešatmiņā nDSM { $tile }
+warning-point-cloud-unavailable-cached = punktu mākonis { $tile } nav pieejams ({ $reason }); tiek izmantots kešotais fails
+warning-osm-nrw-nearest = 100 m attālumā no apgabala nav Ziemeļreinas-Vestfālenes apriņķa izvilkuma; tiek nolasīts tuvākais, { $district }
+progress-sh-bdom-download = lejupielādē bDOM flīzi { $tile } ({ $megabytes } MB, { $index } no { $total })
+progress-sh-dgm-not-in-atom = DGM1 flīzes { $tile } nav INSPIRE ATOM katalogā; lejupielādē tās XYZ ({ $megabytes } MB)
+progress-sh-dgm-atom-unreadable = DGM1 flīzi { $tile } no INSPIRE ATOM kataloga nevar nolasīt ({ $error }); lejupielādē tās XYZ ({ $megabytes } MB)
+progress-sh-tile = flīze { $tile }: { $text }
+progress-sh-download-again = flīze { $tile }: lejupielādi nevar nolasīt ({ $message }); lejupielādē vēlreiz
+warning-sh-portal-no-date = Downloadportal nesniedz datumu { $model } flīzei { $tile }
+warning-sh-dgm-xyz-used = DGM1 flīzes { $tile } nav INSPIRE ATOM katalogā; izmantots tās XYZ no Downloadportal
+warning-sh-dgm-xyz-used-unreadable = DGM1 flīzi { $tile } no INSPIRE ATOM kataloga nevar nolasīt ({ $error }); izmantots tās XYZ no Downloadportal
+warning-tlbg-surveys-mixed = šī kartes apgabala augstumi nāk no diviem TLBG uzmērījumiem: { $older } flīzēm { $names }, { $newer } pārējām flīzēm; augstuma līnijas un nDSM savieno augstumus, kas mērīti ar vairāku gadu starpību
+warning-list-unreadable-kept = { $model } flīžu sarakstu nevarēja nolasīt ({ $error }); izmantots saraksts no iepriekšējās palaišanas
+warning-portal-list-unreadable-kept = Downloadportal { $model } flīžu sarakstu nevarēja nolasīt ({ $error }); izmantots saraksts no iepriekšējās palaišanas
+warning-surface-much-older = { $model } datēts ar { $surface }, ortofoto ar { $flight }. nDSM var trūkt jaunāku ēku un koku.
+warning-rp-list-features-unusable = flīžu saraksta objekti bez lietojamas flīzes atslēgas: { $count }; izlaisti
+warning-rp-list-unreadable-kept = LVermGeo RP flīžu sarakstu nevarēja nolasīt ({ $error }); izmantots saraksts no iepriekšējās palaišanas
+warning-rp-metalink-not-kept = LVermGeo RP Metalink netika saglabāts: { $error }
+warning-rp-metalink-unreadable-kept = LVermGeo RP { $model } Metalink nevarēja nolasīt ({ $detail }); izmantots Metalink no iepriekšējās palaišanas
+warning-rp-metalink-unreadable = LVermGeo RP { $model } Metalink nevarēja nolasīt ({ $detail }), tāpēc flīzes, kurām tā flīžu saraksts nesniedz lidojuma gadu, paliek bez augstumiem
+warning-rp-tile-without-name = { $model } flīze { $tile }: šim 1 km kvadrātam kartē nav augstumu. LVermGeo RP flīžu saraksts (Laserbefliegung) šim kvadrātam { $note }, tāpēc faila nosaukums nav zināms{ $either ->
+        [metalink] , un arī tā Metalink šim kvadrātam nenosauc nevienu failu
+       *[none] {""}
+    }
+warning-rp-centre-no-date = { $model } flīzei { $tile } nav datuma: LVermGeo RP flīžu saraksts (Laserbefliegung) šai flīzei { $note }
+word-rp-list-neither = nesniedz ne lidojuma gadu, ne lidojuma dienas
+word-rp-list-no-days = nesniedz lidojuma dienas
+word-rp-list-no-year = nesniedz lidojuma gadu
+word-rp-list-days-unreadable = sniedz lidojuma dienas { $days }, ko nevar nolasīt
+word-rp-list-disagree = sniedz lidojuma dienas { $days } un lidojuma gadu { $year }, kas nesaskan vienā gadā
+warning-hvbg-undated = metadatu sarakstā nav nolasāma Bildflugdatum flīzēm { $tiles }; to projekta ierakstos nav lidojuma datuma
+warning-hvbg-undated-more = metadatu sarakstā nav nolasāma Bildflugdatum flīzēm { $tiles } un vēl { $more }; to projekta ierakstos nav lidojuma datuma
+warning-hvbg-list-unreadable-older = jauno HVBG metadatu sarakstu { $name } nevarēja nolasīt ({ $detail }); tiek izmantots vecākais saraksts { $older }
+warning-lgln-no-date = { $model }: nav datuma ({ $error })
+warning-mv-list-failed-date-kept = { $error }; saglabātais modelis patur savu reģistrēto datumu
+warning-mv-cells-empty = { $model }: Meklenburgas-Priekšpomerānijas flīžu šūnām bez augstuma: { $count }
+warning-mv-centre-no-date = { $model }: nav datuma centra flīzei { $tile }
+warning-list-rows-unusable = { $model } flīžu saraksta rindām bez lietojama flīzes nosaukuma: { $count }; izlaistas
+warning-list-rows-undated = { $model } flīžu saraksta rindām bez nolasāma datuma: { $count }
+warning-nrw-list-older = servera { $model } flīžu saraksts ir no { $server }, vecāks par saglabāto no { $kept }; izmantots saglabātais
+warning-nrw-list-no-date = flīžu saraksts nesniedz datumu { $model } flīzei { $tile }

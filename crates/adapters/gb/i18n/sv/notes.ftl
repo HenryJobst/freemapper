@@ -1,0 +1,1 @@
+warning-terrain-coarse-terrain-fifty-share = { $percent } % av kartområdet saknar LiDAR; höjderna där kommer från OS Terrain 50 med en höjd var 50:e meter, så höjdkurvor, skuggning och lutning visar bara terrängens grova form där, och slänter, kullar, gropar och små höjder går förlorade

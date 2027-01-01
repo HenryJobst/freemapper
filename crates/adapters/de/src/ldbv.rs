@@ -234,7 +234,7 @@ fn grow_dom20(
     // in, is downloaded whole, as before; a tile gone from the server keeps what is cached.
     let whole = |why: String, progress: &mut dyn FnMut(Note)| {
         progress(note!(
-            "progress-surface-whole",
+            in crate::messages::NOTES, "progress-surface-whole",
             tile = Model::Dom20.stem(tile),
             reason = why
         ));
@@ -254,7 +254,7 @@ fn grow_dom20(
         return whole(what, progress);
     }
     progress(note!(
-        "progress-surface-blocks",
+        in crate::messages::NOTES, "progress-surface-blocks",
         tile = Model::Dom20.stem(tile),
         count = lacking.len(),
         total = layout.block_count(),

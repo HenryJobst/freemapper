@@ -1,0 +1,1 @@
+warning-terrain-coarse-terrain-fifty-share = { $percent } % of the map area has no LiDAR; the heights there come from OS Terrain 50, with one height every 50 m, so contours, hillshade and slope show only the broad shape of the ground there, and banks, knolls, pits and small hills are lost

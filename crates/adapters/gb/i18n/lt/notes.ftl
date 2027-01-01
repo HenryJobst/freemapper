@@ -1,0 +1,1 @@
+warning-terrain-coarse-terrain-fifty-share = { $percent } % žemėlapio ploto neturi LiDAR duomenų; aukščiai ten paimti iš OS Terrain 50, kuriame yra vienas aukštis kas 50 m, todėl izolinijos, šešėliuotas reljefas ir nuolydis ten rodo tik bendrą reljefo formą, o šlaitai, kauburėliai, duobės ir nedideli kalneliai prarandami

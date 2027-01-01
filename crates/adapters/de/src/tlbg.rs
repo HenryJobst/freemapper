@@ -410,7 +410,7 @@ fn mosaic(
         .collect();
     if model == Model::Dgm1 && !older.is_empty() && older.len() < archives.len() {
         found.warnings.push(note!(
-            "warning-tlbg-surveys-mixed",
+            in crate::messages::NOTES, "warning-tlbg-surveys-mixed",
             names = names(&older),
             older = Survey::Older.years(),
             newer = Survey::Newer.years()

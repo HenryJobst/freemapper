@@ -1,0 +1,73 @@
+warning-bdom-tile-unavailable = overflademodel (bDOM) for flisen { $tile } utilgængelig ({ $error }); ingen nDSM-skabelon dér
+warning-bdom-unavailable = overflademodel (bDOM) utilgængelig ({ $error }); ingen nDSM-skabelon for { $tiles }
+warning-archive-passed-over = { $model }: et arkiv kunne ikke læses ({ $error }); det blev sprunget over, og kortområdets fliser kommer fra de andre arkiver
+warning-archive-directory-kept = { $model }: et arkiv kunne ikke læses ({ $error }); dets fortegnelse fra en tidligere kørsel bruges, så en flise, LVGL har erstattet siden, opdages ikke
+warning-surface-older-than-orthophoto = overflademodellen (bDOM { $surface }) er ældre end ortofotoet ({ $photo }); nye bygninger kan mangle i nDSM
+progress-orthophoto-in-leaf = ortofotoet blev fløjet den { $date }, med træerne i løv; deres kroner skjuler det, der ligger under dem
+progress-orthophoto-bare = ortofotoet blev fløjet den { $date }, med træerne uden blade
+warning-lgln-orthophoto-kept = ortofoto (LGLN WMS): { $reason }; beholdt det gemte ortofoto og dets flyvedato { $date }
+warning-lgln-orthophoto-undated = ortofoto (LGLN WMS): ingen flyvedato, { $reason }
+word-stac-no-image = STAC viser intet billede i midten af kortområdet
+word-stac-no-answer = STAC-søgningen gav intet brugbart svar ({ $error })
+warning-downloadcenter-no-file = Downloadcenter har ingen fil til { $places }
+warning-downloadcenter-no-file-empty = Downloadcenter har ingen fil til { $places }; { $count ->
+        [one] flisen
+       *[other] fliserne
+    } { $names } forblev tomme
+progress-feinkartierung-none-stored = ingen Hamburg Feinkartierung gemt; kør `freemapper fetch` online for rækværk, mure, trapper og gadeinventar
+progress-feinkartierung-removing = fjerner den gemte Hamburg Feinkartierung: kortområdet ligger ikke længere i Hamburg
+progress-feinkartierung-download = henter Hamburg Feinkartierung (gaderum og offentligt grønt)
+progress-feinkartierung-features = { $count } Feinkartierung-objekter i { $file }
+warning-feinkartierung-layer-kept = Feinkartierung { $file } utilgængelig ({ $detail }); beholder det gemte lag
+warning-feinkartierung-layer-skipped = Feinkartierung { $file } utilgængelig ({ $detail }); lag sprunget over
+progress-tile-index-download = henter { $product }-flisefortegnelsen
+progress-tile-cached = cachet { $tile }
+progress-surface-blocks = læser { $count } af de { $total } blokke i overflademodellens flise { $tile } ({ $megabytes } MB)
+progress-surface-whole = overflademodellens flise { $tile } hentes hel: { $reason }
+warning-ndsm-no-cached = ingen cachet nDSM for flisen { $tile }
+warning-ndsm-tile-unavailable-cached = nDSM-flisen { $tile } utilgængelig ({ $reason }); bruger den cachede fil
+warning-ndsm-tile-unavailable-skipped = nDSM-flisen { $tile } utilgængelig ({ $reason }); sprunget over
+warning-file-check-failed = kunne ikke kontrollere, om { $file } stadig er aktuel ({ $reason }); bruger den cachede fil og denne servers andre cachede filer uden at spørge
+warning-ldbv-no-buildings-file = ingen bygningsfil for flisen { $tile } på serveren; kortet kan mangle bygninger dér
+progress-ndsm-not-published = ingen nDSM-punktsky udgivet for flisen { $tile }
+progress-ndsm-cached = cachet nDSM { $tile }
+warning-point-cloud-unavailable-cached = punktsky { $tile } utilgængelig ({ $reason }); bruger den cachede fil
+warning-osm-nrw-nearest = intet Nordrhein-Westfalen-kredsudtræk inden for 100 m af området; læser det nærmeste, { $district }
+progress-sh-bdom-download = henter bDOM-flisen { $tile } ({ $megabytes } MB, { $index } af { $total })
+progress-sh-dgm-not-in-atom = DGM1-flisen { $tile } findes ikke i INSPIRE ATOM-fortegnelsen; henter dens XYZ ({ $megabytes } MB)
+progress-sh-dgm-atom-unreadable = DGM1-flisen { $tile } fra INSPIRE ATOM-fortegnelsen kan ikke læses ({ $error }); henter dens XYZ ({ $megabytes } MB)
+progress-sh-tile = flise { $tile }: { $text }
+progress-sh-download-again = flise { $tile }: downloaden kan ikke læses ({ $message }); henter den en gang til
+warning-sh-portal-no-date = Downloadportal giver ingen dato for { $model }-flisen { $tile }
+warning-sh-dgm-xyz-used = DGM1-flisen { $tile } findes ikke i INSPIRE ATOM-fortegnelsen; brugte dens XYZ fra Downloadportal
+warning-sh-dgm-xyz-used-unreadable = DGM1-flisen { $tile } fra INSPIRE ATOM-fortegnelsen kan ikke læses ({ $error }); brugte dens XYZ fra Downloadportal
+warning-tlbg-surveys-mixed = højderne i dette kortområde kommer fra to opmålinger fra TLBG: { $older } for { $names }, { $newer } for de øvrige fliser; højdekurver og nDSM forbinder højder, der er målt med års mellemrum
+warning-list-unreadable-kept = flisefortegnelsen for { $model } kunne ikke læses ({ $error }); brugte den, der blev beholdt fra en tidligere kørsel
+warning-portal-list-unreadable-kept = Downloadportals flisefortegnelse for { $model } kunne ikke læses ({ $error }); brugte den, der blev beholdt fra en tidligere kørsel
+warning-surface-much-older = { $model } er fra { $surface }, ortofotoet fra { $flight }. nDSM kan mangle nyere bygninger og træer.
+warning-rp-list-features-unusable = { $count } objekter i flisefortegnelsen har ingen brugbar flisenøgle; sprunget over
+warning-rp-list-unreadable-kept = LVermGeo RP's flisefortegnelse kunne ikke læses ({ $error }); brugte den, der blev beholdt fra en tidligere kørsel
+warning-rp-metalink-not-kept = LVermGeo RP's Metalink blev ikke beholdt: { $error }
+warning-rp-metalink-unreadable-kept = LVermGeo RP's Metalink for { $model } kunne ikke læses ({ $detail }); brugte den, der blev beholdt fra en tidligere kørsel
+warning-rp-metalink-unreadable = LVermGeo RP's Metalink for { $model } kunne ikke læses ({ $detail }), så de fliser, hvis flisefortegnelse ikke giver noget flyveår, forbliver uden højder
+warning-rp-tile-without-name = { $model }-flisen { $tile }: dette 1 km-kvadrat har ingen højder i kortet. LVermGeo RP's flisefortegnelse (Laserbefliegung) { $note } for det, så filnavnet ikke er kendt{ $either ->
+        [metalink] , og dets Metalink nævner heller ingen fil til det
+       *[none] {""}
+    }
+warning-rp-centre-no-date = { $model }-flisen { $tile } har ingen dato: LVermGeo RP's flisefortegnelse (Laserbefliegung) { $note } for det
+word-rp-list-neither = angiver hverken flyveår eller flyvedage
+word-rp-list-no-days = angiver ingen flyvedage
+word-rp-list-no-year = angiver intet flyveår
+word-rp-list-days-unreadable = angiver flyvedage { $days }, som ikke kan læses
+word-rp-list-disagree = angiver flyvedage { $days } og et flyveår { $year }, som ikke stemmer overens om ét år
+warning-hvbg-undated = metadatalisten har ingen læsbar Bildflugdatum for flisen { $tiles }; deres projektposter har ingen flyvedato
+warning-hvbg-undated-more = metadatalisten har ingen læsbar Bildflugdatum for flisen { $tiles } og { $more } flere; deres projektposter har ingen flyvedato
+warning-hvbg-list-unreadable-older = den nye HVBG-metadataliste { $name } kunne ikke læses ({ $detail }); bruger den ældre liste { $older }
+warning-lgln-no-date = { $model }: ingen dato ({ $error })
+warning-mv-list-failed-date-kept = { $error }; den gemte model beholder sin registrerede dato
+warning-mv-cells-empty = { $model }: { $count } celler inden for Mecklenburg-Vorpommerns fliser har ingen højde
+warning-mv-centre-no-date = { $model }: ingen dato for midterflisen { $tile }
+warning-list-rows-unusable = { $count } rækker i flisefortegnelsen for { $model } har intet brugbart flisenavn; sprunget over
+warning-list-rows-undated = { $count } rækker i flisefortegnelsen for { $model } har ingen læsbar dato
+warning-nrw-list-older = serverens flisefortegnelse for { $model } er fra { $server }, ældre end den beholdte fra { $kept }; brugte den beholdte
+warning-nrw-list-no-date = flisefortegnelsen giver ingen dato for { $model }-flisen { $tile }

@@ -288,7 +288,7 @@ impl LantmaterietBackend {
         if project.open_sources_only() {
             drop_wms_orthophoto(project);
             (env.progress)(freemapper_adapter_api::note!(
-                "warning-open-sources-orthophoto"
+                in crate::messages::NOTES, "warning-open-sources-orthophoto"
             ));
             return Ok(());
         }

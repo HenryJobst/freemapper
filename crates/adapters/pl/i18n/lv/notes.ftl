@@ -1,0 +1,9 @@
+progress-bdot-filled = pievienoti { $count } BDOT10k objekti ({ $what }) tur, kur EGiB nedod neko ({ $powiat })
+warning-bdot-failed = BDOT10k nevarēja aizpildīt EGiB trūkumu ({ $what }): { $error }
+warning-bdot-instead = EGiB nav pieejams ({ $error }); tā vietā izmanto BDOT10k ({ $what }, { $powiat })
+progress-bdot-roads-none-stored = saglabātu BDOT10k ceļu un taku nav; palaidiet `freemapper fetch` tiešsaistē, lai iegūtu reģistra ceļus un takas
+progress-bdot-roads-removing = tiek noņemti saglabātie BDOT10k ceļi un takas: kartes apgabals vairs neatrodas Polijā
+progress-bdot-roads-download = tiek lejupielādēti BDOT10k ceļi un takas
+progress-bdot-roads-features = BDOT10k { $file } objekti: { $count }
+warning-bdot-roads-layer-kept = BDOT10k { $file } nav pieejams ({ $detail }); saglabātais slānis paliek
+warning-bdot-roads-layer-skipped = BDOT10k { $file } nav pieejams ({ $detail }); slānis izlaists

@@ -609,7 +609,7 @@ fn fetch_rasters(
                 && scan < photo
             {
                 progress(note!(
-                    "warning-surface-much-older",
+                    in crate::messages::NOTES, "warning-surface-much-older",
                     model = crate::note::model(Model::Dom1.label()),
                     surface = year_words(scan),
                     flight = year_words(photo)
@@ -1251,7 +1251,7 @@ mod tests {
             Some("2015")
         );
         let german = note!(
-            "warning-surface-much-older",
+            in crate::messages::NOTES, "warning-surface-much-older",
             model = crate::note::model(Model::Dom1.label()),
             surface = year_words("2015"),
             flight = year_words("2023")

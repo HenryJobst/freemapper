@@ -1,0 +1,9 @@
+progress-bdot-filled = { $count } BDOT10k { $what } filled in where EGiB gives none ({ $powiat })
+warning-bdot-failed = BDOT10k could not fill the gap in EGiB ({ $what }): { $error }
+warning-bdot-instead = EGiB is unavailable ({ $error }); using the BDOT10k { $what } of { $powiat } instead
+progress-bdot-roads-none-stored = no BDOT10k roads and paths stored; run `freemapper fetch` online for the roads and paths of the register
+progress-bdot-roads-removing = removing the stored BDOT10k roads and paths: the map area is no longer in Poland
+progress-bdot-roads-download = downloading the BDOT10k roads and paths
+progress-bdot-roads-features = { $count } BDOT10k { $file } features
+warning-bdot-roads-layer-kept = BDOT10k { $file } unavailable ({ $detail }); keeping the stored layer
+warning-bdot-roads-layer-skipped = BDOT10k { $file } unavailable ({ $detail }); layer skipped

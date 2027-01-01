@@ -499,7 +499,7 @@ fn fetch_tiles(
     if failed > 0 {
         let percent = (failed * 100).div_ceil(total);
         progress(note!(
-            "warning-catastro-tiles-missing",
+            in crate::messages::NOTES, "warning-catastro-tiles-missing",
             percent = percent,
             cadastre = cadastre
         ));

@@ -1,0 +1,2 @@
+warning-terrain-coarse-osni = wysokości Irlandii Północnej pochodzą z OSNI 50 m DTM, z jedną wysokością co 50 m; warstwice, cieniowanie i nachylenie pokazują tylko ogólny kształt terenu, a skarpy, pagórki, zagłębienia i małe wzgórza giną
+warning-terrain-coarse-osni-share = { $percent } % obszaru mapy nie ma LiDAR Irlandii Północnej; wysokości pochodzą tam z OSNI 50 m DTM, z jedną wysokością co 50 m, więc warstwice, cieniowanie i nachylenie pokazują tam tylko ogólny kształt terenu, a skarpy, pagórki, zagłębienia i małe wzgórza giną

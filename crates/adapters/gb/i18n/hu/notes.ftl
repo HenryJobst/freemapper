@@ -1,0 +1,1 @@
+warning-terrain-coarse-terrain-fifty-share = a térképterület { $percent } %-án nincs LiDAR; a magasságok ott az OS Terrain 50 modellből származnak, 50 méterenként egy magassággal, ezért a szintvonalak, a domborzatárnyékolás és a lejtés ott csak a terep durva formáját mutatják, a rézsűk, dombocskák, gödrök és kis dombok elvesznek

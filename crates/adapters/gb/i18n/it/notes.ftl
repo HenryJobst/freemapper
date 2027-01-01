@@ -1,0 +1,1 @@
+warning-terrain-coarse-terrain-fifty-share = il { $percent } % dell'area della mappa non ha LiDAR; le quote lì provengono da OS Terrain 50, con una quota ogni 50 m, quindi curve di livello, ombreggiatura e pendenza mostrano lì solo la forma generale del terreno, e scarpate, collinette, buche e piccole alture vanno perse

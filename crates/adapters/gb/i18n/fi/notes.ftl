@@ -1,0 +1,1 @@
+warning-terrain-coarse-terrain-fifty-share = { $percent } % kartta-alueesta on ilman LiDAR-aineistoa; korkeudet tulevat siellä OS Terrain 50 -mallista, jossa on yksi korkeus 50 metrin välein, joten korkeuskäyrät, rinnevarjostus ja kaltevuus näyttävät siellä vain maaston karkean muodon, ja töyräät, kumpareet, kuopat ja pienet mäet katoavat

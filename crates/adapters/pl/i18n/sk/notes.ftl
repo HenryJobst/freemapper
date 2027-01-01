@@ -1,0 +1,9 @@
+progress-bdot-filled = doplnených { $count } objektov BDOT10k ({ $what }) tam, kde EGiB nič nedáva ({ $powiat })
+warning-bdot-failed = BDOT10k nemohol zaplniť medzeru v EGiB ({ $what }): { $error }
+warning-bdot-instead = EGiB nie je dostupný ({ $error }); namiesto neho sa použilo BDOT10k ({ $what }, { $powiat })
+progress-bdot-roads-none-stored = nie sú uložené žiadne cesty a chodníky BDOT10k; na získanie ciest a chodníkov z registra spustite online `freemapper fetch`
+progress-bdot-roads-removing = odstraňujem uložené cesty a chodníky BDOT10k: oblasť mapy už nie je v Poľsku
+progress-bdot-roads-download = sťahujem cesty a chodníky BDOT10k
+progress-bdot-roads-features = BDOT10k { $file }, objektov: { $count }
+warning-bdot-roads-layer-kept = BDOT10k { $file } nie je k dispozícii ({ $detail }); ponechávam uloženú vrstvu
+warning-bdot-roads-layer-skipped = BDOT10k { $file } nie je k dispozícii ({ $detail }); vrstva preskočená

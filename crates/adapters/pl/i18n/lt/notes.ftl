@@ -1,0 +1,9 @@
+progress-bdot-filled = pridėta { $count } BDOT10k objektų ({ $what }), kur EGiB nieko neduoda ({ $powiat })
+warning-bdot-failed = BDOT10k negalėjo užpildyti EGiB spragos ({ $what }): { $error }
+warning-bdot-instead = EGiB nepasiekiamas ({ $error }); vietoj jo naudojamas BDOT10k ({ $what }, { $powiat })
+progress-bdot-roads-none-stored = išsaugotų BDOT10k kelių ir takų nėra; paleiskite `freemapper fetch` prisijungę prie tinklo, kad gautumėte registro kelius ir takus
+progress-bdot-roads-removing = šalinami išsaugoti BDOT10k keliai ir takai: žemėlapio sritis nebėra Lenkijoje
+progress-bdot-roads-download = atsisiunčiami BDOT10k keliai ir takai
+progress-bdot-roads-features = BDOT10k { $file } objektų: { $count }
+warning-bdot-roads-layer-kept = BDOT10k { $file } nepasiekiamas ({ $detail }); paliekamas išsaugotas sluoksnis
+warning-bdot-roads-layer-skipped = BDOT10k { $file } nepasiekiamas ({ $detail }); sluoksnis praleistas

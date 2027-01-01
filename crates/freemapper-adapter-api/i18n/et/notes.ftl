@@ -8,17 +8,8 @@ warning-other-zone = kaardiala asub UTM-tsoonis { $zone } (EPSG:{ $epsg }); free
 warning-other-state = kaardiala asub nüüd teise liidumaa andmetes; freemapper laadib kõik uuesti alla
 warning-no-orthophoto = selle kaardiala kohta pole ortofotot; kaardil pole ortofoto mallikihti
 warning-open-sources-buildings = hooned pärinevad OpenStreetMapist: hooneregistril on avaldamispiirang
-warning-open-sources-orthophoto = kaardil pole ortofotot: selle allikal on avaldamispiirang
 warning-no-terrain = sellel piirkonnal pole veel maastikumudelit; kaardil puudub reljeefvarjutuse, kallde, reljeefi ja nDSM-i mall, samuti kõrgusjooned ja maastikukandidaadid (kallakud, künkad, lohud, kaljuseinad), ning trepid saavad suuna pikemalt küljelt
 warning-terrain-area-uncovered = { $model } ei sisalda { $percent } % kaardiala kohta kõrgusi (meri, välismaa või andmelünk); seal pole kõrgusjooni, reljeefivarjutust ega kallet
-warning-terrain-general-model = { $percent } % kaardialast puudub LiDAR HD maastikumudel; sealsed kõrgused pärinevad IGN-i üldisest kõrgusmudelist, mis võib olla jämedam
-warning-terrain-coarse-source = Hispaania maastikumudeli rakusuurus on 5 m (IGN, PNOA-LiDAR-ist); isohüpsid, reljeefvarjutus ja kalle on jämedamad kui 1 m mudelil ning väikesed kallakud, künkad ja lohud lähevad kaduma
-warning-terrain-coarse-rer-share = { $percent } % of the map area has no 0.5 m LiDAR terrain model; the heights there come from the 5 m model of the region, so contours, hillshade and slope are coarser there and small banks, knolls and pits are lost
-warning-orthophoto-rer-share = { $percent } % of the map area has no open orthophoto of Emilia-Romagna; the orthophoto template is white there
-warning-terrain-coarse-osni = Põhja-Iirimaa kõrgused pärinevad mudelist OSNI 50 m DTM, kus on üks kõrgus iga 50 m järel; isohüpsid, reljeefvarjutus ja kalle näitavad ainult maapinna üldkuju ning kallakud, künkad, lohud ja väikesed mäed lähevad kaduma
-warning-terrain-coarse-osni-share = { $percent } % kaardialast ei ole Põhja-Iirimaa LiDAR-i; kõrgused pärinevad seal mudelist OSNI 50 m DTM, kus on üks kõrgus iga 50 m järel, nii et isohüpsid, reljeefvarjutus ja kalle näitavad seal ainult maapinna üldkuju ning kallakud, künkad, lohud ja väikesed mäed lähevad kaduma
-warning-terrain-coarse-terrain-fifty-share = { $percent } % kaardialast ei ole LiDAR-i; kõrgused pärinevad seal mudelist OS Terrain 50, kus on üks kõrgus iga 50 m järel, nii et isohüpsid, reljeefvarjutus ja kalle näitavad seal ainult maapinna üldkuju ning kallakud, künkad, lohud ja väikesed mäed lähevad kaduma
-warning-catastro-tiles-missing = { $cadastre } ei vastanud { $percent } % kaardiala kohta; seal võivad hooned puududa
 warning-beyond-coverage = osa kaardialast jääb toetatud liidumaadest välja. See asub välismaal või merel. Liidumaadel pole seal andmeid, seetõttu võib ortofoto olla valge ning ALKIS ei anna hooneid ega maakasutust
 # A warning whose text is an error.
 warning-error = { $error }
@@ -42,8 +33,6 @@ warning-disk-space-unreadable = asukoha { $path } vaba kettaruumi ei saa lugeda 
 ## Tiles
 
 warning-tile-changed = { $product } ruut { $tile } muutus allikas ({ $old } → { $new })
-warning-bdom-tile-unavailable = ruudu { $tile } pinnamudel (bDOM) pole saadaval ({ $error }); seal puudub nDSM-i mall
-warning-bdom-unavailable = pinnamudel (bDOM) pole saadaval ({ $error }); { $tiles } jaoks puudub nDSM-i mall
 progress-ndsm-from-bdom = ruudu { $tile } nDSM pinnamudelist (bDOM)
 
 ## Height models and orthophotos
@@ -58,8 +47,6 @@ progress-model-read = lugemine: { $model }
 warning-model-unavailable = { $model } pole saadaval ({ $error }); nDSM-i mall puudub
 warning-model-unavailable-kept = { $model } pole saadaval ({ $error }); kasutatakse kuupäeval { $fetched } alla laaditud pinnamudelit
 warning-model-tile-unavailable = { $model } ruut { $tile } pole saadaval ({ $error }); seal puudub nDSM-i mall
-warning-archive-passed-over = { $model }: arhiivi ei saanud lugeda ({ $error }); see jäeti vahele ja kaardiala ruudud pärinevad teistest arhiividest
-warning-archive-directory-kept = { $model }: arhiivi ei saanud lugeda ({ $error }); kasutatakse varasemast käivitusest säilitatud kataloogi, seega ei märgata ruutu, mille LVGL on vahepeal asendanud
 warning-model-tiles-missing = { $model }: { $state ->
         [the-map-area] kaardialal
         [hamburg] Hamburgis
@@ -75,7 +62,6 @@ warning-model-tiles-missing = { $model }: { $state ->
        *[other] puuduvad ruudud
     } { $names }; mallid jäävad seal tühjaks
 warning-no-surface-stored = pinnamudelit pole salvestatud; nDSM-i malli jaoks tuleb käivitada `freemapper fetch` võrguühendusega
-warning-surface-older-than-orthophoto = pinnamudel (bDOM { $surface }) on ortofotost ({ $photo }) vanem; nDSM-ist võivad uued hooned puududa
 warning-orthophoto-gaps = ortofotol puudub pilt { $percent } % kaardialast; seal on see valge
 progress-surface-kept = freemapper kasutab nDSM-i malli jaoks kuupäeval { $fetched } alla laaditud pinnamudelit
 progress-surface-tiles-kept = freemapper kasutab nDSM-i malli jaoks { $count ->
@@ -85,17 +71,6 @@ progress-surface-tiles-kept = freemapper kasutab nDSM-i malli jaoks { $count ->
 progress-orthophoto-unchanged = ortofoto on muutumatu
 progress-orthophoto-unchanged-dated = ortofoto on muutumatu ({ $label } { $date })
 progress-orthophoto-download = ortofoto allalaadimine teenusest { $provider } { $service }
-progress-orthophoto-in-leaf = ortofoto on lennatud { $date }, puud olid lehes; nende võrad varjavad, mis jääb nende alla
-progress-orthophoto-bare = ortofoto on lennatud { $date }, puud olid lehtedeta
-warning-lgln-orthophoto-kept = ortofoto (LGLN WMS): { $reason }; salvestatud ortofoto ja selle lennukuupäev { $date } jäid alles
-warning-lgln-orthophoto-undated = ortofoto (LGLN WMS): lennukuupäev puudub, { $reason }
-word-stac-no-image = STAC ei loetle kaardiala keskel ühtegi pilti
-word-stac-no-answer = STAC-otsing ei andnud kasutatavat vastust ({ $error })
-warning-downloadcenter-no-file = Downloadcenteris pole faili kohale { $places }
-warning-downloadcenter-no-file-empty = Downloadcenteris pole faili kohale { $places }; { $count ->
-        [one] ruut
-       *[other] ruudud
-    } { $names } jäid tühjaks
 progress-k-five-unchanged = K5 mall on muutumatu
 progress-k-five-download = K5 kaardi (1:5000) allalaadimine Geoportal Berlini WMS-ist
 warning-k-five-unavailable = K5 kaardi mall pole saadaval ({ $detail }); jäeti vahele
@@ -136,9 +111,6 @@ progress-alkis-land-use-parts = { $count } { $cadastre }-i maakasutuse osa
 warning-alkis-land-use-kept = { $cadastre }-i maakasutus pole saadaval ({ $error }); salvestatud maakasutus jääb alles
 warning-alkis-land-use-removed = { $cadastre }-i maakasutus pole saadaval ({ $error }); salvestatud maakasutus ei kata enam kaardiala, seetõttu freemapper eemaldas selle
 warning-alkis-land-use-none = { $cadastre }-i maakasutus pole saadaval ({ $error }); keelualade kandidaate pole
-progress-bdot-filled = { $count } BDOT10k objekti ({ $what }) lisatud seal, kus EGiB ei anna midagi ({ $powiat })
-warning-bdot-failed = BDOT10k ei suutnud EGiB lünka täita ({ $what }): { $error }
-warning-bdot-instead = EGiB pole kättesaadav ({ $error }); selle asemel kasutati BDOT10k-d ({ $what }, { $powiat })
 
 ## The Berlin layers
 
@@ -148,18 +120,6 @@ progress-berlin-download = Berliini ALKIS-i rajatiste, puukatastri, tänavamõõ
 progress-berlin-features = { $count } Berliini { $file } objekti
 warning-berlin-layer-kept = Berliini { $file } pole saadaval ({ $detail }); salvestatud kiht jääb alles
 warning-berlin-layer-skipped = Berliini { $file } pole saadaval ({ $detail }); kiht jäeti vahele
-progress-feinkartierung-none-stored = Hamburgi Feinkartierungit pole salvestatud; piirete, müüride, treppide ja tänavamööbli jaoks tuleb käivitada `freemapper fetch` võrguühendusega
-progress-feinkartierung-removing = salvestatud Hamburgi Feinkartierungi eemaldamine: kaardiala ei asu enam Hamburgis
-progress-feinkartierung-download = Hamburgi Feinkartierungi (tänavaruum ja avalik haljastus) allalaadimine
-progress-feinkartierung-features = { $count } Feinkartierungi { $file } objekti
-warning-feinkartierung-layer-kept = Feinkartierung { $file } pole saadaval ({ $detail }); salvestatud kiht jääb alles
-warning-feinkartierung-layer-skipped = Feinkartierung { $file } pole saadaval ({ $detail }); kiht jäeti vahele
-progress-bdot-roads-none-stored = salvestatud BDOT10k teid ja radu pole; registri teede ja radade saamiseks käivita võrgus `freemapper fetch`
-progress-bdot-roads-removing = salvestatud BDOT10k teed ja rajad eemaldatakse: kaardiala ei asu enam Poolas
-progress-bdot-roads-download = BDOT10k teede ja radade allalaadimine
-progress-bdot-roads-features = { $count } BDOT10k { $file } objekti
-warning-bdot-roads-layer-kept = BDOT10k { $file } pole saadaval ({ $detail }); salvestatud kiht jääb alles
-warning-bdot-roads-layer-skipped = BDOT10k { $file } pole saadaval ({ $detail }); kiht jäetakse vahele
 error-extra-layer-unknown = ei ole kaustas { $folder } olev kiht
 warning-berlin-buildings-missing = selle ala ALKIS-i hooneid Berliinis pole salvestatud; Geoportal Berlinist saamiseks tuleb käivitada `freemapper fetch`
 
@@ -212,23 +172,11 @@ progress-downloading = allalaadimine: { $url }
 progress-retry-wait = teenus on hõivatud; uus katse { $seconds } s pärast
 progress-downloaded = alla laaditud { $megabytes } MB
 progress-downloaded-of = alla laaditud { $megabytes } MB / { $total } MB
-progress-tile-index-download = { $product } ruuduindeksi allalaadimine
-progress-tile-cached = vahemällu salvestatud { $tile }
-progress-surface-blocks = pinnamudeli ruudu { $tile } { $total } plokist loetakse { $count } ({ $megabytes } MB)
-progress-surface-whole = pinnamudeli ruut { $tile } laaditakse alla tervikuna: { $reason }
 warning-tile-cached-older = kasutatakse vahemälus olevat { $product } ruutu { $tile } kuupäevast { $published } (uuemat { $newer } ei laaditud alla)
-warning-ndsm-no-cached = ruudu { $tile } nDSM-i pole vahemälus
-warning-ndsm-tile-unavailable-cached = nDSM-i ruut { $tile } pole saadaval ({ $reason }); kasutatakse vahemälus olevat faili
-warning-ndsm-tile-unavailable-skipped = nDSM-i ruut { $tile } pole saadaval ({ $reason }); jäeti vahele
-warning-file-check-failed = ei õnnestunud kontrollida, kas { $file } on veel ajakohane ({ $reason }); kasutatakse vahemälus olevat faili ja selle serveri teisi vahemälus olevaid faile küsimata
-warning-ldbv-no-buildings-file = ruudu { $tile } hoonefaili pole serveris; kaardilt võivad seal hooned puududa
-progress-ndsm-not-published = ruudu { $tile } nDSM-i punktipilve pole avaldatud
-progress-ndsm-cached = vahemällu salvestatud nDSM { $tile }
 progress-point-cloud-not-published = ruudu { $tile } laserpunktipilve pole avaldatud
 progress-point-cloud-cached = vahemällu salvestatud punktipilv { $tile }
 progress-photo-tiles = aerofotomudel: paan { $done }/{ $total }
 warning-point-cloud-no-cached = ruudu { $tile } punktipilve pole vahemälus; seal pole taimestiku kandidaate
-warning-point-cloud-unavailable-cached = punktipilv { $tile } pole saadaval ({ $reason }); kasutatakse vahemälus olevat faili
 warning-point-cloud-unavailable-skipped = punktipilv { $tile } pole saadaval ({ $reason }); seal pole taimestiku kandidaate
 warning-point-clouds-unavailable = laserpunktipilved pole saadaval ({ $reason }); taimestiku kandidaadid kasutavad vahemälus olevaid ruute, kui neid on
 progress-photo-model = IGN-i aerofotomudeli allalaadimine ({ $megabytes } MB, ühekordne)
@@ -242,7 +190,6 @@ progress-no-point-clouds = taimestiku jaoks pole siin veel laserpunktipilvi: lii
 warning-point-clouds-not-fetched = taimestik on valitud, kuid punktipilvi pole laaditud; nende laadimiseks tuleb käivitada `freemapper fetch`
 warning-point-cloud-unreadable = punktipilve { $tile } ei saa lugeda ({ $error }); tuleb kustutada { $path } ja käivitada `freemapper fetch`
 warning-osm-extract-nearest = piirkonnast 100 m raadiuses pole OSM-i väljavõtet. Loetakse lähim väljavõte, { $extract }
-warning-osm-nrw-nearest = 100 m raadiuses pole Nordrhein-Westfaleni ringkonna väljavõtet; loetakse lähimat: { $district }
 warning-osm-disk-full-cached = ketas on täis, seetõttu kasutab freemapper vahemälus olevat OSM-i väljavõtet kuupäevast { $date }. Uuema saamiseks tuleb ruumi vabastada ja käivitada `freemapper fetch` uuesti
 warning-osm-geofabrik-unavailable = Geofabrik pole saadaval ({ $error }); kasutatakse vahemälus olevat OSM-i väljavõtet kuupäevast { $date }
 warning-osm-extract-damaged = vahemälus olev OSM-i väljavõte { $file } on kahjustatud ({ $error }); freemapper eemaldas selle
@@ -251,66 +198,23 @@ progress-osm-extract-download = allalaadimine: { $url } (umbes { $megabytes } MB
 
 ## Schleswig-Holstein
 
-progress-sh-bdom-download = bDOM-i ruudu { $tile } allalaadimine ({ $megabytes } MB, { $index } / { $total })
-progress-sh-dgm-not-in-atom = DGM1 ruutu { $tile } pole INSPIRE ATOM-kataloogis; selle XYZ laaditakse alla ({ $megabytes } MB)
-progress-sh-dgm-atom-unreadable = INSPIRE ATOM-kataloogi DGM1 ruutu { $tile } ei saa lugeda ({ $error }); selle XYZ laaditakse alla ({ $megabytes } MB)
-progress-sh-tile = ruut { $tile }: { $text }
-progress-sh-download-again = ruut { $tile }: allalaaditut ei saa lugeda ({ $message }); laaditakse uuesti alla
-warning-sh-portal-no-date = Downloadportal ei anna kuupäeva { $model } ruudule { $tile }
-warning-sh-dgm-xyz-used = DGM1 ruutu { $tile } pole INSPIRE ATOM-kataloogis; kasutati selle XYZ-i Downloadportalist
-warning-sh-dgm-xyz-used-unreadable = INSPIRE ATOM-kataloogi DGM1 ruutu { $tile } ei saa lugeda ({ $error }); kasutati selle XYZ-i Downloadportalist
-
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = { $model } ruut { $tile }: kaardiala { $count } lahtril puudub kõrgus
-warning-tlbg-surveys-mixed = selle kaardiala kõrgused pärinevad kahest TLBG mõõdistusest: { $older } ruutudele { $names }, { $newer } ülejäänud ruutudele; kõrgusjooned ja nDSM ühendavad kõrgusi, mille mõõtmise vahel on aastaid
 warning-centre-tile-missing = { $model } ruut { $tile } kaardiala keskel puudub, seetõttu pole kuupäeva
 warning-centre-tile-unlisted = ruutude loend ei nimeta kaardiala keskel { $model } ruutu { $tile }, seetõttu pole kuupäeva
-warning-list-unreadable-kept = { $model } ruutude loendit ei saanud lugeda ({ $error }); kasutati varasemast käivitusest säilitatud loendit
-warning-portal-list-unreadable-kept = Downloadportali { $model } ruutude loendit ei saanud lugeda ({ $error }); kasutati varasemast käivitusest säilitatud loendit
-warning-surface-much-older = { $model } pärineb ajast { $surface }, ortofoto ajast { $flight }. nDSM-ist võivad uuemad hooned ja puud puududa.
 
 ## Rhineland-Palatinate
 
-warning-rp-list-features-unusable = ruutude loendi { $count } objektil pole kasutatavat ruuduvõtit; jäeti vahele
-warning-rp-list-unreadable-kept = LVermGeo RP ruutude loendit ei saanud lugeda ({ $error }); kasutati varasemast käivitusest säilitatud loendit
-warning-rp-metalink-not-kept = LVermGeo RP Metalinki ei säilitatud: { $error }
-warning-rp-metalink-unreadable-kept = LVermGeo RP { $model } Metalinki ei saanud lugeda ({ $detail }); kasutati varasemast käivitusest säilitatud Metalinki
-warning-rp-metalink-unreadable = LVermGeo RP { $model } Metalinki ei saanud lugeda ({ $detail }), seetõttu jäävad ruudud, mille lennuaastat nende ruutude loend ei anna, ilma kõrgusteta
-warning-rp-tile-without-name = { $model } ruut { $tile }: sellel 1 km ruudul pole kaardil kõrgusi. LVermGeo RP ruutude loend (Laserbefliegung) { $note } selle kohta, seetõttu pole failinime teada{ $either ->
-        [metalink] , ja selle Metalink ei nimeta selle kohta samuti ühtegi faili
-       *[none] {""}
-    }
-warning-rp-centre-no-date = { $model } ruudul { $tile } puudub kuupäev: LVermGeo RP ruutude loend (Laserbefliegung) { $note } selle kohta
-word-rp-list-neither = ei anna ei lennuaastat ega lennupäevi
-word-rp-list-no-days = ei anna lennupäevi
-word-rp-list-no-year = ei anna lennuaastat
-word-rp-list-days-unreadable = annab lennupäevad { $days }, mida ei saa lugeda
-word-rp-list-disagree = annab lennupäevad { $days } ja lennuaasta { $year }, mis ei lange ühte aastasse
-
 ## Hesse
-
-warning-hvbg-undated = metaandmete loendis pole ruudu { $tiles } loetavat Bildflugdatumit; nende projektikirjetel pole lennukuupäeva
-warning-hvbg-undated-more = metaandmete loendis pole ruudu { $tiles } ja veel { $more } ruudu loetavat Bildflugdatumit; nende projektikirjetel pole lennukuupäeva
-warning-hvbg-list-unreadable-older = uut HVBG metaandmete loendit { $name } ei saanud lugeda ({ $detail }); kasutatakse vanemat loendit { $older }
 
 ## Lower Saxony
 
 warning-lgln-no-date-unlisted = { $model }: kuupäev puudub, STAC ei loetle kaardiala keskel ühtegi ruutu
-warning-lgln-no-date = { $model }: kuupäev puudub ({ $error })
 
 ## Mecklenburg-Vorpommern
 
-warning-mv-list-failed-date-kept = { $error }; salvestatud mudel säilitab oma kirjendatud kuupäeva
-warning-mv-cells-empty = { $model }: Mecklenburg-Vorpommerni ruutude sees on { $count } lahtrit ilma kõrguseta
-warning-mv-centre-no-date = { $model }: keskruudul { $tile } puudub kuupäev
-
 ## North Rhine-Westphalia
-
-warning-list-rows-unusable = { $model } ruutude loendi { $count } real pole kasutatavat ruudunime; jäeti vahele
-warning-list-rows-undated = { $model } ruutude loendi { $count } real pole loetavat kuupäeva
-warning-nrw-list-older = serveri { $model } ruutude loend on kuupäevast { $server }, vanem kui säilitatud loend kuupäevast { $kept }; kasutati säilitatud loendit
-warning-nrw-list-no-date = ruutude loend ei anna kuupäeva { $model } ruudule { $tile }
 
 ## After `init`
 
@@ -349,10 +253,3 @@ warning-stored-raster-unreadable = { $path } ei saa lugeda ({ $error }); kaart t
 warning-ocad-no-paper-frames = OCAD-i lähteprojektil pole veel paberraame; need on failis templates/paper-frame.omap, mis on mall OOM-i jaoks
 warning-paper-frames-left-out = failist templates/paper-frame.omap välja jäetud paberraame: { $count }; need asuvad OOM-i kaardi jaoks kaardist liiga kaugel; nihuta need alalehel kaardialale lähemale
 
-warning-cnig-catalogue = CNIG-i toote { $product } faililoendit ei õnnestunud lugeda ({ $reason })
-warning-cnig-manual-tiles = Täpsemad kõrgusandmed saab alla laadida brauseris ({ $megabytes } MB). Failid ja sihtkaustad on kirjas failis { $path }
-# English fallback for PNOA second-coverage notices.
-warning-spain-terrain-kept = kasutatakse kuupäeval { $fetched } salvestatud 2 m maapinnamudelit
-warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
-warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
-progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback

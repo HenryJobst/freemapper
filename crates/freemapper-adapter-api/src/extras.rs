@@ -228,10 +228,12 @@ pub struct ExtraSetInfo {
     pub estimate: ExtraEstimate,
 }
 
-/// The message ids of a set, texts of the catalog of this crate. The messages about one layer
+/// The message ids of a set. The messages about one layer
 /// name it as `file`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExtraNotes {
+    /// The catalog that holds the messages.
+    pub catalog: crate::note::Messages,
     /// Offline, the area is in reach of the set, and nothing is stored.
     pub none_stored: &'static str,
     /// The area left the reach of the set and the stored layers go.
@@ -301,9 +303,11 @@ pub struct RasterTemplateInfo {
     pub estimate: ExtraEstimate,
 }
 
-/// The message ids of a template, texts of the catalog of this crate.
+/// The message ids of a template.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TemplateNotes {
+    /// The catalog that holds the messages.
+    pub catalog: crate::note::Messages,
     /// The stored template still covers the area.
     pub unchanged: &'static str,
     pub download: &'static str,

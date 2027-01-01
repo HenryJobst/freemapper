@@ -116,6 +116,7 @@ static INFO: ExtraSetInfo = ExtraSetInfo {
     crs: Crs::Utm32,
     legacy_field: None,
     notes: ExtraNotes {
+        catalog: freemapper_adapter_api::note::Messages(&crate::messages::NOTES),
         none_stored: "progress-feinkartierung-none-stored",
         removing: "progress-feinkartierung-removing",
         download: "progress-feinkartierung-download",

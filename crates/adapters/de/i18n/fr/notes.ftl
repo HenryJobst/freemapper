@@ -1,0 +1,73 @@
+warning-bdom-tile-unavailable = modèle de surface (bDOM) de la tuile { $tile } indisponible ({ $error }) ; pas de modèle nDSM là-bas
+warning-bdom-unavailable = modèle de surface (bDOM) indisponible ({ $error }) ; pas de modèle nDSM pour { $tiles }
+warning-archive-passed-over = { $model } : une archive n'a pas pu être lue ({ $error }) ; elle a été ignorée, et les tuiles de la zone de la carte viennent des autres archives
+warning-archive-directory-kept = { $model } : une archive n'a pas pu être lue ({ $error }) ; son répertoire conservé d'une exécution précédente est utilisé, de sorte qu'une tuile que le LVGL a remplacée depuis n'est pas remarquée
+warning-surface-older-than-orthophoto = le modèle de surface (bDOM { $surface }) est plus ancien que l'orthophotographie ({ $photo }) ; de nouveaux bâtiments peuvent manquer dans le nDSM
+progress-orthophoto-in-leaf = l'orthophotographie a été prise le { $date }, avec les arbres en feuilles ; leurs cimes cachent ce qui se trouve dessous
+progress-orthophoto-bare = l'orthophotographie a été prise le { $date }, avec les arbres sans feuilles
+warning-lgln-orthophoto-kept = orthophotographie (LGLN WMS) : { $reason } ; l'orthophotographie enregistrée et sa date de vol { $date } sont conservées
+warning-lgln-orthophoto-undated = orthophotographie (LGLN WMS) : pas de date de vol, { $reason }
+word-stac-no-image = le STAC ne liste aucune image au centre de la zone de la carte
+word-stac-no-answer = la recherche STAC n'a donné aucune réponse utilisable ({ $error })
+warning-downloadcenter-no-file = le Downloadcenter n'a pas de fichier pour { $places }
+warning-downloadcenter-no-file-empty = le Downloadcenter n'a pas de fichier pour { $places } ; { $count ->
+        [one] la tuile
+       *[other] les tuiles
+    } { $names } sont restées vides
+progress-feinkartierung-none-stored = aucune Feinkartierung de Hambourg enregistrée ; lancez `freemapper fetch` en ligne pour les garde-corps, murs, escaliers et mobilier urbain
+progress-feinkartierung-removing = suppression de la Feinkartierung de Hambourg enregistrée : la zone de la carte n'est plus à Hambourg
+progress-feinkartierung-download = téléchargement de la Feinkartierung de Hambourg (espace des rues et espaces verts publics)
+progress-feinkartierung-features = { $count } objets { $file } de la Feinkartierung
+warning-feinkartierung-layer-kept = { $file } de la Feinkartierung indisponible ({ $detail }) ; la couche enregistrée est conservée
+warning-feinkartierung-layer-skipped = { $file } de la Feinkartierung indisponible ({ $detail }) ; couche ignorée
+progress-tile-index-download = téléchargement de l'index des tuiles { $product }
+progress-tile-cached = { $tile } mise en cache
+progress-surface-blocks = lecture de { $count } des { $total } blocs de la tuile { $tile } du modèle de surface ({ $megabytes } Mo)
+progress-surface-whole = la tuile { $tile } du modèle de surface est téléchargée en entier : { $reason }
+warning-ndsm-no-cached = aucun nDSM en cache pour la tuile { $tile }
+warning-ndsm-tile-unavailable-cached = tuile nDSM { $tile } indisponible ({ $reason }) ; le fichier en cache est utilisé
+warning-ndsm-tile-unavailable-skipped = tuile nDSM { $tile } indisponible ({ $reason }) ; ignorée
+warning-file-check-failed = impossible de vérifier si { $file } est toujours à jour ({ $reason }) ; le fichier en cache est utilisé, ainsi que les autres fichiers en cache de ce serveur sans demander
+warning-ldbv-no-buildings-file = pas de fichier de bâtiments pour la tuile { $tile } sur le serveur ; la carte peut manquer de bâtiments là-bas
+progress-ndsm-not-published = aucun nuage de points nDSM publié pour la tuile { $tile }
+progress-ndsm-cached = nDSM { $tile } mis en cache
+warning-point-cloud-unavailable-cached = nuage de points { $tile } indisponible ({ $reason }) ; le fichier en cache est utilisé
+warning-osm-nrw-nearest = aucun extrait d'arrondissement de Rhénanie-du-Nord-Westphalie à moins de 100 m de la zone ; lecture du plus proche, { $district }
+progress-sh-bdom-download = téléchargement de la tuile bDOM { $tile } ({ $megabytes } Mo, { $index } sur { $total })
+progress-sh-dgm-not-in-atom = la tuile DGM1 { $tile } n'est pas dans le répertoire INSPIRE ATOM ; téléchargement de son XYZ ({ $megabytes } Mo)
+progress-sh-dgm-atom-unreadable = la tuile DGM1 { $tile } du répertoire INSPIRE ATOM ne se lit pas ({ $error }) ; téléchargement de son XYZ ({ $megabytes } Mo)
+progress-sh-tile = tuile { $tile } : { $text }
+progress-sh-download-again = tuile { $tile } : le téléchargement ne se lit pas ({ $message }) ; nouveau téléchargement
+warning-sh-portal-no-date = le Downloadportal ne donne aucune date pour la tuile { $tile } du { $model }
+warning-sh-dgm-xyz-used = la tuile DGM1 { $tile } n'est pas dans le répertoire INSPIRE ATOM ; son XYZ du Downloadportal a été utilisé
+warning-sh-dgm-xyz-used-unreadable = la tuile DGM1 { $tile } du répertoire INSPIRE ATOM ne se lit pas ({ $error }) ; son XYZ du Downloadportal a été utilisé
+warning-tlbg-surveys-mixed = les altitudes de cette zone de la carte viennent de deux levés du TLBG : { $older } pour { $names }, { $newer } pour les autres tuiles ; les courbes de niveau et le nDSM relient des altitudes mesurées à des années d’écart
+warning-list-unreadable-kept = la liste des tuiles du { $model } n'a pas pu être lue ({ $error }) ; celle conservée d'une exécution précédente a été utilisée
+warning-portal-list-unreadable-kept = la liste des tuiles du Downloadportal pour le { $model } n'a pas pu être lue ({ $error }) ; celle conservée d'une exécution précédente a été utilisée
+warning-surface-much-older = le { $model } date de { $surface }, l'orthophotographie de { $flight }. Le nDSM peut manquer de bâtiments et d'arbres plus récents.
+warning-rp-list-features-unusable = { $count } objets de la liste des tuiles n'ont pas de clé de tuile utilisable ; ignorés
+warning-rp-list-unreadable-kept = la liste des tuiles du LVermGeo RP n'a pas pu être lue ({ $error }) ; celle conservée d'une exécution précédente a été utilisée
+warning-rp-metalink-not-kept = le Metalink du LVermGeo RP n'a pas été conservé : { $error }
+warning-rp-metalink-unreadable-kept = le Metalink du LVermGeo RP pour le { $model } n'a pas pu être lu ({ $detail }) ; celui conservé d'une exécution précédente a été utilisé
+warning-rp-metalink-unreadable = le Metalink du LVermGeo RP pour le { $model } n'a pas pu être lu ({ $detail }), les tuiles pour lesquelles sa liste des tuiles ne donne pas d'année de vol restent donc sans altitudes
+warning-rp-tile-without-name = tuile { $tile } du { $model } : ce carré de 1 km n'a pas d'altitudes dans la carte. La liste des tuiles du LVermGeo RP (Laserbefliegung) { $note } pour lui, le nom du fichier n'est donc pas connu{ $either ->
+        [metalink] , et son Metalink ne nomme pas non plus de fichier pour lui
+       *[none] {""}
+    }
+warning-rp-centre-no-date = la tuile { $tile } du { $model } n'a pas de date : la liste des tuiles du LVermGeo RP (Laserbefliegung) { $note } pour elle
+word-rp-list-neither = ne donne ni année de vol ni jours de vol
+word-rp-list-no-days = ne donne pas de jours de vol
+word-rp-list-no-year = ne donne pas d'année de vol
+word-rp-list-days-unreadable = donne des jours de vol { $days } illisibles
+word-rp-list-disagree = donne des jours de vol { $days } et une année de vol { $year } qui ne s'accordent pas sur une seule année
+warning-hvbg-undated = la liste des métadonnées n'a pas de Bildflugdatum lisible pour la tuile { $tiles } ; les enregistrements de leur projet n'ont pas de date de vol
+warning-hvbg-undated-more = la liste des métadonnées n'a pas de Bildflugdatum lisible pour la tuile { $tiles } et { $more } de plus ; les enregistrements de leur projet n'ont pas de date de vol
+warning-hvbg-list-unreadable-older = la nouvelle liste de métadonnées HVBG { $name } n'a pas pu être lue ({ $detail }) ; utilisation de l'ancienne liste { $older }
+warning-lgln-no-date = { $model } : pas de date ({ $error })
+warning-mv-list-failed-date-kept = { $error } ; le modèle enregistré garde sa date notée
+warning-mv-cells-empty = { $model } : { $count } cellules dans les tuiles du Mecklembourg-Poméranie-Occidentale n'ont pas d'altitude
+warning-mv-centre-no-date = { $model } : pas de date pour la tuile centrale { $tile }
+warning-list-rows-unusable = { $count } lignes de la liste des tuiles du { $model } n'ont pas de nom de tuile utilisable ; ignorées
+warning-list-rows-undated = { $count } lignes de la liste des tuiles du { $model } n'ont pas de date lisible
+warning-nrw-list-older = la liste des tuiles du serveur pour le { $model } date du { $server }, plus ancienne que celle conservée du { $kept } ; celle conservée a été utilisée
+warning-nrw-list-no-date = la liste des tuiles ne donne aucune date pour la tuile { $tile } du { $model }

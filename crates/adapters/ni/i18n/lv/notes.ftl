@@ -1,0 +1,2 @@
+warning-terrain-coarse-osni = Ziemeļīrijas augstumi nāk no OSNI 50 m DTM ar vienu augstumu ik pēc 50 m; horizontāles, reljefa ēnojums un slīpums rāda tikai reljefa vispārējo formu, un nogāzes, pauguri, bedres un mazi kalni zūd
+warning-terrain-coarse-osni-share = { $percent } % kartes teritorijas nav Ziemeļīrijas LiDAR; augstumi tur nāk no OSNI 50 m DTM ar vienu augstumu ik pēc 50 m, tāpēc horizontāles, reljefa ēnojums un slīpums tur rāda tikai reljefa vispārējo formu, un nogāzes, pauguri, bedres un mazi kalni zūd

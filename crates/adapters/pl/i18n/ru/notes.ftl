@@ -1,0 +1,9 @@
+progress-bdot-filled = добавлено { $count } объектов BDOT10k ({ $what }) там, где EGiB ничего не даёт ({ $powiat })
+warning-bdot-failed = BDOT10k не смог заполнить пробел в EGiB ({ $what }): { $error }
+warning-bdot-instead = EGiB недоступен ({ $error }); вместо него используется BDOT10k ({ $what }, { $powiat })
+progress-bdot-roads-none-stored = сохранённых дорог и троп BDOT10k нет; запустите `freemapper fetch` онлайн, чтобы получить дороги и тропы из реестра
+progress-bdot-roads-removing = удаляются сохранённые дороги и тропы BDOT10k: область карты больше не находится в Польше
+progress-bdot-roads-download = загрузка дорог и троп BDOT10k
+progress-bdot-roads-features = объектов BDOT10k { $file }: { $count }
+warning-bdot-roads-layer-kept = BDOT10k { $file } недоступен ({ $detail }); сохранённый слой остаётся
+warning-bdot-roads-layer-skipped = BDOT10k { $file } недоступен ({ $detail }); слой пропущен

@@ -1,0 +1,73 @@
+warning-bdom-tile-unavailable = a(z) { $tile } csempe felszínmodellje (bDOM) nem érhető el ({ $error }); ott nincs nDSM-sablon
+warning-bdom-unavailable = a felszínmodell (bDOM) nem érhető el ({ $error }); nincs nDSM-sablon ehhez: { $tiles }
+warning-archive-passed-over = { $model }: egy archívum nem olvasható ({ $error }); kihagytuk, és a térképterület csempéi a többi archívumból jönnek
+warning-archive-directory-kept = { $model }: egy archívum nem olvasható ({ $error }); egy korábbi futásból megőrzött jegyzékét használjuk, ezért nem vesszük észre azt a csempét, amelyet az LVGL azóta lecserélt
+warning-surface-older-than-orthophoto = a felszínmodell (bDOM { $surface }) régebbi az ortofotónál ({ $photo }); az nDSM-ből hiányozhatnak az új épületek
+progress-orthophoto-in-leaf = az ortofotó felvétele { $date } napon készült, lombos fákkal; a koronák eltakarják, ami alattuk van
+progress-orthophoto-bare = az ortofotó felvétele { $date } napon készült, lombtalan fákkal
+warning-lgln-orthophoto-kept = ortofotó (LGLN WMS): { $reason }; a tárolt ortofotót és repülési dátumát ({ $date }) megtartottuk
+warning-lgln-orthophoto-undated = ortofotó (LGLN WMS): nincs repülési dátum, { $reason }
+word-stac-no-image = a STAC nem sorol fel képet a térképterület közepén
+word-stac-no-answer = a STAC-keresés nem adott használható választ ({ $error })
+warning-downloadcenter-no-file = a Downloadcenterben nincs fájl ehhez: { $places }
+warning-downloadcenter-no-file-empty = a Downloadcenterben nincs fájl ehhez: { $places }; { $count ->
+        [one] csempe
+       *[other] csempe
+    } üres maradt: { $names }
+progress-feinkartierung-none-stored = nincs eltárolt hamburgi Feinkartierung; korlátokhoz, falakhoz, lépcsőkhöz és utcabútorokhoz futtassa a `freemapper fetch` parancsot online
+progress-feinkartierung-removing = a tárolt hamburgi Feinkartierung eltávolítása: a térképterület már nincs Hamburgban
+progress-feinkartierung-download = a hamburgi Feinkartierung letöltése (utcatér és közzöld)
+progress-feinkartierung-features = { $count } Feinkartierung { $file } objektum
+warning-feinkartierung-layer-kept = a Feinkartierung { $file } nem érhető el ({ $detail }); a tárolt réteget megtartjuk
+warning-feinkartierung-layer-skipped = a Feinkartierung { $file } nem érhető el ({ $detail }); a réteget kihagytuk
+progress-tile-index-download = a(z) { $product } csempeindex letöltése
+progress-tile-cached = gyorsítótárba mentve: { $tile }
+progress-surface-blocks = a(z) { $tile } felszínmodell-csempe { $total } blokkjából { $count } beolvasása ({ $megabytes } MB)
+progress-surface-whole = a(z) { $tile } felszínmodell-csempét egészben töltjük le: { $reason }
+warning-ndsm-no-cached = nincs gyorsítótárazott nDSM a(z) { $tile } csempéhez
+warning-ndsm-tile-unavailable-cached = a(z) { $tile } nDSM-csempe nem érhető el ({ $reason }); a gyorsítótárazott fájlt használjuk
+warning-ndsm-tile-unavailable-skipped = a(z) { $tile } nDSM-csempe nem érhető el ({ $reason }); kihagytuk
+warning-file-check-failed = nem sikerült ellenőrizni, hogy a(z) { $file } még naprakész-e ({ $reason }); a gyorsítótárazott fájlt használjuk, és ennek a szervernek a többi gyorsítótárazott fájlját is, kérdezés nélkül
+warning-ldbv-no-buildings-file = a szerveren nincs épületfájl a(z) { $tile } csempéhez; a térképről ott hiányozhatnak az épületek
+progress-ndsm-not-published = a(z) { $tile } csempéhez nincs közzétett nDSM-pontfelhő
+progress-ndsm-cached = gyorsítótárazott nDSM: { $tile }
+warning-point-cloud-unavailable-cached = a(z) { $tile } pontfelhő nem érhető el ({ $reason }); a gyorsítótárazott fájlt használjuk
+warning-osm-nrw-nearest = a területtől 100 m-en belül nincs észak-rajna-vesztfáliai járási kivonat; a legközelebbit olvassuk: { $district }
+progress-sh-bdom-download = a(z) { $tile } bDOM-csempe letöltése ({ $megabytes } MB, { $index } / { $total })
+progress-sh-dgm-not-in-atom = a(z) { $tile } DGM1-csempe nincs az INSPIRE ATOM jegyzékben; az XYZ-fájlját töltjük le ({ $megabytes } MB)
+progress-sh-dgm-atom-unreadable = a(z) { $tile } DGM1-csempe az INSPIRE ATOM jegyzékből nem olvasható ({ $error }); az XYZ-fájlját töltjük le ({ $megabytes } MB)
+progress-sh-tile = { $tile } csempe: { $text }
+progress-sh-download-again = { $tile } csempe: a letöltés nem olvasható ({ $message }); még egyszer letöltjük
+warning-sh-portal-no-date = a Downloadportal nem ad dátumot a(z) { $tile } { $model } csempéhez
+warning-sh-dgm-xyz-used = a(z) { $tile } DGM1-csempe nincs az INSPIRE ATOM jegyzékben; a Downloadportal XYZ-fájlját használtuk
+warning-sh-dgm-xyz-used-unreadable = a(z) { $tile } DGM1-csempe az INSPIRE ATOM jegyzékből nem olvasható ({ $error }); a Downloadportal XYZ-fájlját használtuk
+warning-tlbg-surveys-mixed = a térképterület magasságai a TLBG két felméréséből származnak: { $older } a(z) { $names } csempékhez, { $newer } a többi csempéhez; a szintvonalak és az nDSM évek különbségével mért magasságokat kötnek össze
+warning-list-unreadable-kept = a(z) { $model } csempelistája nem olvasható ({ $error }); egy korábbi futásból megőrzöttet használtuk
+warning-portal-list-unreadable-kept = a Downloadportal csempelistája a(z) { $model } modellhez nem olvasható ({ $error }); egy korábbi futásból megőrzöttet használtuk
+warning-surface-much-older = a(z) { $model } kelte { $surface }, az ortofotóé { $flight }. Az nDSM-ből hiányozhatnak az újabb épületek és fák.
+warning-rp-list-features-unusable = a csempelista { $count } objektumának nincs használható csempekulcsa; kihagytuk
+warning-rp-list-unreadable-kept = az LVermGeo RP csempelistája nem olvasható ({ $error }); egy korábbi futásból megőrzöttet használtuk
+warning-rp-metalink-not-kept = az LVermGeo RP Metalinkjét nem őriztük meg: { $error }
+warning-rp-metalink-unreadable-kept = az LVermGeo RP Metalinkje a(z) { $model } modellhez nem olvasható ({ $detail }); egy korábbi futásból megőrzöttet használtuk
+warning-rp-metalink-unreadable = az LVermGeo RP Metalinkje a(z) { $model } modellhez nem olvasható ({ $detail }), ezért azok a csempék, amelyekhez a csempelistája nem ad repülési évet, magasságok nélkül maradnak
+warning-rp-tile-without-name = { $model }, { $tile } csempe: ennek az 1 km-es négyzetnek nincsenek magasságai a térképen. Az LVermGeo RP csempelistája (Laserbefliegung) { $note }, ezért a fájlnév nem ismert{ $either ->
+        [metalink] , és a Metalinkje sem nevez meg hozzá fájlt
+       *[none] {""}
+    }
+warning-rp-centre-no-date = a(z) { $tile } { $model } csempének nincs dátuma: az LVermGeo RP csempelistája (Laserbefliegung) { $note }
+word-rp-list-neither = sem repülési évet, sem repülési napokat nem ad meg ehhez
+word-rp-list-no-days = repülési napokat nem ad meg ehhez
+word-rp-list-no-year = repülési évet nem ad meg ehhez
+word-rp-list-days-unreadable = olvashatatlan repülési napokat ad meg ehhez: { $days }
+word-rp-list-disagree = repülési napokat ({ $days }) és repülési évet ({ $year }) ad meg ehhez, amelyek nem egyeznek egy évben
+warning-hvbg-undated = a metaadatlistában nincs olvasható Bildflugdatum a(z) { $tiles } csempéhez; a projektrekordjaiknak nincs repülési dátuma
+warning-hvbg-undated-more = a metaadatlistában nincs olvasható Bildflugdatum a(z) { $tiles } csempéhez és { $more } további csempéhez; a projektrekordjaiknak nincs repülési dátuma
+warning-hvbg-list-unreadable-older = az új HVBG-metaadatlista ({ $name }) nem olvasható ({ $detail }); a régebbi listát használjuk: { $older }
+warning-lgln-no-date = { $model }: nincs dátum ({ $error })
+warning-mv-list-failed-date-kept = { $error }; a tárolt modell megtartja a rögzített dátumát
+warning-mv-cells-empty = { $model }: a mecklenburg-elő-pomerániai csempéken belül { $count } cellához nincs magasság
+warning-mv-centre-no-date = { $model }: nincs dátum a középső csempéhez ({ $tile })
+warning-list-rows-unusable = a(z) { $model } csempelistájának { $count } sorában nincs használható csempenév; kihagytuk
+warning-list-rows-undated = a(z) { $model } csempelistájának { $count } sorában nincs olvasható dátum
+warning-nrw-list-older = a szerver csempelistája a(z) { $model } modellhez { $server } keltű, régebbi, mint a megőrzött ({ $kept }); a megőrzöttet használtuk
+warning-nrw-list-no-date = a csempelista nem ad dátumot a(z) { $tile } { $model } csempéhez
