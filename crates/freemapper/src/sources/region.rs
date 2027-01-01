@@ -7,7 +7,7 @@
 //! from one provider, the one of the region containing the area's centre (LGB also serves Berlin).
 
 pub use freemapper_adapter_api::geometry::{
-    RegionBox, contains_point_in, overlaps_in, provider_tiles_in, raster_region_in,
+    Frame, RegionBox, contains_point_in, overlaps_in, provider_tiles_in, raster_region_in,
     reaches_beyond_coverage_in, regions_for_in, tile_centre_near, tile_touches_in,
     touches_region_in, within_margin,
 };
@@ -33,7 +33,8 @@ pub fn regions_for(bbox: &RegionBox) -> Vec<AdapterId> {
 
 /// Whether the point (EPSG:25833) lies inside the boundary of `region` itself (no margin).
 pub fn contains_point(region: impl AsRef<str>, easting: f64, northing: f64) -> bool {
-    adapter(region.as_ref()).is_some_and(|adapter| contains_point_in(adapter, easting, northing))
+    adapter(region.as_ref())
+        .is_some_and(|adapter| contains_point_in(adapter, Frame::Utm33, easting, northing))
 }
 
 /// Whether the centre of the 1 km zone-32 tile (EPSG:25832) lies in or near `region`, so its
@@ -483,10 +484,10 @@ mod tests {
             lon: 12.10,
         });
         let northing = start.northing.round();
-        assert!(contains_point_in(st, start.easting, northing));
+        assert!(contains_point_in(st, Frame::Utm33, start.easting, northing));
         let border = (0..800)
             .map(|step| start.easting.round() + f64::from(step) * 100.0)
-            .find(|e| contains_point_in(bb, *e, northing))
+            .find(|e| contains_point_in(bb, Frame::Utm33, *e, northing))
             .expect("Brandenburg lies east of Zerbst");
         let area_round = |centre: f64| BoundingBox {
             min_e: centre - 400.0,

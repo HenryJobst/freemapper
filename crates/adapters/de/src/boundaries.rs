@@ -8,7 +8,7 @@ use freemapper_adapter_api::geometry::RegionBox;
 use std::sync::OnceLock;
 
 use freemapper_adapter_api::geometry::{
-    Outline, contains_point_in, tile_centre_near, tile_touches_in, tiles_touching,
+    Frame, Outline, contains_point_in, tile_centre_near, tile_touches_in, tiles_touching,
     touches_region_in,
 };
 use geo_types::MultiPolygon;
@@ -219,7 +219,7 @@ pub fn provider_tiles(bbox: &RegionBox, states: &[&str], km: u32) -> Vec<TileId>
 
 /// Whether the point (EPSG:25833) lies inside the boundary of the state `id` itself.
 pub fn contains_point(id: &str, easting: f64, northing: f64) -> bool {
-    contains_point_in(own(id), easting, northing)
+    contains_point_in(own(id), Frame::Utm33, easting, northing)
 }
 
 /// The MultiPolygon of the first feature of an embedded GeoJSON boundary asset.

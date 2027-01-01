@@ -5,6 +5,7 @@
 note-warning = попередження: { $text }
 
 warning-other-zone = територія карти лежить у зоні UTM { $zone } (EPSG:{ $epsg }); freemapper знову завантажує все в цій зоні
+warning-other-crs = територія карти лежить в іншій координатній сітці (EPSG:{ $epsg }); freemapper знову завантажує все в ній
 warning-other-state = територія карти тепер потрапила в дані іншої федеральної землі; freemapper знову завантажує все
 warning-no-orthophoto = для цієї ділянки карти немає ортофотоплану; карта не має підкладки з ортофотопланом
 warning-open-sources-buildings = будівлі взято з OpenStreetMap: на реєстр будівель діє обмеження на публікацію
