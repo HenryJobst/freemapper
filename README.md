@@ -59,7 +59,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
   and [Choosing the area in the desktop app](#choosing-the-area-in-the-desktop-app)), or through AI agents
   (MCP server).
 - Regions: all 16 German states and further countries, see [Supported countries](#supported-countries).
-  The data sources per state are under [Regions](#regions).
+  The data sources per state are under [Regions](docs/regions/germany.md).
 - Map kinds: schoolyard maps 1:1000, sprint maps 1:500 to 1:8000 (usual 1:3000, 1:4000, 1:5000; 1:5000 is not in the
   norm, and freemapper-print warns there) and forest maps 1:5000 to 1:25 000 (usual 1:7500, 1:10 000, 1:15 000).
 - Examples: one finished project per state with the OOM map, the OCAD starting point and the PDF, see
@@ -77,7 +77,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 | Estonia\* | usable | Schoolyard, sprint and forest maps with terrain and surface model (1 m) and orthophoto (10 or 20 cm) from the Land and Spatial Development Board, in UTM 35N, no key. Buildings and land use from the topographic database ETAK, paths from OpenStreetMap, vegetation from laser point clouds. With permit notes (protected areas, monuments, municipalities). [Manual](docs/manual/en.md#estonia), [examples](examples/README.md#estonia) |
 | Finland\* | usable | Schoolyard, sprint and forest maps with terrain model (2 m) and orthophoto (25 cm) from the Maanmittauslaitos, in UTM 35N. Needs a free API key (`FREEMAPPER_FI_TOKEN`). Buildings and land use from the topographic database, vegetation from laser point clouds, paths from OpenStreetMap, permit notes from Syke and the Museovirasto. [Manual](docs/manual/en.md#finland), [Examples](examples/README.md#finland) |
 | France | usable | Schoolyard, sprint and forest maps for metropolitan France and Corsica with open data from the IGN, point clouds for the vegetation and permit notes. [Manual](docs/manual/en.md#france), [Examples](examples/README.md#france) |
-| Germany | usable | all 16 states ([table](#regions)) |
+| Germany | usable | all 16 states ([table](docs/regions/germany.md)) |
 | Great Britain\* | usable | Schoolyard, sprint and forest maps for England, Wales and Scotland from OpenStreetMap and LiDAR, with permit notes. No orthophoto. [Manual](docs/manual/en.md#great-britain), [Examples](examples/README.md#england) |
 | Netherlands\* | usable | Schoolyard, sprint and forest maps for the European Netherlands with open data from PDOK (no key). Laser point clouds of the AHN for the vegetation and permit notes (Natura 2000, monuments, municipalities). [Manual](docs/manual/en.md#netherlands), [Examples](examples/README.md#netherlands) |
 | Northern Ireland\* | usable | Schoolyard, sprint and forest maps with terrain from LiDAR where it was flown, otherwise from a coarse 50 m model. No orthophoto, permit notes available. [Manual](docs/manual/en.md#northern-ireland), [Examples](examples/README.md#northern-ireland) |
@@ -136,7 +136,7 @@ The current version is [v0.42.0](https://github.com/HenryJobst/freemapper/releas
 freemapper is still under development.
 
 - **Maps:** schoolyard, sprint and forest maps. [Supported countries](#supported-countries) says which are usable,
-  [Regions](#regions) which data each German state has.
+  [Regions](docs/regions/germany.md) which data each German state has.
 - **Output:** a map for OpenOrienteering Mapper, on request a PDF, a training map, an OCAD starting point and
   [permit notes](docs/manual/en.md#12-permit-notes) (not legal advice).
 - **Languages:** German, English, Polish and 18 more that are drafted by machine; corrections are welcome
@@ -304,7 +304,7 @@ Or choose the area on the map, [in the browser](#choosing-the-area-in-the-browse
   of the responsible state, the ALKIS buildings and land use, and Geofabrik's OSM extract of the state
   (the first time about 20 to 500 MB in Germany, up to 1.4 GB in other countries, afterwards only when it is more than 7 days old) into the cache. Only
   what was republished is downloaded again; `--offline` uses data fetched before. Where each state's
-  data comes from is listed under [Regions](#regions).
+  data comes from is listed under [Regions](docs/regions/germany.md).
 - `freemapper derive <dir>` – computes orthophoto, hillshade, slope, local relief and nDSM (height above
   ground: hedges, walls, trees, playground equipment) templates from them, and contour lines (schoolyard
   1 m, sprint 2 m; every fifth an index contour), small knolls, depressions, earth banks and cliffs as
@@ -384,33 +384,6 @@ freemapper init vorstadt --geojson tests/fixtures/strausberg-vorstadt-sprint.geo
   --title "Strausberg Vorstadt"
 freemapper run vorstadt
 ```
-
-## Regions
-
-| State | Data | nDSM template | Notes |
-|---|---|---|---|
-| Brandenburg | LGB, also the full ALKIS; city trees of Potsdam and Frankfurt (Oder) | laser nDSM, 0.2 m | walls, fences, hedges and bridges from the full ALKIS and the trees of Potsdam and Frankfurt (Oder) |
-| Berlin | LGB, ALKIS, tree cadastre, K5, street survey and registers from Geoportal Berlin | from the image-based surface model, 0.2 m | squares only as candidates; canopies as map objects; stairs, walls, fences, hedges, trees and other street furniture as candidates; the 1:5000 map (K5) as a template |
-| Saxony | GeoSN | DOM1 − DGM1, 1 m | squares only as candidates; street areas include verges; trees from the tree cadastre of Leipzig |
-| Saxony-Anhalt | LVermGeo | DOM1 − DGM1, 1 m | map in UTM zone 32 (EPSG:25832); squares only as candidates; cliffs, springs, dams and other single objects as candidates from the landscape model (ATKIS Basis-DLM) |
-| Hamburg | LGV | bDOM − DGM1, 1 m (2022) | map in UTM zone 32 (EPSG:25832); height models older than the orthophoto (2026); street trees with their crown diameter; railings, fences, walls, curbs and stairs from the Feinkartierung |
-| Hesse | HVBG (also the full ALKIS and the landscape model) | DOM1 − DGM1, 1 m (laser scan) | map in UTM zone 32 (EPSG:25832); orthophoto flown in summer; squares only as candidates; surveyed stairs from the ALKIS; single objects from the landscape model as candidates; trees from the tree cadastre of Frankfurt am Main |
-| Schleswig-Holstein | LVermGeo SH | bDOM − DGM1, 1 m (image-based) | map in UTM zone 32 (EPSG:25832); orthophoto leaf-off or leaf-on depending on the area; surface model in whole tiles (105 MB per km²); earth walls, watercourses and tracks as candidates; trees from Lübeck, Kiel and Norderstedt |
-| Mecklenburg-Vorpommern | LAiV M-V (also the full ALKIS and the landscape model) | DOM1 − DGM1, 1 m | orthophoto as a colour palette (256 colours); height models only inside the state tiles; stairs, walls and bridges from the full ALKIS |
-| North Rhine-Westphalia | Geobasis NRW (also the full ALKIS) | DOM1 − DGM1, 1 m (laser scan) | map in UTM zone 32 (EPSG:25832); OSM from the extracts of the Regierungsbezirke; walls, stairs, bridges and single trees from the ALKIS; trees from the tree cadastres of Köln and Dortmund |
-| Lower Saxony | LGLN (also the full ALKIS) | DOM1 − DGM1, 1 m (laser scan) | map in UTM zone 32 (EPSG:25832); surface model often years older than the orthophoto; bridges, fountains and walls from the full ALKIS |
-| Rhineland-Palatinate | LVermGeo RP (also the landscape model) | DOM1 − DGM1, 1 m (laser scan) | map in UTM zone 32 (EPSG:25832); orthophoto flown in summer (its date of creation counts as the flight date), white beyond the state border; monuments, watercourses and forest paths as candidates from the landscape model |
-| Saarland | LVGL | DOM1 − DGM1, 1 m (laser scan of 2025) | map in UTM zone 32 (EPSG:25832); height models as 1 km tiles out of the district archives; templates empty beyond the state border |
-| Baden-Württemberg | LGL | nDOM1, 1 m (from the aerial images of a summer flight) | map in UTM zone 32 (EPSG:25832); height models as 1 km tiles out of the 2 km archives; orthophoto white beyond the state border; the cadastre has no canopies |
-| Bremen | Landesamt GeoInformation Bremen, also the full ALKIS | DOM1 − DGM1, 1 m (laser scan of 2017, Bremerhaven 2015) | map in UTM zone 32 (EPSG:25832); height models eight to ten years older than the orthophoto; orthophoto white and templates empty beyond the state border; stairs, retaining walls and bridges from the ALKIS |
-| Bavaria | Bayerische Vermessungsverwaltung; buildings from the LoD2 tiles, land use from the files of the Kreise | DOM20 − DGM1, reduced to 1 m (from the aerial pictures of the orthophoto flight) | map in UTM zone 32 (EPSG:25832), also east of 12° E; the cadastre has no service, so freemapper downloads files: 3 to 160 MB of buildings per 2 km tile, 2 to 13 MB of land use per Kreis, surface model about 45 MB per km²; no stairs, walls or embankments from the cadastre |
-| Thuringia | TLBG (GDI-Th), CC BY 4.0; buildings and land use from the simplified ALKIS (WFS) | DOM1 and DGM1, 1 m (laser scan 2014 to 2025) | map in UTM zone 32 (EPSG:25832); height models as 1 km tiles, each from the newest survey (2020 to 2025, else 2014 to 2019); the surface model comes from the same survey as the terrain; orthophoto and templates empty beyond the state border (ADR 0299) |
-
-In every state except Saxony and Saxony-Anhalt, the ALKIS canopies are map objects and the building passages
-candidates. At a state border freemapper queries the cadastre of both states and reads both OSM extracts; the
-orthophoto and terrain come from the state holding the centre of the map area. More in the
-[user manual, chapter 13](docs/manual/en.md#13-regions-and-border-areas). One example project per state is in
-[`examples/`](https://github.com/HenryJobst/freemapper/blob/main/examples/README.md).
 
 ## Map as PDF
 
