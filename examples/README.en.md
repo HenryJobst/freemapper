@@ -2,7 +2,7 @@
 
 [Deutsch](README.md) · [Background](background.en.md) · [Comparison](compare.en.md)
 
-The examples are ordered by country: one sprint map and one forest map per country, in Germany per state (Belgium has one sprint map more). The preview and the PDF of each example show the training map, ready to print and run on. Map objects are on the OOM map, candidates are what stays uncertain, symbols counts the different symbols.
+The examples are ordered by country: one sprint map and one forest map per country, in Germany per state (Belgium has one sprint map more, Italy one of each from two regions). The preview and the PDF of each example show the training map, ready to print and run on. Map objects are on the OOM map, candidates are what stays uncertain, symbols counts the different symbols.
 
 [Austria](#austria) · [Belgium](#belgium) · [Czechia](#czechia) · [Denmark](#denmark) · [England](#england) · [Estonia](#estonia) · [Finland](#finland) · [France](#france) · [Germany](#germany) · [Italy](#italy) · [Netherlands](#netherlands) · [Northern Ireland](#northern-ireland) · [Norway](#norway) · [Poland](#poland) · [Portugal](#portugal) · [Scotland](#scotland) · [Spain](#spain) · [Sweden](#sweden) · [Switzerland](#switzerland) · [Wales](#wales)
 
@@ -85,11 +85,13 @@ A sprint map and a forest map for each of the 16 states, and the MTBO maps, are 
 
 ## Italy
 
-Both maps lie in Emilia-Romagna, the first region of Italy that freemapper knows. Terrain (LiDAR, 0.5 m, read onto a 1 m grid) and orthophoto come from the region, buildings, paths, land use and vegetation from OpenStreetMap. There is no surface model and there are no laser points yet. The maps have no nDSM, and the layer “Vegetation (laser)” stays empty.
+The maps lie in Emilia-Romagna and Trentino. Buildings, paths, land use and vegetation come from OpenStreetMap. In Emilia-Romagna the region provides terrain (LiDAR, 0.5 m, read onto a 1 m grid) and orthophoto. There is no surface model and there are no laser points there yet: these maps have no nDSM, and the layer “Vegetation (laser)” stays empty. In Trentino the province provides the terrain and surface model (LiDAR of 2014, read at 1 m), the laser points of the same flight and the orthophoto of 2015. What was built or cleared since is missing from them.
 
 | Preview | Map kind | Area | Map objects | Candidates | Symbols |
 |---|---|---|---:|---:|---:|
+| <a href="italy-arco-sprint/preview.webp"><img src="italy-arco-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="italy-arco-sprint/italy-arco-sprint-training.pdf">PDF</a> · <a href="italy-arco-sprint/italy-arco-sprint-candidates.pdf">Check print</a> · <a href="italy-arco-sprint/layers.en.md">Layers</a> | Sprint 1:4000 | [Arco](italy-arco-sprint/): the old town below the castle rock, the river Sarca with its bridges and the castle slope with orchards and rock faces, 0.81 × 0.57 km | 2694 | 1381 | 52 |
 | <a href="italy-brisighella-sprint/preview.webp"><img src="italy-brisighella-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="italy-brisighella-sprint/italy-brisighella-sprint-training.pdf">PDF</a> · <a href="italy-brisighella-sprint/italy-brisighella-sprint-candidates.pdf">Check print</a> · <a href="italy-brisighella-sprint/layers.en.md">Layers</a> | Sprint 1:4000 | [Brisighella](italy-brisighella-sprint/): the old town below three gypsum rocks with stepped paths, the railway and the houses on the slope across, 0.72 × 0.56 km | 966 | 223 | 40 |
+| <a href="italy-laghel-forest/preview.webp"><img src="italy-laghel-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="italy-laghel-forest/italy-laghel-forest-training.pdf">PDF</a> · <a href="italy-laghel-forest/italy-laghel-forest-candidates.pdf">Check print</a> · <a href="italy-laghel-forest/layers.en.md">Layers</a> | Forest 1:10,000 | [Laghel](italy-laghel-forest/): the valley above Arco with rock faces, orchards and vineyards, woodland and footpaths, 1.2 × 0.9 km | 724 | 1115 | 42 |
 | <a href="italy-monte-mauro-forest/preview.webp"><img src="italy-monte-mauro-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="italy-monte-mauro-forest/italy-monte-mauro-forest-training.pdf">PDF</a> · <a href="italy-monte-mauro-forest/italy-monte-mauro-forest-candidates.pdf">Check print</a> · <a href="italy-monte-mauro-forest/layers.en.md">Layers</a> | Forest 1:10,000 | [Monte Mauro](italy-monte-mauro-forest/): the Vena del Gesso near Brisighella with gypsum ridges, deep gullies, streams and ponds, 1.2 × 0.9 km | 303 | 56 | 25 |
 
 ## Netherlands

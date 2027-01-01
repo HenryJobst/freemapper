@@ -1,0 +1,116 @@
+map_kind = "forest"
+scale_denominator = 10000
+declination_date = "2027-01-01"
+buffer_m = 100.0
+crs = 25832
+provider = "pat"
+title = "Laghel"
+map_language = "de"
+tiles = []
+
+[map_area]
+coordinates = [[[10.865, 45.926], [10.8805, 45.926], [10.8805, 45.9341], [10.865, 45.9341], [10.865, 45.926]]]
+type = "Polygon"
+
+[buildings]
+bbox = [644481.0, 5087416.0, 645905.0, 5088545.0]
+fetched = "2027-01-01"
+count = 111
+
+[osm]
+extract = "2026-12-25"
+area = [45.92510169, 10.86370846, 45.93499831, 10.88179154]
+count = 1326
+
+[orthophoto]
+flight = "2015"
+fetched = "2027-01-01"
+bbox = [644481.814, 5087416.744, 645904.649, 5088544.914]
+
+[terrain]
+fetched = "2027-01-01"
+bbox = [644481.814, 5087416.744, 645904.649, 5088544.914]
+
+[surface]
+fetched = "2027-01-01"
+bbox = [644481.814, 5087416.744, 645904.649, 5088544.914]
+
+[[point_clouds]]
+tile = "5h644050870"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h644050870.laz"
+published = "2014-01-24"
+
+[[point_clouds]]
+tile = "5h644550870"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h644550870.laz"
+published = "2014-01-25"
+
+[[point_clouds]]
+tile = "5h645050870"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h645050870.laz"
+published = "2014-01-25"
+
+[[point_clouds]]
+tile = "5h645550870"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h645550870.laz"
+published = "2014-01-25"
+
+[[point_clouds]]
+tile = "5h644050875"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h644050875.laz"
+published = "2014-01-24"
+
+[[point_clouds]]
+tile = "5h644550875"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h644550875.laz"
+published = "2014-01-25"
+
+[[point_clouds]]
+tile = "5h645050875"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h645050875.laz"
+published = "2014-01-25"
+
+[[point_clouds]]
+tile = "5h645550875"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h645550875.laz"
+published = "2014-01-25"
+
+[[point_clouds]]
+tile = "5h644050880"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h644050880.laz"
+published = "2014-01-24"
+
+[[point_clouds]]
+tile = "5h644550880"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h644550880.laz"
+published = "2014-01-24"
+
+[[point_clouds]]
+tile = "5h645050880"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h645050880.laz"
+published = "2014-01-25"
+
+[[point_clouds]]
+tile = "5h645550880"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h645550880.laz"
+published = "2014-01-25"
+
+[[point_clouds]]
+tile = "5h644050885"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h644050885.laz"
+published = "2014-01-24"
+
+[[point_clouds]]
+tile = "5h644550885"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h644550885.laz"
+published = "2014-01-24"
+
+[[point_clouds]]
+tile = "5h645050885"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h645050885.laz"
+published = "2014-01-25"
+
+[[point_clouds]]
+tile = "5h645550885"
+url = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_laz/5h645550885.laz"
+published = "2014-01-25"

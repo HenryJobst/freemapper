@@ -1552,7 +1552,10 @@ fn g5_examples_roundtrip() {
     assert_eq!(finnish, 2, "one sprint and one forest example of Finland");
     assert_eq!(estonian, 2, "one sprint and one forest example of Estonia");
     assert_eq!(norwegian, 2, "one sprint and one forest example of Norway");
-    assert_eq!(italian, 2, "one sprint and one forest example of Italy");
+    assert_eq!(
+        italian, 4,
+        "one sprint and one forest example each of Emilia-Romagna and Trentino"
+    );
     assert_eq!(
         belgian, 3,
         "two sprint examples (Flanders, Brussels) and one forest example of Belgium"
