@@ -23,7 +23,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Die Beispielübersicht ist wie auf der Website gegliedert: alle Länder alphabetisch in [`examples/README.md`](examples/README.md), die 16 Bundesländer und die MTBO-Karten auf der Seite [Beispiele aus Deutschland](examples/deutschland.md). `international.md` verweist nur noch dorthin.
 - Intern: Ein Adapter für ein Land besteht jetzt aus einer gemeinsamen Hülle und dem, was nur ihm gehört. Ein neues Land ändert außerhalb seines Pakets nur noch wenige Stellen, und `docs/adapters/en.md` beschreibt den Weg (ADR 0324).
 - Intern: Alle Listen, die ein Dienst seitenweise liefert, laufen über zwei gemeinsame Treiber. Wiederholt ein Dienst eine Seite oder führt sein Link im Kreis, bricht der Lauf sofort mit einem Fehler ab (ADR 0325).
-- Intern: Ob ein Kartenobjekt geschlossen ist und welchen Wert ein Tag hat, beantwortet jetzt das Objekt selbst statt sieben und mehr Kopien. Keine Karte ändert sich (ADR 0327).
+- Intern: Ob ein Kartenobjekt geschlossen ist und welchen Wert ein Tag hat, beantwortet jetzt das Objekt selbst statt sieben und mehr Kopien. Keine Karte ändert sich (ADR 0331).
+- Intern: Die Symbolnummern der Karte haben je eine benannte Konstante, ein Test gleicht die Namen mit den Symbolsätzen ab. Keine Karte ändert sich (ADR 0332).
 - Intern: Jeder Tag-Schlüssel der Kartenobjekte steht jetzt einmal, in einem gemeinsamen Modul. Keine Karte ändert sich (ADR 0328).
 - Intern: Abstände und Längen haben je eine gemeinsame Definition. Die Trainingskarte rechnet dabei überall so, dass alle Betriebssysteme gleich runden (ADR 0329).
 - Intern: Die Regeln für die Karte vergleichen Landnutzung als feste Klassen statt als Zeichenketten. Schreibt eine Datenquelle eine Nutzungsart anders, etwa ohne Umlaut, gilt sie jetzt in allen Regeln (ADR 0330).

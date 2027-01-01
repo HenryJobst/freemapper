@@ -21,15 +21,20 @@ use crate::build::symbol_measures::{
 use crate::map_kind::MapKind;
 use crate::measure::{SymbolMm, SymbolScale};
 use crate::omap::{MapObject, MapObjectKind, SymbolSet};
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 
 /// The lines and how far their drawing reaches from the centre line on paper at 1:4000 (mm):
 /// to the left and to the right of the way they run. The ticks of the fence and of the retained
 /// wall (`build/ticks.rs`) sit on the right.
 const LINES: [(&str, SymbolMm, SymbolMm); 3] = [
-    ("515", HALF_WALL_MM, HALF_WALL_MM),
-    ("518", HALF_FENCE_MM, FENCE_TICK_MM),
-    ("513.2", HALF_RETAINED_WALL_MM, RETAINED_WALL_TICK_MM),
+    (codes::IMPASSABLE_WALL, HALF_WALL_MM, HALF_WALL_MM),
+    (codes::IMPASSABLE_FENCE, HALF_FENCE_MM, FENCE_TICK_MM),
+    (
+        codes::RETAINED_WALL,
+        HALF_RETAINED_WALL_MM,
+        RETAINED_WALL_TICK_MM,
+    ),
 ];
 
 const HALF_WALL_MM: SymbolMm = SymbolMm(WALL_MM.0 / 2.0);

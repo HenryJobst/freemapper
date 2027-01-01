@@ -10,6 +10,7 @@
 //! lies inside them would only double the building and is dropped.
 
 use chrono::NaiveDate;
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::extras::SetDrawing;
 use freemapper_adapter_api::tags;
 use geo::{
@@ -31,7 +32,7 @@ use crate::omap::{MapObject, MapObjectKind, SymbolSet};
 use crate::sources::alkis::parse_building_features;
 
 /// ISSprOM 522 canopy.
-const CANOPY_SYMBOL_CODE: &str = "522";
+const CANOPY_SYMBOL_CODE: &str = codes::CANOPY;
 /// `funktion` of the vereinfacht canopies.
 const CANOPY_KINDS: [&str; 2] = ["Überdachung", "Carport"];
 /// Canopies and holes with an area below (`CANOPY_MIN_SIDE_MM`)², enlarged like the symbols, are

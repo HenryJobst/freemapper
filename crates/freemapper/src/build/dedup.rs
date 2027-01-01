@@ -6,6 +6,7 @@
 //! named in the winner's `freemapper:also` (trees excepted), so a difference in currency stays
 //! visible.
 
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 use std::collections::{BTreeMap, HashMap};
 
@@ -73,13 +74,23 @@ const LINE_DEDUP_STEP_M: f64 = 0.5;
 /// Wall, retaining wall, fence, hedge, brook, ditch, kerb, embankment top and stairway: the line symbols
 /// several sources give.
 const LINE_DEDUP_CODES: [&str; 12] = [
-    "515", "513.2", "518", "410.1", "305", "306", "501.1", "104", "532.6", "532.7", "532.8",
-    "532.9",
+    codes::IMPASSABLE_WALL,
+    codes::RETAINED_WALL,
+    codes::IMPASSABLE_FENCE,
+    codes::HEDGE,
+    codes::SMALL_WATERCOURSE,
+    codes::MINOR_WATERCOURSE,
+    codes::PAVED_EDGE,
+    codes::EARTH_BANK,
+    codes::STAIRWAY_1_6M,
+    codes::STAIRWAY_2M,
+    codes::STAIRWAY_3M,
+    codes::STAIRWAY_4M,
 ];
 /// The tree symbols (large and small tree): every source draws its trees as one of them.
-const TREE_CODES: [&str; 2] = ["417", "418"];
+const TREE_CODES: [&str; 2] = [codes::LARGE_TREE, codes::SMALL_TREE];
 /// The tower symbols (high tower, small tower).
-const TOWER_CODES: [&str; 2] = ["524", "525"];
+const TOWER_CODES: [&str; 2] = [codes::HIGH_TOWER, codes::SMALL_TOWER];
 
 /// Drops the survey lines (`LINE_DEDUP_CODES`: `sb-mauer`, `sb-gelaender`) with at least
 /// `LINE_DEDUP_SHARE` of their length within `LINE_DEDUP_M` of a `cadastre` line of a higher
@@ -462,7 +473,11 @@ pub fn drop_trees_by_rank(
 /// canopies (522; an OSM way is a strip of a default width, so half of it is enough), the areas
 /// that shall not be entered (520; an OSM strip along a private road: the rest of it, outside
 /// the land use area, is news, so 80 %) and bridges (501.5; see [`area_may_lose`]).
-const AREA_DEDUPS: [(&str, f64); 3] = [("522", 0.5), ("520", 0.8), ("501.5", 0.5)];
+const AREA_DEDUPS: [(&str, f64); 3] = [
+    (codes::CANOPY, 0.5),
+    (codes::NO_ENTRY_AREA, 0.8),
+    (codes::PAVED_AREA, 0.5),
+];
 /// The agreement of two areas is judged with the higher-ranked one widened by this much on
 /// paper (mm): one thin line width, at which two outlines of the same object still read as one.
 /// A ruling (2026-11-10). At 1:4000 it is 1 m, at 1:5000 1.25 m.
@@ -472,7 +487,7 @@ pub const AREA_DEDUP_TOLERANCE_MM: PaperMm = PaperMm(0.25);
 /// 522 and 520, but of the 501.5 only an OSM bridge, because the other 501.5 candidates are
 /// paved ground of the walkable area that lies under bridges, paths and squares by design.
 fn area_may_lose(code: &str, object: &MapObject) -> bool {
-    code != "501.5"
+    code != codes::PAVED_AREA
         || object
             .tags
             .iter()
@@ -483,7 +498,7 @@ fn area_may_lose(code: &str, object: &MapObject) -> bool {
 /// of the 501.5 only the areas a set names (`SetDrawing::winning_areas`: Berlin's ALKIS bridge
 /// decks).
 fn area_may_win(code: &str, object: &MapObject) -> bool {
-    code != "501.5"
+    code != codes::PAVED_AREA
         || object.tags.iter().any(|(k, v)| {
             crate::build::sets::all_drawings()
                 .flat_map(|d| d.winning_areas.iter())
@@ -687,7 +702,7 @@ struct PointDedup {
 /// else to beat.
 const POINT_DEDUPS: [PointDedup; 2] = [
     PointDedup {
-        winner_code: Some("311"),
+        winner_code: Some(codes::WELL_OR_FOUNTAIN),
         winner: (tags::SOURCE_KEY, "alkis-nas/*"),
         losers: &[
             (tags::OSM_KEY, "amenity=fountain", FOUNTAIN_DEDUP),
@@ -695,7 +710,7 @@ const POINT_DEDUPS: [PointDedup; 2] = [
         ],
     },
     PointDedup {
-        winner_code: Some("526"),
+        winner_code: Some(codes::MONUMENT),
         winner: (tags::SOURCE_KEY, "alkis-nas/*"),
         losers: MEMORIAL_LOSERS,
     },

@@ -13,6 +13,7 @@ use crate::georef::{GeorefError, Georeferencing};
 use crate::measure::{SymbolMm, SymbolScale};
 use crate::omap::{MapCoord, MapObject, MapObjectKind};
 use crate::sources::osm::{OsmFeature, OsmGeometry};
+use freemapper_adapter_api::codes;
 
 use super::mtbo::open_access;
 
@@ -155,8 +156,10 @@ pub(crate) fn walls_for_short_fences(
     symbol_set: &crate::omap::SymbolSet,
     scale: SymbolScale,
 ) {
-    let (Some(fence), Some(wall)) = (symbol_set.id_for_code("518"), symbol_set.id_for_code("515"))
-    else {
+    let (Some(fence), Some(wall)) = (
+        symbol_set.id_for_code(codes::IMPASSABLE_FENCE),
+        symbol_set.id_for_code(codes::IMPASSABLE_WALL),
+    ) else {
         return;
     };
     let shortest = FENCE_MIN_MM.map_units(scale);

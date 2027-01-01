@@ -2,6 +2,7 @@
 
 //! Private land (ALKIS land use) → 520 out-of-bounds candidates (spec §4.5).
 
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 use freemapper_sources::land_class::{LandClass, land_class};
 use geo::{Area as _, BooleanOps as _, Length as _};
@@ -15,7 +16,7 @@ use crate::omap::{MapObject, MapObjectKind, SymbolSet, closed_ring};
 use crate::sources::alkis::LandUse;
 
 /// ISSprOM 520 area that shall not be entered.
-const OUT_OF_BOUNDS_CODE: &str = "520";
+const OUT_OF_BOUNDS_CODE: &str = codes::NO_ENTRY_AREA;
 /// Land uses that are private ground: residents, businesses, the railway (and allotment gardens,
 /// see [`is_private`]).
 const PRIVATE_LAND_USES: [LandClass; 4] = [

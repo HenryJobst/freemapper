@@ -2,6 +2,7 @@
 
 //! ALKIS buildings → 521 building objects (spec §4.5).
 
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 use geo::{Area as _, Distance as _, Euclidean, Simplify as _};
 use geo_types::Polygon;
@@ -13,7 +14,7 @@ use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet, closed_ring};
 use crate::sources::alkis::Building;
 
 /// ISSprOM 521 building.
-const BUILDING_SYMBOL_CODE: &str = "521";
+const BUILDING_SYMBOL_CODE: &str = codes::BUILDING;
 /// `gebnutzbez` of real buildings; parts and structures (chimneys …) are not mapped.
 const BUILDING_KIND: &str = "Gebäude";
 /// Footprints and holes with an area below (`MIN_SIDE_MM`)² are dropped: the smallest building

@@ -3,6 +3,7 @@
 //! Symbol sets in Gratic's form: what Gratic itself wrote after it imported a map of each of
 //! freemapper's symbol sets, stored under `sets/` and scaled to the map being sent.
 
+use freemapper_adapter_api::codes;
 use std::collections::BTreeSet;
 
 use serde_json::Value;
@@ -47,13 +48,41 @@ const LENGTHS: [&str; 16] = [
 ];
 
 /// freemapper's sheet symbols and paper frame: their sizes are absolute on paper.
-const UNSCALED: [&str; 5] = ["991", "992", "993", "994", "995"];
+const UNSCALED: [&str; 5] = [
+    codes::MAP_TITLE,
+    codes::MAP_TEXT,
+    codes::MAP_SMALL_TEXT,
+    codes::SCALE_BAR,
+    codes::PAPER_FRAME,
+];
 
 /// The route symbols of an MTBO sprint or schoolyard map: freemapper enlarges them to 150 %
 /// whatever the factor of the base symbols (`SymbolSet::with_mtbo_routes`).
 const ROUTES: [&str; 24] = [
-    "501", "501.1", "501.10", "502", "502.1", "717", "718", "719", "815", "816", "817", "818",
-    "819", "820", "821", "822", "827", "828", "829", "830", "841", "996", "823", "824",
+    codes::PAVED_AREA_BORDERED,
+    codes::PAVED_EDGE,
+    codes::HEAVY_TRAFFIC_BORDERED,
+    codes::WIDE_ROAD,
+    codes::WIDE_ROAD_VARIANT,
+    codes::OBSTACLE_ACROSS_WAY,
+    codes::FORBIDDEN_TO_PASS,
+    codes::DANGEROUS_SECTION,
+    codes::WIDE_TRACK_FAST,
+    codes::NARROW_PATH_FAST,
+    codes::WIDE_TRACK_MEDIUM,
+    codes::NARROW_PATH_MEDIUM,
+    codes::WIDE_TRACK_SLOW,
+    codes::NARROW_PATH_SLOW,
+    codes::WIDE_TRACK_VERY_SLOW,
+    codes::NARROW_PATH_VERY_SLOW,
+    codes::RIDE_FAST,
+    codes::RIDE_MEDIUM,
+    codes::RIDE_SLOW,
+    codes::RIDE_VERY_SLOW,
+    codes::ONE_WAY,
+    codes::MTBO_PATH_TO_CHECK,
+    codes::TRACK_END,
+    codes::RIDABLE_OPEN_LAND,
 ];
 
 impl Set {
@@ -61,7 +90,9 @@ impl Set {
     fn keeps_size(self, code: &str) -> bool {
         UNSCALED.contains(&code)
             || matches!(self, Self::SprintMtbo | Self::SchoolMtbo)
-                && (ROUTES.contains(&code) || code.starts_with("825") || code == "826")
+                && (ROUTES.contains(&code)
+                    || code.starts_with(codes::FOREST_RIDING_FAMILY)
+                    || code == codes::RIDABLE_ROUGH_OPEN_LAND)
     }
 
     #[cfg(test)]
@@ -112,8 +143,8 @@ impl Set {
 /// template. `kind` is the map kind of the project, for a map whose unused symbols were deleted.
 pub(crate) fn set_of(name: &str, codes: &BTreeSet<String>, kind: Option<MapKind>) -> Option<Set> {
     // The school set and the MTBO sprint set keep their base set's name.
-    let school = codes.contains("541") || kind == Some(MapKind::Schoolyard);
-    let issprom_base = codes.contains("501.5") || kind == Some(MapKind::Sprint);
+    let school = codes.contains(codes::PLAYGROUND_EQUIPMENT) || kind == Some(MapKind::Schoolyard);
+    let issprom_base = codes.contains(codes::PAVED_AREA) || kind == Some(MapKind::Sprint);
     match name {
         "ISSprOM 2019" if school => Some(Set::School),
         "ISSprOM 2019" => Some(Set::Issprom),
@@ -160,7 +191,7 @@ fn scale(value: &mut Value, ratio: f64, length: bool) {
 /// `None` when it has none of them.
 pub(crate) fn factor(set: Set, symbols_xml: &str) -> Option<f64> {
     // Not against the template: Gratic rounds its widths to two decimals.
-    if let Some(width) = line_width(symbols_xml, "101") {
+    if let Some(width) = line_width(symbols_xml, codes::CONTOUR) {
         return Some(width / set.contour_mm());
     }
     let template = set.parsed();

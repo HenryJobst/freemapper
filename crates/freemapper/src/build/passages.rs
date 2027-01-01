@@ -8,6 +8,7 @@
 //! [`HIDDEN_KEY`]` = unreachable`. It stays among the candidates and is left out of the training
 //! map, as the points under a 520 area are.
 
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 use geo::orient::{Direction, Orient as _};
 use geo::{
@@ -43,14 +44,14 @@ pub(crate) fn is_passage(object: &MapObject) -> bool {
 /// The value of [`HIDDEN_KEY`] on a passage no runner can reach.
 pub const UNREACHABLE: &str = "unreachable";
 /// ISSprOM 522 canopy, the symbol of the passages.
-const PASSAGE_CODE: &str = "522";
+const PASSAGE_CODE: &str = codes::CANOPY;
 /// A passage touches what lies within this distance on paper (mm) of it: 2 m at 1:4000. It
 /// bridges the gap between a passage that ends a little inside its building (an OSM way ends
 /// at the doorway, the cadastre part at the wall) and the street.
 pub const REACH_TOLERANCE_MM: PaperMm = PaperMm(0.5);
 
 /// ISSprOM 521 building.
-const BUILDING_CODE: &str = "521";
+const BUILDING_CODE: &str = codes::BUILDING;
 /// The smallest area a piece of a building keeps, in map units (1/1000 mm) squared: the 0.25 mm²
 /// of the norm.
 const MIN_PIECE_AREA: f64 = 250_000.0;

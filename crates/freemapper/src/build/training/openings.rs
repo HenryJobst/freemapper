@@ -15,6 +15,7 @@
 
 use crate::build::barriers::PIECE_MIN_MM;
 use crate::build::geometry::{distance_by_sqrt, line_length_by_sqrt};
+use freemapper_adapter_api::codes;
 use freemapper_contract::tags::SOURCE_KEY;
 
 use crate::georef::Georeferencing;
@@ -24,7 +25,7 @@ use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet};
 use super::add_generalized;
 
 /// Impassable wall and impassable fence: a runner passes them only where they open.
-const CODES: [&str; 2] = ["515", "518"];
+const CODES: [&str; 2] = [codes::IMPASSABLE_WALL, codes::IMPASSABLE_FENCE];
 /// The `freemapper:generalized` value of a line whose end gave way.
 const WIDENED: &str = "opening widened to the norm (ISSprOM 2019-2 §3.3)";
 

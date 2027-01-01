@@ -2,6 +2,8 @@
 
 //! OpenOrienteering Mapper file format (XML, version 9).
 
+#[cfg(test)]
+mod code_guard;
 pub mod coord;
 pub mod enlarge;
 mod mask;

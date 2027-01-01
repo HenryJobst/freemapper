@@ -12,6 +12,7 @@
 //!   paper, goes. A 501.5 candidate (an ALKIS `Weg` parcel) is no map object and cuts nothing.
 //! - A piece shorter than `MIN_LINE_MM` on paper is a stub, with or without a cut, and goes.
 
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 use geo::{
     BooleanOps as _, BoundingRect as _, Buffer as _, Euclidean, Intersects as _, Length as _,
@@ -29,9 +30,14 @@ use crate::georef::Georeferencing;
 use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet};
 
 /// The line forms of a paved area (footprint 1.4, 2, 3 and 4 m) the firm-gravel ways get.
-pub const FIRM_PATH_CODES: [&str; 4] = ["501.6", "501.7", "501.8", "501.9"];
+pub const FIRM_PATH_CODES: [&str; 4] = [
+    codes::PAVED_PATH_1_4M,
+    codes::PAVED_PATH_2M,
+    codes::PAVED_WAY_3M,
+    codes::PAVED_WAY_4M,
+];
 /// ISSprOM 501.5 paved area, light traffic: the ALKIS and survey paving.
-const PAVING_CODE: &str = "501.5";
+const PAVING_CODE: &str = codes::PAVED_AREA;
 
 /// `objects` with the OSM firm-gravel lines ([`FIRM_PATH_CODES`]) cut where `paved.map` (501.5
 /// map objects; the candidates are ignored) lies and without the stubs. Everything else stays as it was.

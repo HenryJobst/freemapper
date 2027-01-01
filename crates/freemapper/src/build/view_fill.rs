@@ -4,6 +4,7 @@
 //! parcel, and the road symbol covers that strip on the full map. When a view takes the road away, the
 //! neighbouring vegetation area closes it; the base map and the training map stay as they are.
 
+use freemapper_adapter_api::codes;
 use geo::{BooleanOps as _, Buffer as _, unary_union};
 use geo_types::{Coord, LineString, MultiPolygon, Polygon};
 
@@ -16,7 +17,18 @@ const HALF_GAP: f64 = 1000.0;
 
 /// The area symbols of vegetation and open land that may close a strip.
 const FILLS: [&str; 12] = [
-    "401", "402", "403", "404", "405", "406", "408", "410", "412", "413", "414", "520",
+    codes::OPEN_LAND,
+    codes::OPEN_LAND_SCATTERED_TREES,
+    codes::ROUGH_OPEN_LAND,
+    codes::ROUGH_OPEN_LAND_SCATTERED_TREES,
+    codes::FOREST,
+    codes::SLOW_RUNNING,
+    codes::WALK,
+    codes::DENSEST_VEGETATION,
+    codes::CULTIVATED_LAND,
+    codes::ORCHARD,
+    codes::VINEYARD,
+    codes::NO_ENTRY_AREA,
 ];
 
 fn code_of<'a>(set: &'a SymbolSet, object: &MapObject) -> Option<&'a str> {
@@ -39,7 +51,15 @@ pub(crate) fn fill_road_gaps(
         .filter(|o| {
             matches!(o.kind, MapObjectKind::Path)
                 && code_of(set, o).is_some_and(|c| {
-                    matches!(major(c), "502" | "503" | "504" | "505" | "506" | "507")
+                    matches!(
+                        major(c),
+                        codes::WIDE_ROAD
+                            | codes::ROAD
+                            | codes::VEHICLE_TRACK
+                            | codes::FOOTPATH
+                            | codes::SMALL_FOOTPATH
+                            | codes::INDISTINCT_PATH
+                    )
                 })
         })
         .flat_map(|o| line_of(o).buffer(2.0 * HALF_GAP).0)

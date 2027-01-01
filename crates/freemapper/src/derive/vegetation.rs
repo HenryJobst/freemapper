@@ -11,6 +11,7 @@
 //! it shows the crowns, not whether one can run below them. Everything here is a candidate
 //! (spec §4.5).
 
+use freemapper_adapter_api::codes;
 use geo::{Area as _, BoundingRect as _, Contains as _, Simplify as _};
 
 use super::DeriveError;
@@ -289,13 +290,13 @@ impl VegetationClass {
     /// The ISSprOM symbol.
     pub fn code(self) -> &'static str {
         match self {
-            Self::Open => "401",
-            Self::Forest => "405",
-            Self::SlowRunningGoodVisibility => "407",
-            Self::WalkGoodVisibility => "409",
-            Self::SlowRunning => "406",
-            Self::Walk => "408",
-            Self::Impassable => "410",
+            Self::Open => codes::OPEN_LAND,
+            Self::Forest => codes::FOREST,
+            Self::SlowRunningGoodVisibility => codes::SLOW_RUNNING_GOOD_VISIBILITY,
+            Self::WalkGoodVisibility => codes::WALK_GOOD_VISIBILITY,
+            Self::SlowRunning => codes::SLOW_RUNNING,
+            Self::Walk => codes::WALK,
+            Self::Impassable => codes::DENSEST_VEGETATION,
         }
     }
 }

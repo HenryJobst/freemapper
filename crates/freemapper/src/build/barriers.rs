@@ -9,6 +9,7 @@
 //! the sections along a building outline. A tree standing in a hedge is part of the hedge, and a
 //! tree on a wall or fence line gives way to it.
 
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 use std::cmp::Ordering;
 use std::collections::HashMap;
@@ -32,10 +33,10 @@ use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet};
 /// vegetation, and what must not be crossed beats what may be crossed: a runner never gets an
 /// opening that a more trusted line closes.
 pub const BARRIER_SYMBOLS: [(&str, SymbolMm, bool); 4] = [
-    ("515", WALL_MM, true),
-    ("518", FENCE_MM, true),
-    ("410.1", HEDGE_MM, false),
-    ("513.2", RETAINED_WALL_MM, true),
+    (codes::IMPASSABLE_WALL, WALL_MM, true),
+    (codes::IMPASSABLE_FENCE, FENCE_MM, true),
+    (codes::HEDGE, HEDGE_MM, false),
+    (codes::RETAINED_WALL, RETAINED_WALL_MM, true),
 ];
 /// Lines of two sources this close (ground metres) are one object whatever their symbols: the
 /// tolerance of the same-symbol duplicates (`build/dedup.rs`).
@@ -55,7 +56,7 @@ pub const PIECE_MIN_MM: SymbolMm = SymbolMm(1.0);
 /// 0.8 mm tree symbol), and the uncrossable line matters more to a runner.
 pub const TREE_ON_LINE_M: f64 = 1.0;
 /// The tree symbols.
-const TREE_CODES: [&str; 2] = ["417", "418"];
+const TREE_CODES: [&str; 2] = [codes::LARGE_TREE, codes::SMALL_TREE];
 /// The `freemapper:generalized` value of a line cut along a building outline.
 const ALONG_BUILDING: &str = "cut along a building (521)";
 

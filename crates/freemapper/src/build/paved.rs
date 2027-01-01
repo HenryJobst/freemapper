@@ -10,6 +10,7 @@
 //! ([`HIDDEN_CARRIAGEWAY`]): only the training map draws them (`build/training/carriageway.rs`).
 
 use chrono::NaiveDate;
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::extras::{LayerKinds, SetDrawing};
 use freemapper_adapter_api::tags;
 use freemapper_sources::land_class::{LandClass, land_class};
@@ -34,7 +35,7 @@ use crate::sources::osm::{OsmFeature, OsmGeometry};
 
 /// ISSprOM 501.5 paved area, light traffic, without border: a parcel boundary is no visible edge,
 /// and ALKIS does not tell the traffic volume.
-const PAVED_AREA_CODE: &str = "501.5";
+const PAVED_AREA_CODE: &str = codes::PAVED_AREA;
 /// Green strips and tree rows along the carriageway; the orthophoto shows them.
 const VERGE: &str = "Begleitfläche Straßenverkehr";
 /// `Platz` refinements that are paved; others (e.g. `Festplatz`, often grass) are candidates.
@@ -42,7 +43,7 @@ const PAVED_SQUARES: [&str; 3] = ["Parkplatz", "Marktplatz", "Fußgängerzone"];
 /// ISSprOM 2019-2, 501.11 paved area, heavy traffic, without border ("Differences in the brown
 /// colour shall be used to show differences in the traffic"): the surveyed carriageway. 501.10 of
 /// the bundled set is the same fill with the 501.1 border.
-pub const CARRIAGEWAY_CODE: &str = "501.11";
+pub const CARRIAGEWAY_CODE: &str = codes::HEAVY_TRAFFIC;
 /// The value of [`HIDDEN_KEY`] on a carriageway candidate: the map and the check print leave it
 /// out, the training map draws it.
 pub const HIDDEN_CARRIAGEWAY: &str = "carriageway";
@@ -50,7 +51,7 @@ pub const HIDDEN_CARRIAGEWAY: &str = "carriageway";
 /// or the name and ` / ` and the refinement).
 pub const STREET_NUTZARTEN: [&str; 2] = [LandClass::Road.name(), LandClass::Square.name()];
 /// ISSprOM 401 open land: the candidate for a surveyed green strip.
-const GREEN_CODE: &str = "401";
+const GREEN_CODE: &str = codes::OPEN_LAND;
 /// Where a green strip and a paved object overlap by less than (1 mm)², or by a strip narrower
 /// than 1 mm on paper and than [`SURVEY_SLIVER_CAP_M`], nothing is cut: there the survey and the
 /// parcel boundary disagree, or the green is too narrow to show. The 401 candidates are the

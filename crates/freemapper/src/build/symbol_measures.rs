@@ -6,6 +6,7 @@
 //! each measure of the norm is written down once.
 
 use crate::measure::{PaperMm, SymbolMm, SymbolScale};
+use freemapper_adapter_api::codes;
 
 /// The gap between two line symbols of one colour (ISSprOM §3.3).
 pub const LINE_GAP_MM: SymbolMm = SymbolMm(0.15);
@@ -26,10 +27,10 @@ pub const RETAINED_WALL_MM: SymbolMm = SymbolMm(0.60);
 /// The stairway footprints of ISSprOM (532.6 to 532.9) and the width of each, narrowest first.
 /// ISOM has one stairway (532), its steps 0.4 mm wide like the narrowest footprint.
 pub const STAIR_FOOTPRINTS_MM: [(&str, SymbolMm); 4] = [
-    ("532.6", SymbolMm(0.40)),
-    ("532.7", SymbolMm(0.50)),
-    ("532.8", SymbolMm(0.75)),
-    ("532.9", SymbolMm(1.00)),
+    (codes::STAIRWAY_1_6M, SymbolMm(0.40)),
+    (codes::STAIRWAY_2M, SymbolMm(0.50)),
+    (codes::STAIRWAY_3M, SymbolMm(0.75)),
+    (codes::STAIRWAY_4M, SymbolMm(1.00)),
 ];
 
 /// The impassable cliff (201, ISOM 2017-2): the width of its line, and how far its tags reach from
@@ -43,38 +44,38 @@ pub const CLIFF_TICK_MM: SymbolMm = SymbolMm(0.575);
 /// school symbol, whose size is already the school size and is not enlarged.
 pub const POINT_SIZES_MM: [(&str, f64, bool); 18] = [
     // Rocky pit or cave: drawn 1.25.
-    ("203", 1.25, false),
+    (codes::ROCKY_PIT, 1.25, false),
     // Cave with a distinct entrance (ISSprOM 203.1, ISOM 203.2).
-    ("203.1", 1.25, false),
-    ("203.2", 1.25, false),
+    (codes::CAVE, 1.25, false),
+    (codes::FOREST_CAVE, 1.25, false),
     // Large boulder: OM 0.9.
-    ("205", 0.90, false),
+    (codes::LARGE_BOULDER, 0.90, false),
     // Small fountain or well: OM 0.9.
-    ("311", 0.90, false),
+    (codes::WELL_OR_FOUNTAIN, 0.90, false),
     // Spring: OM 1.2 × 0.6, the longer side.
-    ("312", 1.20, false),
+    (codes::SPRING, 1.20, false),
     // Prominent water feature: OM 1.2, drawn 1.45.
-    ("313", 1.45, false),
+    (codes::WATER_FEATURE, 1.45, false),
     // Fodder rack: drawn 1.72.
-    ("527", 1.72, false),
+    (codes::FODDER_RACK, 1.72, false),
     // Hydrant (school set).
-    ("321", 1.30, true),
+    (codes::HYDRANT, 1.30, true),
     // Prominent large tree: the white mask of the 2022 errata (1.4), the bundled set draws 1.2.
-    ("417", 1.40, false),
+    (codes::LARGE_TREE, 1.40, false),
     // Prominent bush or small tree.
-    ("418", 0.80, false),
+    (codes::SMALL_TREE, 0.80, false),
     // High tower: OM 2.1, drawn 2.35.
-    ("524", 2.35, false),
+    (codes::HIGH_TOWER, 2.35, false),
     // Small tower: OM 1.5, drawn 1.72.
-    ("525", 1.72, false),
+    (codes::SMALL_TOWER, 1.72, false),
     // Cairn, memorial or small monument: OM 1.0.
-    ("526", 1.00, false),
+    (codes::MONUMENT, 1.00, false),
     // Prominent man-made feature – x: OM 1.2, drawn 1.264.
-    ("531", 1.27, false),
+    (codes::PROMINENT_OBJECT, 1.27, false),
     // Table, pole or small pylon, lamppost (school set).
-    ("542", 1.72, true),
-    ("544", 1.10, true),
-    ("545", 1.40, true),
+    (codes::TABLE, 1.72, true),
+    (codes::POLE, 1.10, true),
+    (codes::LAMPPOST, 1.40, true),
 ];
 
 /// The size of the point symbol `code` on the sheet of a map at `scale`: [`POINT_SIZES_MM`]

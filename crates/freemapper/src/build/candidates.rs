@@ -2,6 +2,7 @@
 
 //! OSM features → candidate objects for the candidates template map (spec §4.5).
 
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 use std::collections::HashMap;
 
@@ -607,7 +608,7 @@ pub fn osm_objects(
         }
         let too_short = too_short.get(&index);
         // A stairway runs uphill; OSM's `incline=down` counts along the way.
-        let downhill = (found.code == "532" || found.code.starts_with("532."))
+        let downhill = (found.code == codes::FOREST_STAIRWAY || found.code.starts_with("532."))
             && value(&feature.tags, "incline") == Some("down");
         let pieces = match (&feature.geometry, found.draw) {
             (OsmGeometry::Line(_), Draw::Line)
@@ -727,7 +728,7 @@ pub fn osm_objects(
         }
         // Whether a tap stands out enough to be drawn shows only on site: a sprint map keeps
         // drinking water off the base map.
-        if kind == MapKind::Sprint && found.code == "313" {
+        if kind == MapKind::Sprint && found.code == codes::WATER_FEATURE {
             tags.push((super::content::CANDIDATE_ONLY_KEY.into(), "yes".into()));
         }
         // A feature with a date of its own (Straßenbefahrung) is as old as that.
@@ -850,10 +851,10 @@ fn polygon_coords(
 /// ([`run_lengths`]): the norm means an isolated one.
 fn norm_min_line_mm(code: &str) -> Option<SymbolMm> {
     let mm = match code {
-        "509.1" => 4.0,
-        "510" | "511" => 3.75,
-        "528" => 2.2,
-        "529" => 3.0,
+        codes::RAILWAY => 4.0,
+        codes::POWER_LINE | codes::MAJOR_POWER_LINE => 3.75,
+        codes::PROMINENT_LINE => 2.2,
+        codes::IMPASSABLE_LINE => 3.0,
         _ => return None,
     };
     Some(SymbolMm(mm))
@@ -911,7 +912,7 @@ fn run_lengths(pieces: &[LimitedPiece]) -> Vec<f64> {
 }
 
 /// The symbol of the control sites ([`control_kind`]): 531 prominent man-made feature, x.
-const CONTROL_CODE: &str = "531";
+const CONTROL_CODE: &str = codes::PROMINENT_OBJECT;
 
 /// The kind of control site an OSM object is, from its tags: street furniture that a course
 /// setter can use as a control location.
@@ -928,7 +929,7 @@ fn control_kind(tags: &Tags) -> Option<&'static str> {
 }
 
 /// The symbols of towers and masts, 524 high tower and 525 small tower (ADR 0083).
-const TOWER_CODES: [&str; 2] = ["524", "525"];
+const TOWER_CODES: [&str; 2] = [codes::HIGH_TOWER, codes::SMALL_TOWER];
 
 /// The kind of control site a tower, mast or pylon is, from its tags. The drawing of the tower
 /// does not say the kind, and a radio mast and a chimney are told apart on the ground.
@@ -988,7 +989,11 @@ const JOIN_TOUCH_M: f64 = 0.1;
 const JOIN_MIN_COS: f64 = 0.866;
 
 /// Line symbols whose drawing has a side (ticks on the lower side), so their direction matters.
-const SIDED_CODES: [&str; 3] = ["104", "201", "513.2"];
+const SIDED_CODES: [&str; 3] = [
+    codes::EARTH_BANK,
+    codes::IMPASSABLE_CLIFF,
+    codes::RETAINED_WALL,
+];
 /// NAS codes of an edge, whose direction says on which side the object lies: wall edges,
 /// retaining wall edges and hedge edges (right and left).
 const SIDED_EDGES: [(&str, &[&str]); 2] = [

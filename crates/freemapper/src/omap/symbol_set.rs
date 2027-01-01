@@ -6,6 +6,7 @@
 use super::OmapError;
 use super::enlarge::enlarge_symbols;
 use crate::measure::{PaperMm, PaperMm2};
+use freemapper_adapter_api::codes;
 
 /// Symbol number of a norm, e.g. "521" or "501.5".
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,7 +36,7 @@ const SHEET_ADDITIONS: &str = include_str!("../../../../assets/symbol-sets/sheet
 const WALKABLE_AREA_ADDITIONS: &str =
     include_str!("../../../../assets/symbol-sets/walkable-area-additions.xml");
 /// The code of the walkable area (belaufbare Fläche), the base fill of the sprint map.
-pub const WALKABLE_AREA_CODE: &str = "990";
+pub const WALKABLE_AREA_CODE: &str = codes::WALKABLE_AREA;
 /// The colour of the walkable area: the CMYK and spot colour mix of "Lower brown 30%" (501.5,
 /// IOF Rev. 4: 6/23/33/0), at a priority behind every other colour, so that it is painted first
 /// and everything else lies on it. `{priority}` is the next free priority.
@@ -44,7 +45,7 @@ const WALKABLE_AREA_COLOUR: &str = r#"<color priority="{priority}" name="Lower b
 /// norms number their symbols from 101 to 799 (ISOM 2017-2, ISSprOM 2019-2 and the school set);
 /// freemapper keeps 990 and up for its own symbols (990 to 994), and 995 is the next free one
 /// there. It lives only in the frame document's copy of the symbol set.
-pub const PAPER_FRAME_CODE: &str = "995";
+pub const PAPER_FRAME_CODE: &str = codes::PAPER_FRAME;
 const PAPER_FRAME_ADDITIONS: &str =
     include_str!("../../../../assets/symbol-sets/paper-frame-additions.xml");
 /// The colour of the paper frame line: the full red of OOM's "Red for logos" (0/100/100/0, RGB
@@ -257,7 +258,7 @@ impl SymbolSet {
         base.scale_denominator = scale;
         // ISOM keeps a hidden 502.1 for migration from ISOM2000; ISMTBOM 2022 gives the code to
         // the unpaved road, and a code must name one symbol only (ADR 0269).
-        base.symbols_xml = without_symbol(&base.symbols_xml, "502.1");
+        base.symbols_xml = without_symbol(&base.symbols_xml, codes::WIDE_ROAD_VARIANT);
         // The code table still holds the old ids; adding nothing reads the symbols again.
         base = base.with_additions("");
         let additions = enlarge_symbols(ISMTBOM_ADDITIONS, enlargement)

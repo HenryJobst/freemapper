@@ -8,6 +8,7 @@
 //! such as two states' water at a border in mid-river, are closed up before the bank lines are
 //! drawn.
 
+use freemapper_adapter_api::codes;
 use freemapper_adapter_api::tags;
 use freemapper_sources::land_class::{LandClass, land_class};
 use geo::algorithm::buffer::{Buffer as _, BufferStyle, LineJoin};
@@ -30,14 +31,14 @@ use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet, closed_ring};
 use crate::sources::alkis::LandUse;
 
 /// ISSprOM 301.1 uncrossable body of water, fill only.
-const FILL_CODE: &str = "301.1";
+const FILL_CODE: &str = codes::UNCROSSABLE_WATER_FILL;
 /// ISSprOM 301.6 bank line of uncrossable water.
-const BANK_CODE: &str = "301.6";
+const BANK_CODE: &str = codes::WATER_BANK;
 /// ISSprOM 301 uncrossable body of water, the combined symbol the OSM rules use for areas.
-const OSM_AREA_CODE: &str = "301";
+const OSM_AREA_CODE: &str = codes::UNCROSSABLE_WATER;
 /// ISSprOM 311 small fountain or well, the OSM rules' symbol for `amenity=fountain` nodes and
 /// `man_made=water_well`.
-const OSM_POINT_CODE: &str = "311";
+const OSM_POINT_CODE: &str = codes::WELL_OR_FOUNTAIN;
 /// Land uses that are open water, with any `bez`. ALKIS has no depth: all of it is 301, never 302.
 pub const WATER_LAND_USES: [LandClass; 4] = [
     LandClass::FlowingWater,
