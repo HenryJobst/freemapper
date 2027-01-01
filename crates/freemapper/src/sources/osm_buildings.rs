@@ -263,4 +263,45 @@ mod tests {
             .join("../../tests/golden/adapters/sweden-building.osm.pbf");
         std::fs::write(path, bytes).unwrap();
     }
+
+    /// Writes the extract of the New Zealand end-to-end test (`tests/nz_run.rs`): a house and a
+    /// path in its map area in Wellington. Run once with `--ignored`; the file is committed.
+    #[test]
+    #[ignore = "writes tests/golden/adapters/nz-building.osm.pbf"]
+    fn write_the_new_zealand_fixture() {
+        let crs = crate::crs::Crs::Nztm2000;
+        // Metres from the south-west corner of the map area of the test.
+        let at = |e: f64, n: f64| {
+            let p = crs
+                .inverse(crate::crs::ProjectedPoint {
+                    easting: 1_748_700.0 + e,
+                    northing: 5_427_500.0 + n,
+                })
+                .unwrap();
+            (p.lat, p.lon)
+        };
+        let corners = [
+            (1, at(40.0, 50.0)),
+            (2, at(60.0, 50.0)),
+            (3, at(60.0, 65.0)),
+            (4, at(40.0, 65.0)),
+            (5, at(10.0, 10.0)),
+            (6, at(140.0, 30.0)),
+        ];
+        let nodes: Vec<_> = corners
+            .iter()
+            .map(|&(id, (lat, lon))| (id, lat, lon, &[][..]))
+            .collect();
+        let bytes = crate::fetch::test_support::osm_pbf_with(
+            &nodes,
+            &[
+                (100, &[1, 2, 3, 4, 1][..], &[("building", "house")][..]),
+                (200, &[5, 6][..], &[("highway", "path")][..]),
+            ],
+            &[],
+        );
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tests/golden/adapters/nz-building.osm.pbf");
+        std::fs::write(path, bytes).unwrap();
+    }
 }
