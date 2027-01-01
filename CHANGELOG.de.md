@@ -15,6 +15,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Kacheln der Punktwolken im Cache: Zwei Läufe zugleich schreiben nicht mehr in dieselbe Teildatei, ein Ordner am Platz einer Kachel zählt nicht mehr als vorhanden, die Schätzung für Schweden nennt die schon vorhandenen Kacheln, und ein Kachelverzeichnis, das einmal nicht antwortet, wird erneut gefragt (ADR 0336).
 - Karten in UTM 35N und 36N (Finnland, Estland, Norwegen) bestehen die gemeinsame Vertragsprüfung der Suite, und der OCAD-Leser kennt ihre Gittercodes (freemapper-core 0.58.2).
 - Genehmigungshinweise aus ArcGIS-Diensten (Deutschland): Eine lange Liste endet nicht mehr still nach 20 Seiten, und liefert der Server weniger als eine volle Seite, überspringt freemapper keine Objekte mehr.
 - Linux: Das Fenster von `freemapper gui` nutzt eine neuere Fassung der D-Bus-Bibliothek `zbus` (5.19.3). In der alten konnte eine Anfrage eines anderen Programms die Verbindung für Bedienhilfen dauerhaft blockieren (RUSTSEC-2026-0752).
@@ -22,7 +23,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 ### Geändert
 
 - Die Tabelle mit den Daten je Bundesland steht nicht mehr in der README, sondern auf einer eigenen Seite, [docs/regions/germany.de.md](docs/regions/germany.de.md).
-- Intern: Die Box, die über die Länder entscheidet, hat einen eigenen Typ und lässt sich nicht mehr mit der Box der Karte verwechseln. Keine Karte ändert sich (ADR 0334).
+- Intern: Die Box, die über die Länder entscheidet, hat einen eigenen Typ und lässt sich nicht mehr mit der Box der Karte verwechseln. Keine Karte ändert sich (ADR 0337).
 - Englisch steht vorn: `README.md`, `CHANGELOG.md` und die übrigen Dokumente sind englisch, Deutsch steht in `X.de.md`, und freemapper.de ist englisch mit Deutsch unter `/de/` (ADR 0333).
 - Die Beispielübersicht ist wie auf der Website gegliedert: alle Länder alphabetisch in [`examples/README.md`](examples/README.de.md), die 16 Bundesländer und die MTBO-Karten auf der Seite [Beispiele aus Deutschland](examples/deutschland.md). `international.md` verweist nur noch dorthin.
 - Intern: Ein Adapter für ein Land besteht jetzt aus einer gemeinsamen Hülle und dem, was nur ihm gehört. Ein neues Land ändert außerhalb seines Pakets nur noch wenige Stellen, und `docs/adapters/en.md` beschreibt den Weg (ADR 0324).
