@@ -645,7 +645,7 @@ pub(crate) mod tests {
             max_n: 4_903_000.0,
         };
         let area = EstimateArea {
-            region_bbox: RegionBox::in_region_crs(bbox),
+            region_bbox: RegionBox::utm33(bbox),
             map_bbox: bbox,
             today: chrono::NaiveDate::from_ymd_opt(2026, 12, 26).unwrap(),
         };

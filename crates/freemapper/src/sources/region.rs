@@ -495,30 +495,30 @@ mod tests {
             max_n: northing + 200.0,
         };
         let ids = |area: &BoundingBox| -> Vec<&str> {
-            regions_for_in(registry, &RegionBox::in_region_crs(*area))
+            regions_for_in(registry, &RegionBox::utm33(*area))
                 .into_iter()
                 .map(|a| a.info().id.as_str())
                 .collect()
         };
         // Centre 300 m inside Saxony-Anhalt, the east edge in Brandenburg.
         let west = area_round(border - 300.0);
-        let raster = raster_region_in(registry, &RegionBox::in_region_crs(west)).unwrap();
+        let raster = raster_region_in(registry, &RegionBox::utm33(west)).unwrap();
         assert_eq!(raster.info().id.as_str(), "saxonyanhalt");
         assert_eq!(raster.info().crs, crate::crs::Crs::Utm32);
         assert_eq!(ids(&west), ["brandenburg", "saxonyanhalt"]);
         // And the other way round.
         let east = area_round(border + 300.0);
-        let raster = raster_region_in(registry, &RegionBox::in_region_crs(east)).unwrap();
+        let raster = raster_region_in(registry, &RegionBox::utm33(east)).unwrap();
         assert_eq!(raster.info().id.as_str(), "brandenburg");
         assert_eq!(raster.info().crs, crate::crs::Crs::Utm33);
         assert_eq!(ids(&east), ["brandenburg", "saxonyanhalt"]);
         // The functions that take ids say the same.
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(west)),
+            raster_region(&RegionBox::utm33(west)),
             Some(regions::SAXONY_ANHALT)
         );
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(west)),
+            regions_for(&RegionBox::utm33(west)),
             [regions::BRANDENBURG, regions::SAXONY_ANHALT]
         );
     }
@@ -554,11 +554,7 @@ mod tests {
     #[test]
     fn strausberg_is_brandenburg() {
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(around(
-                421_582.0,
-                5_821_278.0,
-                500.0
-            ))),
+            regions_for(&RegionBox::utm33(around(421_582.0, 5_821_278.0, 500.0))),
             vec![regions::BRANDENBURG]
         );
     }
@@ -566,11 +562,7 @@ mod tests {
     #[test]
     fn mitte_is_berlin() {
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(around(
-                391_000.0,
-                5_820_000.0,
-                500.0
-            ))),
+            regions_for(&RegionBox::utm33(around(391_000.0, 5_820_000.0, 500.0))),
             vec![regions::BERLIN]
         );
     }
@@ -579,11 +571,7 @@ mod tests {
     fn border_needs_both() {
         // The southernmost boundary vertex, at Schönefeld.
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(around(
-                407_850.0,
-                5_799_524.0,
-                300.0
-            ))),
+            regions_for(&RegionBox::utm33(around(407_850.0, 5_799_524.0, 300.0))),
             vec![regions::BRANDENBURG, regions::BERLIN]
         );
     }
@@ -592,20 +580,12 @@ mod tests {
     fn margin_reaches_across_the_border() {
         // 50 m south of the boundary: still within the margin.
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(around(
-                407_850.0,
-                5_799_424.0,
-                50.0
-            ))),
+            regions_for(&RegionBox::utm33(around(407_850.0, 5_799_424.0, 50.0))),
             vec![regions::BRANDENBURG, regions::BERLIN]
         );
         // 300 m south: Brandenburg only.
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(around(
-                407_850.0,
-                5_799_124.0,
-                50.0
-            ))),
+            regions_for(&RegionBox::utm33(around(407_850.0, 5_799_124.0, 50.0))),
             vec![regions::BRANDENBURG]
         );
     }
@@ -614,11 +594,11 @@ mod tests {
     fn dresden_is_saxony() {
         let school = around(415_973.0, 5_655_745.0, 300.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(school)),
+            regions_for(&RegionBox::utm33(school)),
             vec![regions::SAXONY]
         );
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(school)),
+            raster_region(&RegionBox::utm33(school)),
             Some(regions::SAXONY)
         );
         assert_eq!(regions::SAXONY.provider(), providers::GEO_SN);
@@ -628,11 +608,7 @@ mod tests {
     fn lausitz_border_needs_both() {
         // A vertex shared by the Brandenburg and Saxony boundaries.
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(around(
-                459_509.0,
-                5_710_017.0,
-                300.0
-            ))),
+            regions_for(&RegionBox::utm33(around(459_509.0, 5_710_017.0, 300.0))),
             vec![regions::BRANDENBURG, regions::SAXONY]
         );
     }
@@ -640,11 +616,7 @@ mod tests {
     #[test]
     fn goerlitz_east_edge_is_covered() {
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(around(
-                501_000.0,
-                5_676_000.0,
-                300.0
-            ))),
+            raster_region(&RegionBox::utm33(around(501_000.0, 5_676_000.0, 300.0))),
             Some(regions::SAXONY)
         );
     }
@@ -652,9 +624,9 @@ mod tests {
     #[test]
     fn berlin_hole_is_not_brandenburg() {
         let mitte = around(391_000.0, 5_820_000.0, 500.0);
-        assert!(!regions_for(&RegionBox::in_region_crs(mitte)).contains(&regions::BRANDENBURG));
+        assert!(!regions_for(&RegionBox::utm33(mitte)).contains(&regions::BRANDENBURG));
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(mitte)),
+            raster_region(&RegionBox::utm33(mitte)),
             Some(regions::BERLIN)
         );
         assert_eq!(regions::BERLIN.provider(), providers::LGB);
@@ -666,14 +638,14 @@ mod tests {
         // Centred 50 m south of Berlin's southernmost vertex: Brandenburg, although the box
         // reaches into Berlin.
         let south = around(407_850.0, 5_799_474.0, 200.0);
-        assert!(regions_for(&RegionBox::in_region_crs(south)).contains(&regions::BERLIN));
+        assert!(regions_for(&RegionBox::utm33(south)).contains(&regions::BERLIN));
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(south)),
+            raster_region(&RegionBox::utm33(south)),
             Some(regions::BRANDENBURG)
         );
         let north = around(407_850.0, 5_799_624.0, 200.0);
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(north)),
+            raster_region(&RegionBox::utm33(north)),
             Some(regions::BERLIN)
         );
     }
@@ -682,12 +654,12 @@ mod tests {
     fn outside_every_region_is_refused() {
         // Budapest (Poland east of Brandenburg is a region since ADR 0164, Czechia since ADR 0197, Austria since ADR 0215).
         let elsewhere = around_lonlat(47.4979, 19.0402, 300.0);
-        assert_eq!(raster_region(&RegionBox::in_region_crs(elsewhere)), None);
-        assert!(regions_for(&RegionBox::in_region_crs(elsewhere)).is_empty());
+        assert_eq!(raster_region(&RegionBox::utm33(elsewhere)), None);
+        assert!(regions_for(&RegionBox::utm33(elsewhere)).is_empty());
         // Prague lies in Czechia.
         let prague = around_lonlat(50.0755, 14.4378, 300.0);
         assert_eq!(
-            raster_region_in(registry(), &RegionBox::in_region_crs(prague)).map(|a| a
+            raster_region_in(registry(), &RegionBox::utm33(prague)).map(|a| a
                 .info()
                 .id
                 .as_str()
@@ -695,30 +667,30 @@ mod tests {
             Some("cesko".to_string())
         );
         let nan = around(f64::NAN, 5_800_000.0, 300.0);
-        assert_eq!(raster_region(&RegionBox::in_region_crs(nan)), None);
+        assert_eq!(raster_region(&RegionBox::utm33(nan)), None);
     }
 
     #[test]
     fn coverage_gaps_are_found_beyond_the_supported_states_only() {
         // Teistungen in Thuringia, 2 km south of Gerblingerode in Lower Saxony: a region since
         // the adapter of Thuringia, so nothing lies beyond it.
-        assert!(!reaches_beyond_coverage(&RegionBox::in_region_crs(
-            around_lonlat(51.470, 10.272, 300.0)
-        )));
+        assert!(!reaches_beyond_coverage(&RegionBox::utm33(around_lonlat(
+            51.470, 10.272, 300.0
+        ))));
         // The tile 32 485 5876 (Stuhr-Brinkum / Bremen-Huchting, 44 % Bremen) was such a gap
         // until Bremen became a region.
-        assert!(!reaches_beyond_coverage(&RegionBox::in_region_crs(around(
+        assert!(!reaches_beyond_coverage(&RegionBox::utm33(around(
             83_417.0,
             5_894_566.0,
             300.0
         ))));
         // Budapest, which is in no region (Słubice, east of the Oder at Frankfurt (Oder), is in
         // Poland, Prague in Czechia).
-        assert!(reaches_beyond_coverage(&RegionBox::in_region_crs(
-            around_lonlat(47.4979, 19.0402, 600.0)
-        )));
+        assert!(reaches_beyond_coverage(&RegionBox::utm33(around_lonlat(
+            47.4979, 19.0402, 600.0
+        ))));
         // Inside one state.
-        assert!(!reaches_beyond_coverage(&RegionBox::in_region_crs(around(
+        assert!(!reaches_beyond_coverage(&RegionBox::utm33(around(
             412_000.0,
             5_820_000.0,
             2000.0
@@ -731,7 +703,7 @@ mod tests {
             (410_500.0, 5_691_150.0),
         ] {
             assert!(
-                !reaches_beyond_coverage(&RegionBox::in_region_crs(around(e, n, 600.0))),
+                !reaches_beyond_coverage(&RegionBox::utm33(around(e, n, 600.0))),
                 "{e} {n}"
             );
         }
@@ -757,22 +729,18 @@ mod tests {
             ),
         ] {
             let area = around(e, n, 600.0);
-            assert_eq!(
-                regions_for(&RegionBox::in_region_crs(area)).len(),
-                2,
+            assert_eq!(regions_for(&RegionBox::utm33(area)).len(), 2, "{border}");
+            assert!(
+                regions_for(&RegionBox::utm33(area)).contains(&regions::NIEDERSACHSEN),
                 "{border}"
             );
             assert!(
-                regions_for(&RegionBox::in_region_crs(area)).contains(&regions::NIEDERSACHSEN),
-                "{border}"
-            );
-            assert!(
-                !reaches_beyond_coverage(&RegionBox::in_region_crs(area)),
+                !reaches_beyond_coverage(&RegionBox::utm33(area)),
                 "{border}"
             );
         }
         // Lower Saxony/Thuringia east of Duderstadt: Thuringia is a region.
-        assert!(!reaches_beyond_coverage(&RegionBox::in_region_crs(around(
+        assert!(!reaches_beyond_coverage(&RegionBox::utm33(around(
             173_912.0,
             5_715_904.0,
             600.0
@@ -784,7 +752,7 @@ mod tests {
         // Points that the separately simplified boundaries leave in no region.
         for (e, n) in [(391_595.0, 5_834_335.0), (418_969.0, 5_692_390.0)] {
             assert!(
-                raster_region(&RegionBox::in_region_crs(around(e, n, 100.0))).is_some(),
+                raster_region(&RegionBox::utm33(around(e, n, 100.0))).is_some(),
                 "{e} {n}"
             );
         }
@@ -800,11 +768,11 @@ mod tests {
             [at(410, 5690), at(410, 5691)]
         );
         assert_eq!(
-            provider_tiles(&RegionBox::in_region_crs(border), providers::LGB, 1),
+            provider_tiles(&RegionBox::utm33(border), providers::LGB, 1),
             [at(410, 5691)]
         );
         assert_eq!(
-            provider_tiles(&RegionBox::in_region_crs(border), providers::GEO_SN, 2),
+            provider_tiles(&RegionBox::utm33(border), providers::GEO_SN, 2),
             [at(410, 5690)]
         );
     }
@@ -814,11 +782,11 @@ mod tests {
         // Latina August Hermann Francke, Halle (25833).
         let latina = around(289_795.0, 5_707_067.0, 200.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(latina)),
+            regions_for(&RegionBox::utm33(latina)),
             vec![regions::SAXONY_ANHALT]
         );
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(latina)),
+            raster_region(&RegionBox::utm33(latina)),
             Some(regions::SAXONY_ANHALT)
         );
         assert_eq!(regions::SAXONY_ANHALT.provider(), providers::LVERM_GEO);
@@ -835,11 +803,11 @@ mod tests {
         // Gymnasium Eppendorf (25833).
         let school = around(168_078.0, 5_949_079.0, 200.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(school)),
+            regions_for(&RegionBox::utm33(school)),
             vec![regions::HAMBURG]
         );
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(school)),
+            raster_region(&RegionBox::utm33(school)),
             Some(regions::HAMBURG)
         );
         assert_eq!(regions::HAMBURG.provider(), providers::LGV);
@@ -855,18 +823,18 @@ mod tests {
         // Lessing-Gymnasium Frankfurt (25833).
         let school = around(47_838.0, 5_571_740.0, 200.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(school)),
+            regions_for(&RegionBox::utm33(school)),
             vec![regions::HESSEN]
         );
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(school)),
+            raster_region(&RegionBox::utm33(school)),
             Some(regions::HESSEN)
         );
         assert_eq!(regions::HESSEN.provider(), providers::HVBG);
         assert!(providers::HVBG.per_area());
         assert_eq!(regions::HESSEN.crs(), crate::crs::Crs::Utm32);
         assert_eq!(
-            crate::project::map_crs(&RegionBox::in_region_crs(school)),
+            crate::project::map_crs(&RegionBox::utm33(school)),
             crate::crs::Crs::Utm32
         );
     }
@@ -875,18 +843,15 @@ mod tests {
     fn wiesbaden_with_negative_eastings_is_hessen() {
         // West of the 25833 central meridian's origin: eastings below zero.
         let west = around(-5_000.0, 5_564_000.0, 200.0);
+        assert_eq!(regions_for(&RegionBox::utm33(west)), vec![regions::HESSEN]);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(west)),
-            vec![regions::HESSEN]
-        );
-        assert_eq!(
-            raster_region(&RegionBox::in_region_crs(west)),
+            raster_region(&RegionBox::utm33(west)),
             Some(regions::HESSEN)
         );
-        assert!(no_buildings_warnings(&RegionBox::in_region_crs(west)).is_empty());
+        assert!(no_buildings_warnings(&RegionBox::utm33(west)).is_empty());
         // A per-area provider never has a 25833 tile grid.
-        assert!(provider_tiles(&RegionBox::in_region_crs(west), providers::HVBG, 1).is_empty());
-        assert!(provider_tiles(&RegionBox::in_region_crs(west), providers::HVBG, 2).is_empty());
+        assert!(provider_tiles(&RegionBox::utm33(west), providers::HVBG, 1).is_empty());
+        assert!(provider_tiles(&RegionBox::utm33(west), providers::HVBG, 2).is_empty());
     }
 
     #[test]
@@ -906,11 +871,11 @@ mod tests {
         // Coppernicus-Gymnasium Norderstedt (OSM way/26986780), 25832 E 565214 / N 5949250.
         let school = around(169_108.0, 5_960_473.0, 200.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(school)),
+            regions_for(&RegionBox::utm33(school)),
             vec![regions::SCHLESWIG_HOLSTEIN]
         );
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(school)),
+            raster_region(&RegionBox::utm33(school)),
             Some(regions::SCHLESWIG_HOLSTEIN)
         );
         assert_eq!(
@@ -920,17 +885,10 @@ mod tests {
         assert!(providers::LVERM_GEO_SH.per_area());
         assert_eq!(regions::SCHLESWIG_HOLSTEIN.crs(), crate::crs::Crs::Utm32);
         assert_eq!(
-            crate::project::map_crs(&RegionBox::in_region_crs(school)),
+            crate::project::map_crs(&RegionBox::utm33(school)),
             crate::crs::Crs::Utm32
         );
-        assert!(
-            provider_tiles(
-                &RegionBox::in_region_crs(school),
-                providers::LVERM_GEO_SH,
-                1
-            )
-            .is_empty()
-        );
+        assert!(provider_tiles(&RegionBox::utm33(school), providers::LVERM_GEO_SH, 1).is_empty());
     }
 
     #[test]
@@ -951,22 +909,22 @@ mod tests {
         let c = to_33(565_500.0, 5_948_100.0);
         let north = around(c.easting, c.northing, 700.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(north)),
+            regions_for(&RegionBox::utm33(north)),
             vec![regions::HAMBURG, regions::SCHLESWIG_HOLSTEIN]
         );
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(north)),
+            raster_region(&RegionBox::utm33(north)),
             Some(regions::SCHLESWIG_HOLSTEIN)
         );
         // Centre in Hamburg (south of the border), box reaching into Schleswig-Holstein.
         let c = to_33(565_500.0, 5_947_100.0);
         let south = around(c.easting, c.northing, 700.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(south)),
+            regions_for(&RegionBox::utm33(south)),
             vec![regions::HAMBURG, regions::SCHLESWIG_HOLSTEIN]
         );
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(south)),
+            raster_region(&RegionBox::utm33(south)),
             Some(regions::HAMBURG)
         );
     }
@@ -1005,11 +963,11 @@ mod tests {
             .unwrap();
         let langenhorn = around(p.easting, p.northing, 200.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(langenhorn)),
+            regions_for(&RegionBox::utm33(langenhorn)),
             vec![regions::HAMBURG]
         );
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(langenhorn)),
+            raster_region(&RegionBox::utm33(langenhorn)),
             Some(regions::HAMBURG)
         );
     }
@@ -1031,11 +989,11 @@ mod tests {
         // Innerstaedtisches Gymnasium Rostock (OSM way/402355834), 25833 E 312157 / N 5996317.
         let school = around(312_157.0, 5_996_317.0, 200.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(school)),
+            regions_for(&RegionBox::utm33(school)),
             vec![regions::MECKLENBURG_VORPOMMERN]
         );
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(school)),
+            raster_region(&RegionBox::utm33(school)),
             Some(regions::MECKLENBURG_VORPOMMERN)
         );
         assert_eq!(
@@ -1048,12 +1006,10 @@ mod tests {
             crate::crs::Crs::Utm33
         );
         assert_eq!(
-            crate::project::map_crs(&RegionBox::in_region_crs(school)),
+            crate::project::map_crs(&RegionBox::utm33(school)),
             crate::crs::Crs::Utm33
         );
-        assert!(
-            provider_tiles(&RegionBox::in_region_crs(school), providers::LAIV_MV, 1).is_empty()
-        );
+        assert!(provider_tiles(&RegionBox::utm33(school), providers::LAIV_MV, 1).is_empty());
         // The same place in zone 32 (E 704637 / N 5997030) is the same point.
         let p = crate::crs::Crs::Utm32
             .reproject(
@@ -1076,16 +1032,16 @@ mod tests {
             max_e: 438_007.0,
             max_n: 5_919_677.0,
         };
-        let regions = regions_for(&RegionBox::in_region_crs(border));
+        let regions = regions_for(&RegionBox::utm33(border));
         assert!(regions.contains(&regions::BRANDENBURG));
         assert!(regions.contains(&regions::MECKLENBURG_VORPOMMERN));
         // The raster region follows the centre; both sides stay in zone 33.
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(border)),
+            raster_region(&RegionBox::utm33(border)),
             Some(regions::MECKLENBURG_VORPOMMERN)
         );
         assert_eq!(
-            crate::project::map_crs(&RegionBox::in_region_crs(border)),
+            crate::project::map_crs(&RegionBox::utm33(border)),
             crate::crs::Crs::Utm33
         );
         // A map centred well inside either side takes that side's provider.
@@ -1093,11 +1049,7 @@ mod tests {
         let south = around(437_007.0, 5_917_900.0, 100.0);
         let providers: Vec<_> = [north, south]
             .iter()
-            .map(|b| {
-                raster_region(&RegionBox::in_region_crs(*b))
-                    .unwrap()
-                    .provider()
-            })
+            .map(|b| raster_region(&RegionBox::utm33(*b)).unwrap().provider())
             .collect();
         assert!(providers.contains(&providers::LAIV_MV));
         assert!(providers.contains(&providers::LGB));
@@ -1121,11 +1073,11 @@ mod tests {
         // N 5671681, 25832 E 354704 / N 5642657 (tile 32 354 5642).
         let school = around(-66_680.0, 5_671_681.0, 200.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(school)),
+            regions_for(&RegionBox::utm33(school)),
             vec![regions::NORDRHEIN_WESTFALEN]
         );
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(school)),
+            raster_region(&RegionBox::utm33(school)),
             Some(regions::NORDRHEIN_WESTFALEN)
         );
         assert_eq!(
@@ -1135,17 +1087,10 @@ mod tests {
         assert!(providers::GEOBASIS_NRW.per_area());
         assert_eq!(regions::NORDRHEIN_WESTFALEN.crs(), crate::crs::Crs::Utm32);
         assert_eq!(
-            crate::project::map_crs(&RegionBox::in_region_crs(school)),
+            crate::project::map_crs(&RegionBox::utm33(school)),
             crate::crs::Crs::Utm32
         );
-        assert!(
-            provider_tiles(
-                &RegionBox::in_region_crs(school),
-                providers::GEOBASIS_NRW,
-                1
-            )
-            .is_empty()
-        );
+        assert!(provider_tiles(&RegionBox::utm33(school), providers::GEOBASIS_NRW, 1).is_empty());
         let p = crate::crs::Crs::Utm32
             .reproject(
                 crate::crs::Crs::Utm33,
@@ -1172,11 +1117,11 @@ mod tests {
         // zone-33 origin.
         let aachen = around(-128_141.0, 5_662_838.0, 300.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(aachen)),
+            regions_for(&RegionBox::utm33(aachen)),
             vec![regions::NORDRHEIN_WESTFALEN]
         );
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(aachen)),
+            raster_region(&RegionBox::utm33(aachen)),
             Some(regions::NORDRHEIN_WESTFALEN)
         );
         assert!(contains_point(
@@ -1184,45 +1129,31 @@ mod tests {
             -128_141.0,
             5_662_838.0
         ));
-        assert!(no_buildings_warnings(&RegionBox::in_region_crs(aachen)).is_empty());
+        assert!(no_buildings_warnings(&RegionBox::utm33(aachen)).is_empty());
         assert_eq!(
-            crate::project::map_crs(&RegionBox::in_region_crs(aachen)),
+            crate::project::map_crs(&RegionBox::utm33(aachen)),
             crate::crs::Crs::Utm32
         );
-        assert!(
-            provider_tiles(
-                &RegionBox::in_region_crs(aachen),
-                providers::GEOBASIS_NRW,
-                1
-            )
-            .is_empty()
-        );
-        assert!(
-            provider_tiles(
-                &RegionBox::in_region_crs(aachen),
-                providers::GEOBASIS_NRW,
-                2
-            )
-            .is_empty()
-        );
+        assert!(provider_tiles(&RegionBox::utm33(aachen), providers::GEOBASIS_NRW, 1).is_empty());
+        assert!(provider_tiles(&RegionBox::utm33(aachen), providers::GEOBASIS_NRW, 2).is_empty());
         // 7 km further west (E -135521) lies the Dutch corner at Vaals: the Netherlands.
         let vaals = around(-135_521.0, 5_663_143.0, 300.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(vaals)),
+            regions_for(&RegionBox::utm33(vaals)),
             vec![freemapper_adapter_api::records::AdapterId::built_in(
                 "netherlands"
             )]
         );
-        assert!(!reaches_beyond_coverage(&RegionBox::in_region_crs(vaals)));
+        assert!(!reaches_beyond_coverage(&RegionBox::utm33(vaals)));
         // Eupen, east of the Walloon border, is Belgium (since the adapter of Belgium).
         let eupen = around_lonlat(50.6327, 6.0366, 300.0);
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(eupen)),
+            raster_region(&RegionBox::utm33(eupen)),
             Some(freemapper_adapter_api::records::AdapterId::built_in(
                 "belgium"
             ))
         );
-        assert!(!reaches_beyond_coverage(&RegionBox::in_region_crs(eupen)));
+        assert!(!reaches_beyond_coverage(&RegionBox::utm33(eupen)));
     }
 
     /// A box of half-width `half` m around a WGS84 point, in EPSG:25833.
@@ -1236,21 +1167,21 @@ mod tests {
         // Kaiser-Wilhelm- und Ratsgymnasium Hannover (OSM way/42796993), about 52.3749 N 9.7428 E.
         let school = around_lonlat(52.3749, 9.7428, 200.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(school)),
+            regions_for(&RegionBox::utm33(school)),
             vec![regions::NIEDERSACHSEN]
         );
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(school)),
+            raster_region(&RegionBox::utm33(school)),
             Some(regions::NIEDERSACHSEN)
         );
         assert_eq!(regions::NIEDERSACHSEN.provider(), providers::LGLN);
         assert!(providers::LGLN.per_area());
         assert_eq!(regions::NIEDERSACHSEN.crs(), crate::crs::Crs::Utm32);
         assert_eq!(
-            crate::project::map_crs(&RegionBox::in_region_crs(school)),
+            crate::project::map_crs(&RegionBox::utm33(school)),
             crate::crs::Crs::Utm32
         );
-        assert!(provider_tiles(&RegionBox::in_region_crs(school), providers::LGLN, 1).is_empty());
+        assert!(provider_tiles(&RegionBox::utm33(school), providers::LGLN, 1).is_empty());
         assert_eq!(
             serde_json::to_string(&regions::NIEDERSACHSEN).unwrap(),
             r#""niedersachsen""#
@@ -1269,16 +1200,16 @@ mod tests {
         for (lat, lon) in [(53.0758, 8.8072), (53.1069, 8.8530), (53.5396, 8.5809)] {
             let area = around_lonlat(lat, lon, 300.0);
             assert_eq!(
-                regions_for(&RegionBox::in_region_crs(area)),
+                regions_for(&RegionBox::utm33(area)),
                 vec![regions::BREMEN],
                 "{lat} {lon}"
             );
             assert_eq!(
-                raster_region(&RegionBox::in_region_crs(area)),
+                raster_region(&RegionBox::utm33(area)),
                 Some(regions::BREMEN)
             );
             assert_eq!(
-                crate::project::map_crs(&RegionBox::in_region_crs(area)),
+                crate::project::map_crs(&RegionBox::utm33(area)),
                 crate::crs::Crs::Utm32
             );
             let p = crate::crs::utm33_forward(crate::crs::LatLon { lat, lon });
@@ -1297,23 +1228,23 @@ mod tests {
         );
         let delmenhorst = around_lonlat(53.0511, 8.6317, 300.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(delmenhorst)),
+            regions_for(&RegionBox::utm33(delmenhorst)),
             vec![regions::NIEDERSACHSEN]
         );
         // Verden (an der Aller), 30 km south-east of Bremen.
         let verden = around_lonlat(52.9227, 9.2287, 300.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(verden)),
+            regions_for(&RegionBox::utm33(verden)),
             vec![regions::NIEDERSACHSEN]
         );
         // Stuhr-Brinkum on the border to Bremen-Huchting: both states are asked, as at every
         // border, and the rasters come from the state the centre lies in.
         let border = around(83_417.0, 5_894_566.0, 300.0);
-        let both = regions_for(&RegionBox::in_region_crs(border));
+        let both = regions_for(&RegionBox::utm33(border));
         assert!(both.contains(&regions::BREMEN), "{both:?}");
         assert!(both.contains(&regions::NIEDERSACHSEN), "{both:?}");
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(border)),
+            raster_region(&RegionBox::utm33(border)),
             Some(regions::NIEDERSACHSEN)
         );
     }
@@ -1331,7 +1262,7 @@ mod tests {
             lon: 9.98,
         });
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(around(
+            regions_for(&RegionBox::utm33(around(
                 harburg.easting,
                 harburg.northing,
                 300.0
@@ -1339,7 +1270,7 @@ mod tests {
             vec![regions::HAMBURG]
         );
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(around(
+            regions_for(&RegionBox::utm33(around(
                 seevetal.easting,
                 seevetal.northing,
                 300.0
@@ -1352,7 +1283,7 @@ mod tests {
         for step in 0..120 {
             let n = harburg.northing - f64::from(step) * 50.0;
             let area = around(harburg.easting, n, 700.0);
-            if regions_for(&RegionBox::in_region_crs(area))
+            if regions_for(&RegionBox::utm33(area))
                 == vec![regions::HAMBURG, regions::NIEDERSACHSEN]
             {
                 found = true;
@@ -1361,10 +1292,7 @@ mod tests {
                 } else {
                     regions::NIEDERSACHSEN
                 };
-                assert_eq!(
-                    raster_region(&RegionBox::in_region_crs(area)),
-                    Some(centre_region)
-                );
+                assert_eq!(raster_region(&RegionBox::utm33(area)), Some(centre_region));
             }
         }
         assert!(found, "no box on the Hamburg / Niedersachsen border");
@@ -1390,16 +1318,16 @@ mod tests {
         for (lat, lon) in [(49.2337, 6.9941), (49.4430, 6.6370), (49.3155, 6.7515)] {
             let place = around_lonlat(lat, lon, 200.0);
             assert_eq!(
-                regions_for(&RegionBox::in_region_crs(place)),
+                regions_for(&RegionBox::utm33(place)),
                 vec![regions::SAARLAND],
                 "{lat} {lon}"
             );
             assert_eq!(
-                raster_region(&RegionBox::in_region_crs(place)),
+                raster_region(&RegionBox::utm33(place)),
                 Some(regions::SAARLAND)
             );
             assert_eq!(
-                crate::project::map_crs(&RegionBox::in_region_crs(place)),
+                crate::project::map_crs(&RegionBox::utm33(place)),
                 crate::crs::Crs::Utm32
             );
         }
@@ -1412,12 +1340,12 @@ mod tests {
         );
         let zweibruecken = around_lonlat(49.2490, 7.3630, 200.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(zweibruecken)),
+            regions_for(&RegionBox::utm33(zweibruecken)),
             vec![regions::RHEINLAND_PFALZ]
         );
         // On the border both states are asked, as at every border.
         let homburg_edge = around_lonlat(49.3170, 7.3990, 400.0);
-        let both = regions_for(&RegionBox::in_region_crs(homburg_edge));
+        let both = regions_for(&RegionBox::utm33(homburg_edge));
         assert!(both.contains(&regions::SAARLAND), "{both:?}");
     }
 
@@ -1428,17 +1356,17 @@ mod tests {
         for (lat, lon) in [(48.1372, 11.5755), (49.0227, 12.0972), (48.5830, 13.4600)] {
             let place = around_lonlat(lat, lon, 200.0);
             assert_eq!(
-                regions_for(&RegionBox::in_region_crs(place)),
+                regions_for(&RegionBox::utm33(place)),
                 vec![regions::BAYERN],
                 "{lat} {lon}"
             );
             assert_eq!(
-                raster_region(&RegionBox::in_region_crs(place)),
+                raster_region(&RegionBox::utm33(place)),
                 Some(regions::BAYERN)
             );
             // Zone 32 holds in the whole state, also east of 12° E.
             assert_eq!(
-                crate::project::map_crs(&RegionBox::in_region_crs(place)),
+                crate::project::map_crs(&RegionBox::utm33(place)),
                 crate::crs::Crs::Utm32
             );
         }
@@ -1452,12 +1380,12 @@ mod tests {
         // Ulm across the Danube is Baden-Württemberg, Aschaffenburg is Bavaria next to Hesse.
         let ulm = around_lonlat(48.4010, 9.9870, 100.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(ulm)),
+            regions_for(&RegionBox::utm33(ulm)),
             vec![regions::BADEN_WUERTTEMBERG]
         );
         let aschaffenburg = around_lonlat(49.9770, 9.1500, 200.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(aschaffenburg)),
+            regions_for(&RegionBox::utm33(aschaffenburg)),
             vec![regions::BAYERN]
         );
     }
@@ -1467,21 +1395,19 @@ mod tests {
     fn erfurt_lies_in_thuringia() {
         let erfurt = around_lonlat(50.9787, 11.0328, 300.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(erfurt)),
+            regions_for(&RegionBox::utm33(erfurt)),
             [regions::THUERINGEN]
         );
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(erfurt)),
+            raster_region(&RegionBox::utm33(erfurt)),
             Some(regions::THUERINGEN)
         );
         assert_eq!(regions::THUERINGEN.provider(), providers::TLBG);
-        assert!(!reaches_beyond_coverage(&RegionBox::in_region_crs(erfurt)));
+        assert!(!reaches_beyond_coverage(&RegionBox::utm33(erfurt)));
         // Luxembourg is in no region.
         let luxembourg = around_lonlat(49.6117, 6.1319, 300.0);
-        assert!(regions_for(&RegionBox::in_region_crs(luxembourg)).is_empty());
-        assert!(reaches_beyond_coverage(&RegionBox::in_region_crs(
-            luxembourg
-        )));
+        assert!(regions_for(&RegionBox::utm33(luxembourg)).is_empty());
+        assert!(reaches_beyond_coverage(&RegionBox::utm33(luxembourg)));
     }
 
     /// Baden-Württemberg: Stuttgart, Freiburg (west of the zero meridian of zone 33, where
@@ -1493,16 +1419,16 @@ mod tests {
         for (lat, lon) in [(48.78741, 9.16135), (47.99046, 7.84076), (49.4870, 8.4660)] {
             let place = around_lonlat(lat, lon, 200.0);
             assert_eq!(
-                regions_for(&RegionBox::in_region_crs(place)),
+                regions_for(&RegionBox::utm33(place)),
                 vec![regions::BADEN_WUERTTEMBERG],
                 "{lat} {lon}"
             );
             assert_eq!(
-                raster_region(&RegionBox::in_region_crs(place)),
+                raster_region(&RegionBox::utm33(place)),
                 Some(regions::BADEN_WUERTTEMBERG)
             );
             assert_eq!(
-                crate::project::map_crs(&RegionBox::in_region_crs(place)),
+                crate::project::map_crs(&RegionBox::utm33(place)),
                 crate::crs::Crs::Utm32
             );
         }
@@ -1516,26 +1442,26 @@ mod tests {
         );
         let ludwigshafen = around_lonlat(49.4770, 8.4350, 200.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(ludwigshafen)),
+            regions_for(&RegionBox::utm33(ludwigshafen)),
             vec![regions::RHEINLAND_PFALZ]
         );
         let viernheim = around_lonlat(49.5400, 8.5790, 200.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(viernheim)),
+            regions_for(&RegionBox::utm33(viernheim)),
             vec![regions::HESSEN]
         );
         let neu_ulm = around_lonlat(48.3890, 10.0200, 200.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(neu_ulm)),
+            regions_for(&RegionBox::utm33(neu_ulm)),
             vec![regions::BAYERN]
         );
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(neu_ulm)),
+            raster_region(&RegionBox::utm33(neu_ulm)),
             Some(regions::BAYERN)
         );
         // On the Rhine both states are asked, as at every border.
         let harbour = around_lonlat(49.4870, 8.4480, 400.0);
-        let both = regions_for(&RegionBox::in_region_crs(harbour));
+        let both = regions_for(&RegionBox::utm33(harbour));
         assert!(both.contains(&regions::BADEN_WUERTTEMBERG), "{both:?}");
         assert!(both.contains(&regions::RHEINLAND_PFALZ), "{both:?}");
     }
@@ -1545,28 +1471,21 @@ mod tests {
         // Frauenlob-Gymnasium Mainz-Neustadt (OSM way/60400704), 50.00908 N 8.26574 E.
         let school = around_lonlat(50.00908, 8.26574, 200.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(school)),
+            regions_for(&RegionBox::utm33(school)),
             vec![regions::RHEINLAND_PFALZ]
         );
         assert_eq!(
-            raster_region(&RegionBox::in_region_crs(school)),
+            raster_region(&RegionBox::utm33(school)),
             Some(regions::RHEINLAND_PFALZ)
         );
         assert_eq!(regions::RHEINLAND_PFALZ.provider(), providers::LVERM_GEO_RP);
         assert!(providers::LVERM_GEO_RP.per_area());
         assert_eq!(regions::RHEINLAND_PFALZ.crs(), crate::crs::Crs::Utm32);
         assert_eq!(
-            crate::project::map_crs(&RegionBox::in_region_crs(school)),
+            crate::project::map_crs(&RegionBox::utm33(school)),
             crate::crs::Crs::Utm32
         );
-        assert!(
-            provider_tiles(
-                &RegionBox::in_region_crs(school),
-                providers::LVERM_GEO_RP,
-                1
-            )
-            .is_empty()
-        );
+        assert!(provider_tiles(&RegionBox::utm33(school), providers::LVERM_GEO_RP, 1).is_empty());
         assert_eq!(
             serde_json::to_string(&regions::RHEINLAND_PFALZ).unwrap(),
             r#""rheinlandpfalz""#
@@ -1578,7 +1497,7 @@ mod tests {
         // Koblenz, Goerres-Gymnasium: negative 25833 eastings.
         let koblenz = around_lonlat(50.35964, 7.59917, 200.0);
         assert_eq!(
-            regions_for(&RegionBox::in_region_crs(koblenz)),
+            regions_for(&RegionBox::utm33(koblenz)),
             vec![regions::RHEINLAND_PFALZ]
         );
     }
@@ -1589,12 +1508,12 @@ mod tests {
         for (lat, lon) in [(50.0710, 8.2437), (50.0072, 8.2886)] {
             let area = around_lonlat(lat, lon, 150.0);
             assert_eq!(
-                regions_for(&RegionBox::in_region_crs(area)),
+                regions_for(&RegionBox::utm33(area)),
                 vec![regions::HESSEN],
                 "{lat} {lon}"
             );
             assert_eq!(
-                raster_region(&RegionBox::in_region_crs(area)),
+                raster_region(&RegionBox::utm33(area)),
                 Some(regions::HESSEN)
             );
             let p = crate::crs::utm33_forward(crate::crs::LatLon { lat, lon });
@@ -1656,19 +1575,11 @@ mod tests {
     fn touching_berlin_needs_no_margin() {
         // 50 m south of the boundary: within the fetch margin, but not in Berlin.
         assert!(
-            no_buildings_warnings(&RegionBox::in_region_crs(around(
-                407_850.0,
-                5_799_424.0,
-                40.0
-            )))
-            .is_empty()
+            no_buildings_warnings(&RegionBox::utm33(around(407_850.0, 5_799_424.0, 40.0)))
+                .is_empty()
         );
         assert_eq!(
-            no_buildings_warnings(&RegionBox::in_region_crs(around(
-                407_850.0,
-                5_799_524.0,
-                40.0
-            ))),
+            no_buildings_warnings(&RegionBox::utm33(around(407_850.0, 5_799_524.0, 40.0))),
             ["warning-berlin-buildings-missing"]
         );
     }

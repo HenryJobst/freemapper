@@ -434,7 +434,7 @@ mod tests {
         let clouds = france.point_cloud_in(Crs::Utm31).unwrap();
         assert!(clouds.fetch(&mut env, &bbox).unwrap().is_empty());
         let area = EstimateArea {
-            region_bbox: RegionBox::in_region_crs(BoundingBox {
+            region_bbox: RegionBox::utm33(BoundingBox {
                 min_e: Crs::Utm33
                     .forward(LatLon {
                         lat: 48.857,

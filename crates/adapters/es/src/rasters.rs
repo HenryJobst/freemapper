@@ -300,7 +300,7 @@ pub fn read_terrain(
             url: WCS_URL.to_string(),
             message: format!(
                 "the map area has no position in zone {}",
-                native(crs).0.utm_zone()
+                native(crs).0.utm_zone().unwrap_or_default()
             ),
         })?;
         let url = terrain_url(&wanted, crs);
@@ -1319,7 +1319,7 @@ mod tests {
             &self.dir
         }
         fn region_bbox(&self) -> RegionBox {
-            RegionBox::in_region_crs(area())
+            RegionBox::utm33(area())
         }
         fn crs(&self) -> Crs {
             Crs::Utm30
@@ -1707,7 +1707,7 @@ mod tests {
             &stored,
             &RasterArea {
                 bbox: area(),
-                region_bbox: RegionBox::in_region_crs(area()),
+                region_bbox: RegionBox::utm33(area()),
             },
         );
         assert!(matches!(inputs.dsm, Some(Ok(HeightInput::Stored))));
@@ -2146,7 +2146,7 @@ mod tests {
             max_n: 4_403_000.0,
         };
         let asked = EstimateArea {
-            region_bbox: RegionBox::in_region_crs(bbox),
+            region_bbox: RegionBox::utm33(bbox),
             map_bbox: bbox,
             today: NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
         };
@@ -2177,7 +2177,7 @@ mod tests {
             &stored,
             &RasterArea {
                 bbox: area(),
-                region_bbox: RegionBox::in_region_crs(area()),
+                region_bbox: RegionBox::utm33(area()),
             },
         );
         assert!(matches!(inputs.orthophoto, Ok(OrthophotoInput::Image)));

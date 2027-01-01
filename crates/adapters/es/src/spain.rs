@@ -605,7 +605,7 @@ mod tests {
                 max_n: corner.northing + 100.0,
             };
             let area = FetchArea {
-                region_bbox: RegionBox::in_region_crs(bbox),
+                region_bbox: RegionBox::utm33(bbox),
                 crs,
                 bbox,
             };
@@ -692,7 +692,7 @@ mod tests {
             max_n: 1000.0,
         };
         let area = EstimateArea {
-            region_bbox: RegionBox::in_region_crs(bbox),
+            region_bbox: RegionBox::utm33(bbox),
             map_bbox: bbox,
             today: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
         };
@@ -725,7 +725,7 @@ mod tests {
         };
         let small = spain.estimate(
             &EstimateArea {
-                region_bbox: RegionBox::in_region_crs(tiny),
+                region_bbox: RegionBox::utm33(tiny),
                 map_bbox: tiny,
                 today: area.today,
             },
@@ -749,7 +749,7 @@ mod tests {
             max_n: 4_476_000.0,
         };
         let area = EstimateArea {
-            region_bbox: RegionBox::in_region_crs(bbox),
+            region_bbox: RegionBox::utm33(bbox),
             map_bbox: bbox,
             today: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
         };
@@ -788,7 +788,7 @@ mod tests {
             &self.dir
         }
         fn region_bbox(&self) -> RegionBox {
-            RegionBox::in_region_crs(BoundingBox {
+            RegionBox::utm33(BoundingBox {
                 min_e: 440_000.0,
                 min_n: 4_474_000.0,
                 max_e: 440_040.0,

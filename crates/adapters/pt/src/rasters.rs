@@ -438,7 +438,7 @@ pub(crate) mod tests {
             &self.dir
         }
         fn region_bbox(&self) -> RegionBox {
-            RegionBox::in_region_crs(self.bbox)
+            RegionBox::utm33(self.bbox)
         }
         fn crs(&self) -> Crs {
             Crs::Utm29
@@ -741,7 +741,7 @@ pub(crate) mod tests {
         let estimate = |scene: &Scene| {
             DgtRasters::new().estimate(
                 &EstimateArea {
-                    region_bbox: RegionBox::in_region_crs(scene.project.bbox),
+                    region_bbox: RegionBox::utm33(scene.project.bbox),
                     map_bbox: scene.project.bbox,
                     today: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
                 },
@@ -876,7 +876,7 @@ pub(crate) mod tests {
         };
         let items = DgtRasters::new().estimate(
             &EstimateArea {
-                region_bbox: RegionBox::in_region_crs(bbox),
+                region_bbox: RegionBox::utm33(bbox),
                 map_bbox: bbox,
                 today: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
             },

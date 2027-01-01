@@ -769,7 +769,7 @@ pub(crate) mod tests {
         }
 
         fn region_bbox(&self) -> RegionBox {
-            RegionBox::in_region_crs(grid(self.side).bounds())
+            RegionBox::utm33(grid(self.side).bounds())
         }
 
         fn crs(&self) -> Crs {
@@ -833,7 +833,7 @@ pub(crate) mod tests {
         let one_km = grid(1000).bounds();
         let items = rasters.estimate(
             &EstimateArea {
-                region_bbox: RegionBox::in_region_crs(one_km),
+                region_bbox: RegionBox::utm33(one_km),
                 map_bbox: one_km,
                 today: NaiveDate::from_ymd_opt(2026, 12, 20).unwrap(),
             },

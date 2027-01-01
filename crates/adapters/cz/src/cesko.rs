@@ -308,7 +308,7 @@ mod tests {
         let cache = CacheDir::new(std::env::temp_dir().join("freemapper-cz-adapter-estimate"));
         let items = cesko.estimate(
             &EstimateArea {
-                region_bbox: RegionBox::in_region_crs(bbox),
+                region_bbox: RegionBox::utm33(bbox),
                 map_bbox: bbox,
                 today: NaiveDate::from_ymd_opt(2026, 11, 26).unwrap(),
             },

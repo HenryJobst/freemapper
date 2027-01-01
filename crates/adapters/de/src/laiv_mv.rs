@@ -769,7 +769,7 @@ pub mod test_support {
             .filter(|tile| {
                 touches(
                     MECKLENBURG_VORPOMMERN,
-                    &freemapper_adapter_api::geometry::RegionBox::in_region_crs(
+                    &freemapper_adapter_api::geometry::RegionBox::utm33(
                         tile.bounds_km(2).buffered(-100.0),
                     ),
                 )

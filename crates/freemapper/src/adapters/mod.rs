@@ -570,15 +570,15 @@ mod tests {
             max_n: 5_656_700.0,
         };
         assert_eq!(
-            alkis_nas::nas_services_for(&RegionBox::in_region_crs(sanssouci)).len(),
+            alkis_nas::nas_services_for(&RegionBox::utm33(sanssouci)).len(),
             1
         );
         assert_eq!(
-            trees::tree_datasets_for(&RegionBox::in_region_crs(sanssouci)).len(),
+            trees::tree_datasets_for(&RegionBox::utm33(sanssouci)).len(),
             1
         );
-        assert!(alkis_nas::nas_services_for(&RegionBox::in_region_crs(zwinger)).is_empty());
-        assert!(trees::tree_datasets_for(&RegionBox::in_region_crs(zwinger)).is_empty());
+        assert!(alkis_nas::nas_services_for(&RegionBox::utm33(zwinger)).is_empty());
+        assert!(trees::tree_datasets_for(&RegionBox::utm33(zwinger)).is_empty());
         // The market square of Bremen (EPSG:25833): its own service, asked in zone 32.
         let market = BoundingBox {
             min_e: 85_100.0,
@@ -586,11 +586,11 @@ mod tests {
             max_e: 85_600.0,
             max_n: 5_898_900.0,
         };
-        let services = alkis_nas::nas_services_for(&RegionBox::in_region_crs(market));
+        let services = alkis_nas::nas_services_for(&RegionBox::utm33(market));
         assert_eq!(services.len(), 1);
         assert_eq!(services[0].name, "GeoBremen ALKIS (NAS)");
         assert_eq!(services[0].crs, crate::crs::Crs::Utm32);
-        assert!(trees::tree_datasets_for(&RegionBox::in_region_crs(market)).is_empty());
+        assert!(trees::tree_datasets_for(&RegionBox::utm33(market)).is_empty());
     }
 
     /// Each built-in adapter is held to the hosts of its own manifest, not to those of

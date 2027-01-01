@@ -395,7 +395,7 @@ mod tests {
         let cache = CacheDir::new(scratch.path().join("cache"));
         let fi = Finland::with_key(&[], None);
         let area = EstimateArea {
-            region_bbox: RegionBox::in_region_crs(bbox),
+            region_bbox: RegionBox::utm33(bbox),
             map_bbox: bbox,
             today: chrono::NaiveDate::from_ymd_opt(2026, 12, 22).unwrap(),
         };
@@ -403,7 +403,7 @@ mod tests {
         assert_eq!(fi.estimate(&area, &env).len(), 2);
         let items = fi.rasters().unwrap().estimate(
             &EstimateArea {
-                region_bbox: RegionBox::in_region_crs(bbox),
+                region_bbox: RegionBox::utm33(bbox),
                 map_bbox: bbox,
                 today: chrono::NaiveDate::from_ymd_opt(2026, 12, 22).unwrap(),
             },
@@ -495,7 +495,7 @@ mod tests {
         let regions = Registry::default();
         let cache = CacheDir::new(scratch.path().join("cache"));
         let area = FetchArea::new(
-            RegionBox::in_region_crs(BoundingBox {
+            RegionBox::utm33(BoundingBox {
                 min_e: 385_000.0,
                 min_n: 6_672_000.0,
                 max_e: 385_200.0,
@@ -632,7 +632,7 @@ mod tests {
         );
         let items = clouds.estimate(
             &EstimateArea {
-                region_bbox: RegionBox::in_region_crs(bbox),
+                region_bbox: RegionBox::utm33(bbox),
                 map_bbox: bbox,
                 today: chrono::NaiveDate::from_ymd_opt(2026, 12, 23).unwrap(),
             },

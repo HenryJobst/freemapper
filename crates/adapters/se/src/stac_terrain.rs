@@ -616,7 +616,7 @@ mod tests {
         }
 
         fn region_bbox(&self) -> RegionBox {
-            RegionBox::in_region_crs(area())
+            RegionBox::utm33(area())
         }
 
         fn crs(&self) -> Crs {
@@ -713,7 +713,7 @@ mod tests {
             },
             &RasterArea {
                 bbox: area(),
-                region_bbox: RegionBox::in_region_crs(area()),
+                region_bbox: RegionBox::utm33(area()),
             },
         );
         assert!(matches!(inputs.dsm, Some(Ok(HeightInput::PointClouds))));
@@ -988,7 +988,7 @@ mod tests {
         };
         let items = backend().estimate(
             &EstimateArea {
-                region_bbox: RegionBox::in_region_crs(two_km2),
+                region_bbox: RegionBox::utm33(two_km2),
                 map_bbox: two_km2,
                 today: NaiveDate::from_ymd_opt(2026, 11, 27).unwrap(),
             },

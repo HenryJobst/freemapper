@@ -3,6 +3,7 @@
 //! Map area: the polygon a map is generated for.
 
 use crate::crs::{BoundingBox, Crs, LatLon};
+use freemapper_adapter_api::geometry::{Frame, RegionBox};
 
 #[derive(Debug, thiserror::Error)]
 pub enum AreaError {
@@ -132,9 +133,20 @@ impl MapArea {
             .map_err(|e| AreaError::NotAnArea(format!("{e}; edges must not cross")))
     }
 
-    /// The polygon in EPSG:25833.
+    /// The check frame of the area: the grid in which its regions are decided.
+    pub fn frame(&self) -> Frame {
+        Frame::Utm33
+    }
+
+    /// The box that decides the regions: the box around the polygon in the area's check frame,
+    /// grown by `buffer_m`.
+    pub fn region_bbox(&self, buffer_m: f64) -> RegionBox {
+        RegionBox::new(self.projected_bbox().buffered(buffer_m), self.frame())
+    }
+
+    /// The polygon in the area's check frame.
     pub fn projected_polygon(&self) -> geo_types::Polygon<f64> {
-        self.projected_polygon_in(Crs::Utm33)
+        self.projected_polygon_in(self.frame().crs())
     }
 
     /// The polygon in `crs`.
@@ -164,9 +176,9 @@ impl MapArea {
         }
     }
 
-    /// Bounding box of the exterior ring in EPSG:25833.
+    /// Bounding box of the exterior ring in the area's check frame.
     pub fn projected_bbox(&self) -> BoundingBox {
-        self.projected_bbox_in(Crs::Utm33)
+        self.projected_bbox_in(self.frame().crs())
     }
 
     /// Bounds of the polygon in `crs`.
@@ -222,6 +234,14 @@ mod tests {
     use super::*;
 
     const FIXTURE: &str = include_str!("../../../tests/fixtures/clara-zetkin-schule.geojson");
+
+    #[test]
+    fn the_region_box_of_an_area_is_its_buffered_box_in_its_frame() {
+        let area = MapArea::from_geojson(FIXTURE).unwrap();
+        let region = area.region_bbox(20.0);
+        assert_eq!(region.get(), area.projected_bbox().buffered(20.0));
+        assert_eq!(region.frame(), area.frame());
+    }
 
     #[test]
     fn validate_refuses_too_many_corners_quickly() {

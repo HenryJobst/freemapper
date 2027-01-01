@@ -109,3 +109,5 @@ ges = "ges"
 Wege = "Wege"
 Programm = "Programm"
 Assistent = "Assistent"
+# Land Information New Zealand, the survey of New Zealand (#637).
+LINZ = "LINZ"

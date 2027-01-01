@@ -737,7 +737,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(dir.path().to_path_buf());
         let area = EstimateArea {
-            region_bbox: RegionBox::in_region_crs(area()),
+            region_bbox: RegionBox::utm33(area()),
             map_bbox: area(),
             today: NaiveDate::from_ymd_opt(2026, 12, 30).unwrap(),
         };
@@ -767,7 +767,7 @@ mod tests {
         map_bbox.max_e = map_bbox.min_e + 2000.0;
         map_bbox.max_n = map_bbox.min_n + 1000.0;
         let area = EstimateArea {
-            region_bbox: RegionBox::in_region_crs(map_bbox),
+            region_bbox: RegionBox::utm33(map_bbox),
             map_bbox,
             today: NaiveDate::from_ymd_opt(2026, 12, 30).unwrap(),
         };

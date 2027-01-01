@@ -1140,7 +1140,7 @@ mod tests {
         }
 
         fn region_bbox(&self) -> RegionBox {
-            RegionBox::in_region_crs(self.region)
+            RegionBox::utm33(self.region)
         }
 
         fn crs(&self) -> Crs {

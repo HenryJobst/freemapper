@@ -492,7 +492,7 @@ pub(crate) mod tests {
         };
         let items = KartverketRasters::new().estimate(
             &EstimateArea {
-                region_bbox: RegionBox::in_region_crs(b),
+                region_bbox: RegionBox::utm33(b),
                 map_bbox: b,
                 today: chrono::NaiveDate::from_ymd_opt(2026, 12, 22).unwrap(),
             },
@@ -601,7 +601,7 @@ pub(crate) mod tests {
             &self.dir
         }
         fn region_bbox(&self) -> RegionBox {
-            RegionBox::in_region_crs(area())
+            RegionBox::utm33(area())
         }
         fn crs(&self) -> Crs {
             Crs::Utm32

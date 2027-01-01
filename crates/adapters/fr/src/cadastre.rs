@@ -333,7 +333,7 @@ mod tests {
             max_n: 5_362_500.0,
         };
         FetchArea {
-            region_bbox: RegionBox::in_region_crs(bbox),
+            region_bbox: RegionBox::utm33(bbox),
             crs: Crs::Utm31,
             bbox,
         }
