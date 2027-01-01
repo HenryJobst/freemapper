@@ -34,3 +34,19 @@ Probed on 2027-01-01 with anonymous requests. The adapter `trentino` is built on
 hectometres (5 digits), ETRS89 / UTM 32N: `5h612550920` starts at 612500 E, 5092000 N.
 
 The outline of the province is OpenStreetMap relation 45756, simplified.
+
+### Permit notes
+
+Probed on 2027-01-01 (ADR 0334). The zips are `https://siatservices.provincia.tn.it/idt/vector/p_TN_<id>.zip`,
+CC BY 4.0, EPSG:25832.
+
+| Content | Data set id | Notes |
+|---|---|---|
+| ZSC, ZPS (Natura 2000) | `c743e9d8-7055-417e-a47b-269460a83d74`, `39ca8500-d9d5-4a2f-b791-2f574372dea1` | `CODICE`, `DENOMINAZI` |
+| Natural and national parks | `19f69f91-e5bc-435b-840f-9be5a859002d` | `nome` |
+| Provincial nature reserves | `ef4cc49b-83e0-44e8-95f6-44c8ad3ff271` | `nome` |
+| Plots of protected buildings | `dc61e7e4-54fe-432b-b3e2-a69e35bf61e0` | about 10,800 polygons; mapping not complete |
+| Further direct constraints | `d07eb674-8444-4dac-b403-464fdac5249d` | Latin-1; `spec_disp` says whether a record protects |
+| Municipalities | WFS `https://siat.provincia.tn.it/geoserver/wfs`, `stem:ammcom` | `descrizione` |
+
+Local reserves (`riserve locali`) are published as points only and are not read.
