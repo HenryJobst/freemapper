@@ -62,7 +62,7 @@ in OOM oder OCAD.
   [Gebiet in der Desktop-Anwendung wählen](#gebiet-in-der-desktop-anwendung-wählen)), oder über KI-Agenten
   (MCP-Server).
 - Regionen: alle 16 Bundesländer und weitere Länder, siehe [Unterstützte Länder](#unterstützte-länder).
-  Die Datenquellen je Bundesland stehen unter [Regionen](#regionen).
+  Die Datenquellen je Bundesland stehen unter [Regionen](docs/regions/germany.de.md).
 - Kartenarten: Schulhofkarten 1:1000, Sprintkarten 1:500 bis 1:8000 (üblich 1:3000, 1:4000, 1:5000; 1:5000 steht nicht
   in der Norm, freemapper-print warnt dort) und Waldkarten 1:5000 bis 1:25 000 (üblich 1:7500, 1:10 000, 1:15 000).
 - Beispiele: je Bundesland ein fertiges Projekt mit OOM-Karte, OCAD-Ausgangsstand und PDF, siehe
@@ -74,7 +74,7 @@ in OOM oder OCAD.
 |---|---|---|
 | Belgien\* | nutzbar | Schulhof-, Sprint- und Waldkarten für ganz Belgien mit Gelände, Orthofoto und Gebäuden von Digitaal Vlaanderen (Flandern) und UrbIS (Brüssel), ohne Schlüssel. Wallonien: Orthofoto und Gebäude des SPW; das Gelände lädt man selbst herunter. Wege und Landnutzung aus OpenStreetMap. Punktwolken nur in Flandern und nur auf Wunsch; Genehmigungshinweise je Region (Gemeinden, Schutzgebiete, Kulturerbe). [Handbuch](docs/manual/de.md#belgien), [Beispiele](examples/README.de.md#belgien) |
 | Dänemark\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände, Oberflächenmodell und Luftbild von Datafordeler. Braucht einen kostenlosen API-Schlüssel (`FREEMAPPER_DK_TOKEN`). Gebäude und Landnutzung von GeoDanmark, Wege aus OpenStreetMap, Genehmigungshinweise zu Natura-2000-Gebieten und Fortidsminder, noch ohne Punktwolken. [Handbuch](docs/manual/de.md#dänemark), [Beispiele](examples/README.de.md#dänemark) |
-| Deutschland | nutzbar | alle 16 Bundesländer ([Tabelle](#regionen)) |
+| Deutschland | nutzbar | alle 16 Bundesländer ([Tabelle](docs/regions/germany.de.md)) |
 | Emilia-Romagna\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit LiDAR-Gelände (0,5 m, sonst 5 m), Luftbild der offenen Befliegungen der Region, ohne Schlüssel. Gebäude, Wege und Landnutzung aus OpenStreetMap. Noch kein nDOM, keine Punktwolken, keine Genehmigungshinweise. [Handbuch](docs/manual/de.md#emilia-romagna), [Beispiele](examples/README.de.md#italien) |
 | Estland\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände und Oberflächenmodell (1 m) und Luftbild (10 oder 20 cm) des Maa- ja Ruumiamet, in UTM 35N, ohne Schlüssel. Gebäude und Landnutzung aus der Topografischen Datenbank ETAK, Wege aus OpenStreetMap, Vegetation aus Laser-Punktwolken. Mit Genehmigungshinweisen (Schutzgebiete, Denkmäler, Gemeinden). [Handbuch](docs/manual/de.md#estland), [Beispiele](examples/README.de.md#estland) |
 | Finnland\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände (2 m) und Luftbild (25 cm) des Maanmittauslaitos, in UTM 35N. Braucht einen kostenlosen API-Schlüssel (`FREEMAPPER_FI_TOKEN`). Gebäude und Landnutzung aus der Topografischen Datenbank, Wege aus OpenStreetMap, Vegetation aus Laser-Punktwolken, Genehmigungshinweise aus Syke und Museovirasto. [Handbuch](docs/manual/de.md#finnland), [Beispiele](examples/README.de.md#finnland) |
@@ -138,7 +138,7 @@ Aktuelle Version ist [v0.42.0](https://github.com/HenryJobst/freemapper/releases
 freemapper ist noch in Entwicklung.
 
 - **Karten:** Schulhof-, Sprint- und Waldkarten. Welche Länder nutzbar sind, steht unter
-  [Unterstützte Länder](#unterstützte-länder), die Daten je Bundesland unter [Regionen](#regionen).
+  [Unterstützte Länder](#unterstützte-länder), die Daten je Bundesland unter [Regionen](docs/regions/germany.de.md).
 - **Ausgaben:** Karte für OpenOrienteering Mapper, auf Wunsch PDF, Trainingskarte, OCAD-Ausgangsstand und
   [Hinweise zu Genehmigungen](docs/manual/de.md#12-hinweise-zu-genehmigungen) (keine Rechtsauskunft).
 - **Sprachen:** Deutsch, Englisch, Polnisch und 18 weitere, die maschinell entworfen sind; Korrekturen sind
@@ -311,7 +311,7 @@ Oder das Gebiet auf der Karte wählen, [im Browser](#gebiet-im-browser-wählen) 
   zuständigen Bundeslandes, die ALKIS-Gebäude und -Nutzung sowie den OSM-Auszug des Bundeslandes von Geofabrik
   (beim ersten Mal in Deutschland etwa 20 bis 500 MB, in anderen Ländern bis 1,4 GB, danach nur, wenn er mehr als 7 Tage alt ist) in den Zwischenspeicher.
   Neu geladen wird nur, was neu veröffentlicht wurde; `--offline` nutzt nur bereits geladene Daten.
-  Woher die Daten je Bundesland kommen, steht unter [Regionen](#regionen).
+  Woher die Daten je Bundesland kommen, steht unter [Regionen](docs/regions/germany.de.md).
 - `freemapper derive <ordner>` – berechnet daraus Luftbild, Schummerung, Hangneigung, lokales Relief
   und das nDOM (Höhe über Grund: Hecken, Mauern, Bäume, Spielgeräte) als Vorlagen sowie Höhenlinien
   (Schulhof 1 m, Sprint 2 m; jede fünfte als Zählkurve), kleine Kuppen, Senken, Erdböschungen und
@@ -394,33 +394,6 @@ freemapper init vorstadt --geojson tests/fixtures/strausberg-vorstadt-sprint.geo
   --title "Strausberg Vorstadt"
 freemapper run vorstadt
 ```
-
-## Regionen
-
-| Bundesland | Daten | nDOM-Vorlage | Hinweise |
-|---|---|---|---|
-| Brandenburg | LGB, auch das vollständige ALKIS; Stadtbäume von Potsdam und Frankfurt (Oder) | Laser-nDOM, 0,2 m | Mauern, Zäune, Hecken und Brücken aus dem vollständigen ALKIS und die Bäume von Potsdam und Frankfurt (Oder) |
-| Berlin | LGB, ALKIS, Baumkataster, K5, Straßenbefahrung und Register vom Geoportal Berlin | aus dem bildbasierten Oberflächenmodell, 0,2 m | Plätze nur als Kandidaten; Überdachungen als Kartenobjekte; Treppen, Mauern, Zäune, Hecken, Bäume und weiteres Straßenzubehör als Kandidaten; Karte 1:5000 (K5) als Vorlage |
-| Sachsen | GeoSN | DOM1 − DGM1, 1 m | Plätze nur als Kandidaten; Straßenflächen mit Grünstreifen; Bäume aus dem Baumkataster von Leipzig |
-| Sachsen-Anhalt | LVermGeo | DOM1 − DGM1, 1 m | Karte in UTM-Zone 32 (EPSG:25832); Plätze nur als Kandidaten; Felswände, Quellen, Dämme und weitere Einzelobjekte als Kandidaten aus dem Landschaftsmodell (ATKIS Basis-DLM) |
-| Hamburg | LGV | bDOM − DGM1, 1 m (Stand 2022) | Karte in UTM-Zone 32 (EPSG:25832); Höhenmodelle älter als das Luftbild (2026); Straßenbäume mit Kronendurchmesser; Geländer, Zäune, Mauern, Bordsteine und Treppen aus der Feinkartierung |
-| Hessen | HVBG (auch das vollständige ALKIS und das Landschaftsmodell) | DOM1 − DGM1, 1 m (Laserscan) | Karte in UTM-Zone 32 (EPSG:25832); Luftbild im Sommer beflogen; Plätze nur als Kandidaten; vermessene Treppen aus dem ALKIS; Einzelobjekte aus dem Landschaftsmodell als Kandidaten; Bäume aus dem Baumkataster von Frankfurt am Main |
-| Schleswig-Holstein | LVermGeo SH | bDOM − DGM1, 1 m (bildbasiert) | Karte in UTM-Zone 32 (EPSG:25832); Luftbild je nach Gebiet unbelaubt oder belaubt; Oberflächenmodell als ganze Kacheln (105 MB je km²); Wälle, Wasserläufe und Fahrwege als Kandidaten; Bäume aus Lübeck, Kiel und Norderstedt |
-| Mecklenburg-Vorpommern | LAiV M-V (auch das vollständige ALKIS und das Landschaftsmodell) | DOM1 − DGM1, 1 m | Luftbild als Farbpalette (256 Farben); Höhenmodelle nur innerhalb der Landeskacheln; Treppen, Mauern und Brücken aus dem vollständigen ALKIS |
-| Nordrhein-Westfalen | Geobasis NRW (auch das vollständige ALKIS) | DOM1 − DGM1, 1 m (Laserscan) | Karte in UTM-Zone 32 (EPSG:25832); OSM aus den Auszügen der Regierungsbezirke; Mauern, Treppen, Brücken und Einzelbäume aus dem ALKIS; Bäume aus den Baumkatastern von Köln und Dortmund |
-| Niedersachsen | LGLN (auch das vollständige ALKIS) | DOM1 − DGM1, 1 m (Laserscan) | Karte in UTM-Zone 32 (EPSG:25832); Oberflächenmodell oft Jahre älter als das Luftbild; Brücken, Brunnen und Mauern aus dem vollständigen ALKIS |
-| Rheinland-Pfalz | LVermGeo RP (auch das Landschaftsmodell) | DOM1 − DGM1, 1 m (Laserscan) | Karte in UTM-Zone 32 (EPSG:25832); Luftbild im Sommer beflogen (als Flugdatum gilt das Erstellungsdatum), jenseits der Landesgrenze weiß; Denkmäler, Wasserläufe und Waldwege als Kandidaten aus dem Landschaftsmodell |
-| Saarland | LVGL | DOM1 − DGM1, 1 m (Laserscan 2025) | Karte in UTM-Zone 32 (EPSG:25832); Höhenmodelle als 1-km-Kacheln aus den Landkreis-Archiven; Vorlagen jenseits der Landesgrenze leer |
-| Baden-Württemberg | LGL | nDOM1, 1 m (aus den Luftbildern eines Sommerflugs) | Karte in UTM-Zone 32 (EPSG:25832); Höhenmodelle als 1-km-Kacheln aus den 2-km-Archiven; Luftbild jenseits der Landesgrenze weiß; das Kataster kennt keine Überdachungen |
-| Bremen | Landesamt GeoInformation Bremen, auch das vollständige ALKIS | DOM1 − DGM1, 1 m (Laserscan 2017, Bremerhaven 2015) | Karte in UTM-Zone 32 (EPSG:25832); Höhenmodelle acht bis zehn Jahre älter als das Luftbild; Luftbild jenseits der Landesgrenze weiß, Vorlagen dort leer; Treppen, Stützmauern und Brücken aus dem ALKIS |
-| Bayern | Bayerische Vermessungsverwaltung; Gebäude aus den LoD2-Kacheln, Nutzung aus den Dateien der Kreise | DOM20 − DGM1, auf 1 m verkleinert (aus den Luftbildern des Bildflugs) | Karte in UTM-Zone 32 (EPSG:25832), auch östlich von 12° O; das Kataster hat keinen Dienst, freemapper lädt Dateien: Gebäude 3 bis 160 MB je 2-km-Kachel, Nutzung 2 bis 13 MB je Kreis, Oberflächenmodell etwa 45 MB je km²; keine Treppen, Mauern und Böschungen aus dem Kataster |
-| Thüringen | TLBG (GDI-Th), CC BY 4.0; Gebäude und Landnutzung aus dem vereinfachten ALKIS (WFS) | DOM1 und DGM1, 1 m (Laserscan 2014 bis 2025) | Karte in UTM-Zone 32 (EPSG:25832); Höhenmodelle als 1-km-Kacheln, je Kachel aus der neuesten Befliegung (2020 bis 2025, sonst 2014 bis 2019); das Oberflächenmodell stammt aus derselben Befliegung wie das Gelände; Luftbild und Vorlagen jenseits der Landesgrenze leer (ADR 0299) |
-
-In jedem Bundesland außer Sachsen und Sachsen-Anhalt sind die ALKIS-Überdachungen Kartenobjekte und die
-Durchfahrten Kandidaten. An einer Grenze zwischen Bundesländern fragt freemapper das Kataster beider Bundesländer ab und liest beide
-OSM-Auszüge; Luftbild und Gelände kommen aus dem Bundesland, in dem die Mitte des Kartengebiets liegt. Mehr dazu im
-[Handbuch, Kapitel 13](docs/manual/de.md#13-regionen-und-grenzgebiete). Ein Beispielprojekt je Bundesland liegt unter
-[`examples/`](https://github.com/HenryJobst/freemapper/tree/main/examples/).
 
 ## Karte als PDF
 
