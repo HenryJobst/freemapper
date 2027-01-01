@@ -4,7 +4,7 @@
 
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::geometry::RegionBox;
-use freemapper_adapter_api::geometry::{contains_point_in, map_crs_in, within_margin};
+use freemapper_adapter_api::geometry::{Frame, contains_point_in, map_crs_in, within_margin};
 use freemapper_adapter_api::info::{Country, Coverage};
 use freemapper_adapter_api::registry::Registry;
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
@@ -69,7 +69,10 @@ fn warsaw_is_inside_the_boundary() {
     let adapter = registry.get("polska").unwrap();
     for (lat, lon) in [(52.2297, 21.0122), (54.352, 18.6466), (50.0647, 19.945)] {
         let (e, n) = point(lat, lon);
-        assert!(contains_point_in(adapter, e, n), "{lat} {lon}");
+        assert!(
+            contains_point_in(adapter, Frame::Utm33, e, n),
+            "{lat} {lon}"
+        );
     }
 }
 
@@ -79,7 +82,10 @@ fn berlin_and_prague_are_outside() {
     let adapter = registry.get("polska").unwrap();
     for (lat, lon) in [(52.52, 13.405), (50.0755, 14.4378), (53.55, 9.99)] {
         let (e, n) = point(lat, lon);
-        assert!(!contains_point_in(adapter, e, n), "{lat} {lon}");
+        assert!(
+            !contains_point_in(adapter, Frame::Utm33, e, n),
+            "{lat} {lon}"
+        );
     }
 }
 
@@ -97,11 +103,11 @@ fn border_towns_of_the_neighbours_are_outside() {
         ("Český Těšín", 49.750, 18.620),
     ] {
         let (e, n) = point(lat, lon);
-        assert!(!contains_point_in(adapter, e, n), "{name}");
+        assert!(!contains_point_in(adapter, Frame::Utm33, e, n), "{name}");
     }
     for (name, lat, lon) in [("Słubice", 52.350, 14.560), ("Cieszyn", 49.750, 18.630)] {
         let (e, n) = point(lat, lon);
-        assert!(contains_point_in(adapter, e, n), "{name}");
+        assert!(contains_point_in(adapter, Frame::Utm33, e, n), "{name}");
     }
 }
 

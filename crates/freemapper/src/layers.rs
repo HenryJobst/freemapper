@@ -15,7 +15,7 @@ use freemapper_adapter_api::rasters::{ManualRasterFile, ProviderInfo, RasterKind
 use crate::adapters::registry;
 use crate::area::MapArea;
 use crate::build::candidate_layers::CandidateLayer;
-use crate::crs::{BoundingBox, LatLon, ProjectedPoint, utm33_inverse};
+use crate::crs::{BoundingBox, LatLon, ProjectedPoint};
 use crate::fetch::Product;
 use crate::fetch::{Cache, Fetcher};
 use crate::project::{
@@ -332,7 +332,11 @@ pub fn preview_area(
         .iter()
         .filter_map(|tile| {
             let b = tile.bounds_km(km);
-            let corner = |easting, northing| utm33_inverse(ProjectedPoint { easting, northing });
+            let corner = |easting, northing| {
+                bbox.frame()
+                    .crs()
+                    .inverse(ProjectedPoint { easting, northing })
+            };
             Some(TileOutline {
                 name: tile.name(),
                 corners: [

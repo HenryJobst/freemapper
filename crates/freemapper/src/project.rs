@@ -1529,9 +1529,10 @@ pub(crate) fn check_area(
     // extracts end at its border, so an area that reaches over the border would be half made
     // (ADR 0164). A map centred in Germany with a strip abroad still gets its warning.
     if (region.info().coverage != Coverage::Full || region.info().country != Country::De)
-        && (ground_reaches_beyond_coverage_in(registry(), ground)
+        && (ground_reaches_beyond_coverage_in(registry(), ground, bbox.frame())
             || registry().adapters().any(|other| {
-                other.info().country != region.info().country && ground_overlaps_in(other, ground)
+                other.info().country != region.info().country
+                    && ground_overlaps_in(other, ground, bbox.frame())
             }))
     {
         return Err(ProjectError::AreaCrossesCountry);
@@ -1598,7 +1599,8 @@ fn beside_another_country(region_bbox: &RegionBox, ground: &geo_types::Polygon<f
     !no_cadastre(region_bbox)
         && raster_region_in(registry(), region_bbox).is_some_and(|home| {
             registry().adapters().any(|adapter| {
-                adapter.info().country != home.info().country && ground_overlaps_in(adapter, ground)
+                adapter.info().country != home.info().country
+                    && ground_overlaps_in(adapter, ground, region_bbox.frame())
             })
         })
 }
@@ -1813,7 +1815,7 @@ fn fetch_project_parts(
     let ground = map_ground(&bbox, crs, region_bbox.frame())
         .unwrap_or_else(|| rectangle(&region_bbox.get()));
     if beside_another_country(&region_bbox, &ground)
-        || ground_reaches_beyond_coverage_in(registry(), &ground)
+        || ground_reaches_beyond_coverage_in(registry(), &ground, region_bbox.frame())
     {
         progress(note!("warning-beyond-coverage"));
     }

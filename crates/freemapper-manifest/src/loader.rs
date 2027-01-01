@@ -370,6 +370,8 @@ pub fn sharing_ground(registry: &Registry, adapter: &dyn RegionAdapter) -> Vec<S
         .adapters()
         // An adapter that replaces a built-in one does not share ground with its predecessor.
         .filter(|other| other.info().id != adapter.info().id)
+        // Boundaries of two check frames cannot be compared.
+        .filter(|other| other.frame() == adapter.frame())
         .filter(|other| {
             // The box first: the boundary of an adapter far away is not even parsed.
             let theirs = other.bounds();
