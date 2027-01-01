@@ -17599,7 +17599,7 @@
     },
     {
       "author": "Zeeshan Ali Khan <zeeshanak@gnome.org>",
-      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#zbus@5.19.2",
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#zbus@5.19.3",
       "description": "API for D-Bus communication",
       "externalReferences": [
         {
@@ -17610,7 +17610,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "ab2f4ff70bd33dde7eeb4f4cc8d227d919fdbb45227c26ea72e4e343fb9ffd7b"
+          "content": "02fe17943936ef422f1e867126531aff27e0380c0d7e4485deb083601536085b"
         }
       ],
       "licenses": [
@@ -17619,14 +17619,14 @@
         }
       ],
       "name": "zbus",
-      "purl": "pkg:cargo/zbus@5.19.2",
+      "purl": "pkg:cargo/zbus@5.19.3",
       "scope": "required",
       "type": "library",
-      "version": "5.19.2"
+      "version": "5.19.3"
     },
     {
       "author": "Marc-Andr\u00e9 Lureau <marcandre.lureau@redhat.com>, Zeeshan Ali Khan <zeeshanak@gnome.org>",
-      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#zbus_macros@5.19.2",
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#zbus_macros@5.19.3",
       "description": "proc-macros for zbus",
       "externalReferences": [
         {
@@ -17637,7 +17637,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "c7c03dd632319a517712c52b4839b3ea69b4fe702dc4d695886db808dc5307bd"
+          "content": "3d49a8f2c32a21402df58d0ac294716baf057c957baddef07664074211a2c7cf"
         }
       ],
       "licenses": [
@@ -17646,10 +17646,10 @@
         }
       ],
       "name": "zbus_macros",
-      "purl": "pkg:cargo/zbus_macros@5.19.2",
+      "purl": "pkg:cargo/zbus_macros@5.19.3",
       "scope": "required",
       "type": "library",
-      "version": "5.19.2"
+      "version": "5.19.3"
     },
     {
       "author": "Zeeshan Ali Khan <zeeshanak@gnome.org>",
@@ -18836,7 +18836,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#futures-lite@2.7.0",
         "registry+https://github.com/rust-lang/crates.io-index#futures-util@0.3.34",
         "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.230",
-        "registry+https://github.com/rust-lang/crates.io-index#zbus@5.19.2"
+        "registry+https://github.com/rust-lang/crates.io-index#zbus@5.19.3"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#accesskit_unix@0.24.1"
     },
@@ -19141,7 +19141,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#enumflags2@0.7.12",
         "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.230",
         "registry+https://github.com/rust-lang/crates.io-index#static_assertions@1.1.0",
-        "registry+https://github.com/rust-lang/crates.io-index#zbus@5.19.2",
+        "registry+https://github.com/rust-lang/crates.io-index#zbus@5.19.3",
         "registry+https://github.com/rust-lang/crates.io-index#zbus-lockstep@0.5.2",
         "registry+https://github.com/rust-lang/crates.io-index#zbus-lockstep-macros@0.5.2",
         "registry+https://github.com/rust-lang/crates.io-index#zbus_names@4.3.5",
@@ -19153,7 +19153,7 @@
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#atspi-common@0.13.0",
         "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.230",
-        "registry+https://github.com/rust-lang/crates.io-index#zbus@5.19.2"
+        "registry+https://github.com/rust-lang/crates.io-index#zbus@5.19.3"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#atspi-proxies@0.13.0"
     },
@@ -19738,7 +19738,7 @@
     {
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#libc@0.2.191",
-        "registry+https://github.com/rust-lang/crates.io-index#windows-sys@0.52.0"
+        "registry+https://github.com/rust-lang/crates.io-index#windows-sys@0.59.0"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#errno@0.3.14"
     },
@@ -21512,7 +21512,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#errno@0.3.14",
         "registry+https://github.com/rust-lang/crates.io-index#libc@0.2.191",
         "registry+https://github.com/rust-lang/crates.io-index#linux-raw-sys@0.12.1",
-        "registry+https://github.com/rust-lang/crates.io-index#windows-sys@0.52.0"
+        "registry+https://github.com/rust-lang/crates.io-index#windows-sys@0.59.0"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#rustix@1.1.6"
     },
@@ -21889,7 +21889,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#getrandom@0.4.3",
         "registry+https://github.com/rust-lang/crates.io-index#once_cell@1.21.4",
         "registry+https://github.com/rust-lang/crates.io-index#rustix@1.1.6",
-        "registry+https://github.com/rust-lang/crates.io-index#windows-sys@0.52.0"
+        "registry+https://github.com/rust-lang/crates.io-index#windows-sys@0.59.0"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#tempfile@3.27.0"
     },
@@ -22553,7 +22553,7 @@
     },
     {
       "dependsOn": [
-        "registry+https://github.com/rust-lang/crates.io-index#windows-sys@0.52.0"
+        "registry+https://github.com/rust-lang/crates.io-index#windows-sys@0.59.0"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#winapi-util@0.1.11"
     },
@@ -22881,11 +22881,11 @@
         "registry+https://github.com/rust-lang/crates.io-index#uuid@1.26.1",
         "registry+https://github.com/rust-lang/crates.io-index#windows-sys@0.61.2",
         "registry+https://github.com/rust-lang/crates.io-index#winnow@1.0.5",
-        "registry+https://github.com/rust-lang/crates.io-index#zbus_macros@5.19.2",
+        "registry+https://github.com/rust-lang/crates.io-index#zbus_macros@5.19.3",
         "registry+https://github.com/rust-lang/crates.io-index#zbus_names@4.3.5",
         "registry+https://github.com/rust-lang/crates.io-index#zvariant@5.15.2"
       ],
-      "ref": "registry+https://github.com/rust-lang/crates.io-index#zbus@5.19.2"
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#zbus@5.19.3"
     },
     {
       "dependsOn": [
@@ -22897,7 +22897,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#zvariant@5.15.2",
         "registry+https://github.com/rust-lang/crates.io-index#zvariant_utils@4.2.1"
       ],
-      "ref": "registry+https://github.com/rust-lang/crates.io-index#zbus_macros@5.19.2"
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#zbus_macros@5.19.3"
     },
     {
       "dependsOn": [
