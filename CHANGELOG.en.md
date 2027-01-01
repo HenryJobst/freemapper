@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- Linux: the window of `freemapper gui` uses a newer version of the D-Bus library `zbus` (5.19.3). In the old one a request of another program could block the accessibility connection for good (RUSTSEC-2026-0752).
+
 ### Changed
 
 - The examples overview is ordered like the website: all countries alphabetically in [`examples/README.en.md`](examples/README.en.md), the 16 states and the MTBO maps on the page [Examples from Germany](examples/germany.en.md). `international.en.md` only points there.
