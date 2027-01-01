@@ -26,14 +26,6 @@ pub const CONTROL_KEY: &str = "freemapper:control";
 /// ruling (2026-11-10).
 pub const SAME_KIND_M: f64 = 25.0;
 
-fn tag<'a>(object: &'a MapObject, key: &str) -> Option<&'a str> {
-    object
-        .tags
-        .iter()
-        .find(|(k, _)| k == key)
-        .map(|(_, v)| v.as_str())
-}
-
 /// `objects` without the control sites that have a site of the same kind within [`SAME_KIND_M`].
 /// Other objects, and all objects of a map without control sites, pass unchanged and in order.
 /// `scale_denominator` turns map units (1/1000 mm on paper) into ground metres.
@@ -44,7 +36,7 @@ pub fn drop_ambiguous(objects: Vec<MapObject>, scale_denominator: u32) -> Vec<Ma
         .iter()
         .enumerate()
         .filter_map(|(i, o)| {
-            let kind = tag(o, CONTROL_KEY)?;
+            let kind = o.tag(CONTROL_KEY)?;
             let MapObjectKind::Point { .. } = o.kind else {
                 return None;
             };
@@ -101,7 +93,7 @@ mod tests {
     fn ids(objects: &[MapObject]) -> Vec<&str> {
         objects
             .iter()
-            .map(|o| tag(o, "freemapper:source_id").unwrap())
+            .map(|o| o.tag("freemapper:source_id").unwrap())
             .collect()
     }
 

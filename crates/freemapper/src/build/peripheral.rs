@@ -107,10 +107,7 @@ fn sheet_tags() -> Vec<(String, String)> {
 /// Whether a sheet object belongs to the scale bar (the graphic bar with ticks and labels, not
 /// the scale number in the title block).
 pub fn is_scale_bar(object: &MapObject) -> bool {
-    object
-        .tags
-        .iter()
-        .any(|(k, v)| k == SHEET_ROLE_KEY && v == SCALE_BAR_ROLE)
+    object.has_tag(SHEET_ROLE_KEY, SCALE_BAR_ROLE)
 }
 
 fn source_tags(source: &str) -> Vec<(String, String)> {

@@ -583,7 +583,7 @@ pub fn drop_points_in_water(
     objects
         .into_iter()
         .filter(|object| {
-            let is_point = matches!(object.kind, MapObjectKind::Point { .. });
+            let is_point = object.is_point();
             if object.symbol_id != point_id
                 || !is_point
                 || !(from_osm(object) || cadastre_fountain(object))
@@ -642,7 +642,7 @@ pub fn drop_fountains_in_osm_basins(
     let kept = objects
         .into_iter()
         .filter(|object| {
-            let is_point = matches!(object.kind, MapObjectKind::Point { .. });
+            let is_point = object.is_point();
             if object.symbol_id != point_id || !is_point || !cadastre_fountain(object) {
                 return true;
             }
@@ -662,14 +662,7 @@ pub fn drop_fountains_in_osm_basins(
             else {
                 return true;
             };
-            let tag = |key: &str| {
-                object
-                    .tags
-                    .iter()
-                    .find(|(k, _)| k == key)
-                    .map(|(_, v)| v.as_str())
-                    .unwrap_or_default()
-            };
+            let tag = |key: &str| object.tag(key).unwrap_or_default();
             named.push((
                 basin,
                 format!(
@@ -700,10 +693,7 @@ fn cadastre_fountain(object: &MapObject) -> bool {
 }
 
 fn from_osm(object: &MapObject) -> bool {
-    object
-        .tags
-        .iter()
-        .any(|(k, v)| k == "freemapper:source" && v == "osm")
+    object.has_tag("freemapper:source", "osm")
 }
 
 /// The area of an area object in the map's CRS, with its holes: an OSM multipolygon relation is
@@ -719,7 +709,7 @@ mod tests {
     use crate::crs::{Crs, LatLon, ProjectedPoint};
     use crate::map_kind::MapKind;
     use crate::omap::MapObjectKind;
-    use crate::omap::coord::{FLAG_CLOSE, FLAG_HOLE};
+    use crate::omap::coord::FLAG_HOLE;
     use geo::Centroid as _;
     use geo_types::{LineString, Polygon};
 
@@ -794,27 +784,12 @@ mod tests {
             .count()
     }
 
-    fn is_closed(object: &MapObject) -> bool {
-        object
-            .coords
-            .last()
-            .is_some_and(|c| c.flags == FLAG_HOLE | FLAG_CLOSE)
-    }
-
     fn projected(f: &Fixture, object: &MapObject) -> Vec<ProjectedPoint> {
         object
             .coords
             .iter()
             .map(|c| f.georef.map_to_projected(*c))
             .collect()
-    }
-
-    fn tag<'a>(object: &'a MapObject, key: &str) -> Option<&'a str> {
-        object
-            .tags
-            .iter()
-            .find(|(k, _)| k == key)
-            .map(|(_, v)| v.as_str())
     }
 
     #[test]
@@ -845,7 +820,7 @@ mod tests {
             );
             assert_eq!(fills[0].kind, MapObjectKind::Path);
             assert_eq!(rings(fills[0]), 1);
-            assert!(is_closed(banks[0]), "a pond's bank line is closed");
+            assert!(banks[0].is_closed(), "a pond's bank line is closed");
             assert_eq!(banks[0].coords.len(), 5);
             assert!((objects.union.unsigned_area() - 1200.0).abs() < 1e-6);
         }
@@ -1058,7 +1033,7 @@ mod tests {
         // River: the north and the south bank; lake: one line from the north to the east edge.
         assert_eq!(banks.len(), 3);
         for bank in &banks {
-            assert!(!is_closed(bank), "a cut-off ring is open");
+            assert!(!bank.is_closed(), "a cut-off ring is open");
             let points = projected(&f, bank);
             for pair in points.windows(2) {
                 let on_edge =
@@ -1106,7 +1081,7 @@ mod tests {
         assert_eq!(rings(fills[0]), 2, "the island is a hole");
         assert_eq!(fills[0].coords.len(), 10);
         assert_eq!(banks.len(), 2, "shore and island");
-        assert!(banks.iter().all(|b| is_closed(b)));
+        assert!(banks.iter().all(|b| b.is_closed()));
     }
 
     #[test]
@@ -1249,7 +1224,7 @@ mod tests {
         let fills = with_code(&objects.map, &set, "301.1");
         assert_eq!(fills.len(), 1, "one body of water");
         assert_eq!(
-            tag(fills[0], "freemapper:source_id"),
+            fills[0].tag("freemapper:source_id"),
             Some("DEBBAL01;DEBBAL02")
         );
         assert_eq!(objects.union.0.len(), 1);
@@ -1293,7 +1268,7 @@ mod tests {
         assert!(whole.candidates.is_empty() && small.candidates.is_empty());
         assert!((whole.union.unsigned_area() - small.union.unsigned_area()).abs() < 1e-3);
         assert_eq!(
-            tag(&whole.map[0], "freemapper:source_id"),
+            whole.map[0].tag("freemapper:source_id"),
             Some("DEBBAL01;DEBBAL02")
         );
         // About 0.1 s in a debug build; the whole parcels took twice as long before the cut.
@@ -1323,7 +1298,7 @@ mod tests {
         assert!(objects.candidates.is_empty());
         let fills = with_code(&objects.map, &set, "301.1");
         assert_eq!(fills.len(), 1);
-        assert_eq!(tag(fills[0], "freemapper:source_id"), Some("DEBBAL01"));
+        assert_eq!(fills[0].tag("freemapper:source_id"), Some("DEBBAL01"));
         assert_eq!(with_code(&objects.map, &set, "301.6").len(), 1);
         // The union is what is drawn: the stream, not the lake's sliver.
         assert!(
@@ -1401,7 +1376,7 @@ mod tests {
         assert_eq!(with_code(&objects.candidates, &set, "301.6").len(), 1);
         assert_eq!(objects.candidates.len(), 2);
         assert_eq!(
-            tag(&objects.candidates[0], "freemapper:source_id"),
+            objects.candidates[0].tag("freemapper:source_id"),
             Some("DEBBAL01;DEBBAL02")
         );
         assert!(
@@ -1474,7 +1449,7 @@ mod tests {
         for code in ["301.1", "301.6"] {
             let river = with_code(&objects.map, &set, code)
                 .into_iter()
-                .find(|o| tag(o, "freemapper:source_id") != Some("DEHHAL03"))
+                .find(|o| o.tag("freemapper:source_id") != Some("DEHHAL03"))
                 .unwrap();
             let tags: Vec<(&str, &str)> = river
                 .tags
@@ -1486,10 +1461,10 @@ mod tests {
         let harbour = objects
             .map
             .iter()
-            .find(|o| tag(o, "freemapper:source_id") == Some("DEHHAL03"))
+            .find(|o| o.tag("freemapper:source_id") == Some("DEHHAL03"))
             .unwrap();
-        assert_eq!(tag(harbour, "freemapper:nutzart"), Some("Hafenbecken"));
-        assert_eq!(tag(harbour, "freemapper:currency"), None);
+        assert_eq!(harbour.tag("freemapper:nutzart"), Some("Hafenbecken"));
+        assert_eq!(harbour.tag("freemapper:currency"), None);
     }
 
     #[test]
@@ -1561,18 +1536,18 @@ mod tests {
         let banks = with_code(&objects.map, &set, "301.6");
         assert_eq!(fills.len(), 1);
         assert_eq!(
-            tag(fills[0], "freemapper:nutzart"),
+            fills[0].tag("freemapper:nutzart"),
             Some("Stehendes Gewässer / Teich")
         );
         assert_eq!(
-            tag(fills[0], "freemapper:source_id"),
+            fills[0].tag("freemapper:source_id"),
             Some(pond.oid.as_str())
         );
-        assert_eq!(tag(fills[0], "freemapper:currency"), Some("2011-09-16"));
+        assert_eq!(fills[0].tag("freemapper:currency"), Some("2011-09-16"));
         // The pond has an island.
         assert_eq!(rings(fills[0]), 2);
         assert_eq!(banks.len(), 2);
-        assert!(banks.iter().all(|b| is_closed(b)));
+        assert!(banks.iter().all(|b| b.is_closed()));
         assert!(objects.candidates.is_empty());
     }
 
@@ -1945,12 +1920,7 @@ mod tests {
             kept,
             vec![objects[2].clone(), objects[3].clone(), objects[5].clone()]
         );
-        let also = basins[0]
-            .tags
-            .iter()
-            .find(|(k, _)| k == "freemapper:also")
-            .map(|(_, v)| v.as_str())
-            .unwrap();
+        let also = basins[0].tag("freemapper:also").unwrap();
         assert_eq!(
             also,
             "geoportal-berlin/zierbrunnen/in; geoportal-berlin/zierbrunnen/edge; \

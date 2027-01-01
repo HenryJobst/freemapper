@@ -1180,16 +1180,8 @@ mod tests {
         (a.0 - b.0).abs() < 0.05 && (a.1 - b.1).abs() < 0.05
     }
 
-    fn tag<'a>(object: &'a MapObject, key: &str) -> Option<&'a str> {
-        object
-            .tags
-            .iter()
-            .find(|(k, _)| k == key)
-            .map(|(_, v)| v.as_str())
-    }
-
     fn direction(object: &MapObject) -> Option<&str> {
-        tag(object, "freemapper:direction")
+        object.tag("freemapper:direction")
     }
 
     #[test]
@@ -1272,7 +1264,7 @@ mod tests {
             assert_eq!(direction(&found[0]), Some("guessed"));
             // 6 m wide at 1:4000: the widest footprint (4 m), not yet wide (12 m).
             assert_eq!(code(kind, &found[0]), "532.9");
-            assert_eq!(tag(&found[0], "freemapper:size"), None);
+            assert_eq!(found[0].tag("freemapper:size"), None);
         }
     }
 
@@ -1391,7 +1383,7 @@ mod tests {
                 );
                 assert!((from.0 - to.0).abs() < 0.05, "{from:?} → {to:?}");
                 assert_eq!(code(kind, o), "532.9");
-                assert_eq!(tag(o, "freemapper:size"), Some("wide"));
+                assert_eq!(o.tag("freemapper:size"), Some("wide"));
                 assert_eq!(direction(o), None);
                 from.0
             })
@@ -1407,7 +1399,7 @@ mod tests {
         // 12 m (3 × 4 m) is not wide yet: one line.
         let found = objects(kind, &[rect_stair(12.0, 5.3)], Some(&north));
         assert_eq!(found.len(), 1);
-        assert_eq!(tag(&found[0], "freemapper:size"), None);
+        assert_eq!(found[0].tag("freemapper:size"), None);
     }
 
     #[test]
@@ -1480,11 +1472,11 @@ mod tests {
             assert_eq!(code(kind, &found[0]), "532.8");
             assert_eq!(direction(&found[0]), None);
             assert_eq!(
-                tag(&found[0], "freemapper:source"),
+                found[0].tag("freemapper:source"),
                 Some("geoportal-berlin/bauwerke-linien")
             );
-            assert_eq!(tag(&found[0], "freemapper:source_id"), Some("A0"));
-            assert_eq!(tag(&found[0], "freemapper:alkis"), Some("Freitreppe"));
+            assert_eq!(found[0].tag("freemapper:source_id"), Some("A0"));
+            assert_eq!(found[0].tag("freemapper:alkis"), Some("Freitreppe"));
             let [from, to] = ends(kind, &found[1]);
             assert!(
                 (from.0 - 21.0).abs() < 0.05 && (to.0 - 21.0).abs() < 0.05,
@@ -1535,23 +1527,23 @@ mod tests {
         ];
         let found = objects_with_survey(kind, &[], &[], &survey, None, &[]);
         assert_eq!(found.len(), 3, "{found:?}");
-        assert_eq!(tag(&found[0], "berlin:trs"), Some("5"));
-        assert_eq!(tag(&found[1], "berlin:trs"), None);
-        assert_eq!(tag(&found[0], "berlin:layer"), Some("cc_treppe"));
+        assert_eq!(found[0].tag("berlin:trs"), Some("5"));
+        assert_eq!(found[1].tag("berlin:trs"), None);
+        assert_eq!(found[0].tag("berlin:layer"), Some("cc_treppe"));
         assert_eq!(
-            tag(&found[0], "freemapper:source"),
+            found[0].tag("freemapper:source"),
             Some("geoportal-berlin/sb-treppe")
         );
         assert_eq!(
-            tag(&found[0], "freemapper:source_id"),
+            found[0].tag("freemapper:source_id"),
             Some("Fl_20150416_163")
         );
         // The survey date is the currency; an unreadable id gives the dataset date, guessed.
-        assert_eq!(tag(&found[0], "freemapper:currency"), Some("2015-04-16"));
-        assert_eq!(tag(&found[1], "freemapper:currency"), Some("2014-07-16"));
-        assert_eq!(tag(&found[2], "freemapper:currency"), Some("2014-01-01"));
-        assert_eq!(tag(&found[2], "freemapper:currency_guessed"), Some("yes"));
-        assert_eq!(tag(&found[0], "freemapper:currency_guessed"), None);
+        assert_eq!(found[0].tag("freemapper:currency"), Some("2015-04-16"));
+        assert_eq!(found[1].tag("freemapper:currency"), Some("2014-07-16"));
+        assert_eq!(found[2].tag("freemapper:currency"), Some("2014-01-01"));
+        assert_eq!(found[2].tag("freemapper:currency_guessed"), Some("yes"));
+        assert_eq!(found[0].tag("freemapper:currency_guessed"), None);
         // Width 2 m at 1:4000, 125 % symbols: the same footprint rule as the ALKIS stairs.
         assert_eq!(
             code(kind, &found[0]),
@@ -1570,12 +1562,12 @@ mod tests {
         let found = objects_with_survey(kind, &[], &[], &survey, None, &[]);
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(["532.6", "532.7", "532.8", "532.9"].contains(&code(kind, &found[0]).as_str()));
-        assert_eq!(tag(&found[0], "berlin:trs"), Some("5"));
+        assert_eq!(found[0].tag("berlin:trs"), Some("5"));
         // ALKIS wins here as well.
         let found = objects_with_survey(kind, &[rect_stair(0.8, 3.0)], &[], &survey, None, &[]);
         assert_eq!(found.len(), 1);
         assert_eq!(
-            tag(&found[0], "freemapper:also"),
+            found[0].tag("freemapper:also"),
             Some("geoportal-berlin/sb-treppe/Fl_20150416_163")
         );
     }
@@ -1601,7 +1593,7 @@ mod tests {
         assert_eq!(found.len(), 3, "{found:?}");
         let sources: Vec<_> = found
             .iter()
-            .map(|o| tag(o, "freemapper:source").unwrap())
+            .map(|o| o.tag("freemapper:source").unwrap())
             .collect();
         assert_eq!(
             sources,
@@ -1612,17 +1604,14 @@ mod tests {
             ]
         );
         assert_eq!(
-            tag(&found[0], "freemapper:also"),
+            found[0].tag("freemapper:also"),
             Some("geoportal-berlin/sb-treppe/Fl_20150416_1")
         );
         assert_eq!(
-            tag(&found[1], "freemapper:also"),
+            found[1].tag("freemapper:also"),
             Some("geoportal-berlin/sb-treppe/Fl_20150416_2")
         );
-        assert_eq!(
-            tag(&found[2], "freemapper:source_id"),
-            Some("Fl_20150416_3")
-        );
+        assert_eq!(found[2].tag("freemapper:source_id"), Some("Fl_20150416_3"));
         // Without the ALKIS stairs the survey ones stay.
         assert_eq!(
             objects_with_survey(kind, &[], &[], &survey, None, &[]).len(),
@@ -1871,17 +1860,14 @@ mod tests {
         let found = objects_with_nas(kind, &[], &[], &survey, &nas, None, &[]);
         assert_eq!(found.len(), 2, "{found:?}");
         assert_eq!(
-            tag(&found[0], "freemapper:source"),
+            found[0].tag("freemapper:source"),
             Some("alkis-nas/sonstiges-bauwerk")
         );
         assert_eq!(
-            tag(&found[0], "freemapper:also"),
+            found[0].tag("freemapper:also"),
             Some("geoportal-berlin/sb-treppe/Fl_20150416_1")
         );
-        assert_eq!(
-            tag(&found[1], "freemapper:source_id"),
-            Some("Fl_20150416_3")
-        );
+        assert_eq!(found[1].tag("freemapper:source_id"), Some("Fl_20150416_3"));
     }
 
     #[test]
@@ -2013,7 +1999,7 @@ mod tests {
             let kept = drop_on(kind, vec![osm, railing.clone()], &mut stairs);
             assert_eq!(kept, vec![railing], "{kind:?}");
             assert_eq!(
-                tag(&stairs[0], "freemapper:also"),
+                stairs[0].tag("freemapper:also"),
                 Some("osm/way/1"),
                 "{kind:?}"
             );
@@ -2035,7 +2021,7 @@ mod tests {
         );
         let kept = drop_on(kind, vec![osm.clone()], &mut stairs);
         assert_eq!(kept, vec![osm]);
-        assert_eq!(tag(&stairs[0], "freemapper:also"), None);
+        assert_eq!(stairs[0].tag("freemapper:also"), None);
     }
 
     #[test]

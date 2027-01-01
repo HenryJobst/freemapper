@@ -772,7 +772,7 @@ fn visible_candidates(documents: &StarterDocuments) -> impl Iterator<Item = &Map
         .parts
         .iter()
         .flat_map(|p| p.objects.iter().skip(1))
-        .filter(|o| !o.tags.iter().any(|(k, _)| k == HIDDEN_KEY))
+        .filter(|o| !o.tag(HIDDEN_KEY).is_some())
 }
 
 /// Writes `<name>.pdf`, the printable map: the map objects as in the OOM map (base fill

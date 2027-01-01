@@ -13,7 +13,7 @@ use geo::{
 use geo_types::{Coord, LineString, MultiPolygon, Point, Polygon, Rect};
 
 use super::lines::Polyline;
-use super::{add_generalized, in_map_units, is_closed, min_length};
+use super::{add_generalized, in_map_units, min_length};
 use crate::build::conflicts::{Class, Classes, TOLERANCE_MM};
 use crate::build::geometry::{distance_to_segment, object_polygon, xy};
 use crate::build::line_join::TOUCH_M;
@@ -143,7 +143,7 @@ pub(super) fn clear_olive(
                 if class == Class::OtherArea
                     || (class == Class::Other
                         && !classes.is_line(object.symbol_id)
-                        && is_closed(object)) =>
+                        && object.is_loop()) =>
             {
                 object_polygon(object)
                     .and_then(|p| inner.cut(&in_mm(&p)))

@@ -20,7 +20,7 @@ use crate::georef::Georeferencing;
 use crate::measure::{SymbolScale, map_units_per_metre};
 use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet};
 
-use super::{add_generalized, is_closed};
+use super::add_generalized;
 
 /// Impassable wall and impassable fence: a runner passes them only where they open.
 const CODES: [&str; 2] = ["515", "518"];
@@ -50,13 +50,7 @@ pub(super) fn widen_openings(
     let scale = SymbolScale::drawn_with(symbol_set, georef.scale_denominator);
     let opening = PIECE_MIN_MM.on_paper(scale).0 * 1000.0;
     let narrowest = MIN_OPENING_M * map_units_per_metre(georef.scale_denominator);
-    let source = |i: usize| {
-        objects[i]
-            .tags
-            .iter()
-            .find(|(k, _)| k == SOURCE_KEY)
-            .map(|(_, v)| v.as_str())
-    };
+    let source = |i: usize| objects[i].tag(SOURCE_KEY);
     // The ends: object, whether it is the first point, position (map units).
     let ends: Vec<(usize, bool, P)> = objects
         .iter()
@@ -66,7 +60,7 @@ pub(super) fn widen_openings(
                 && matches!(o.kind, MapObjectKind::Path)
                 && o.coords.len() >= 2
                 && o.coords.iter().all(|c| c.flags == 0)
-                && !is_closed(o)
+                && !o.is_loop()
         })
         .flat_map(|(i, o)| {
             [

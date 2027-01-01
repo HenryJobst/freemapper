@@ -14,7 +14,7 @@ use geo_types::Coord;
 
 use super::junctions::{Attached, JUNCTION_TAG, Key, key_of};
 use super::lines::{Polyline, beside, middle};
-use super::{GENERALIZED_KEY, MAX_ROUNDS, add_generalized, is_closed, min_length};
+use super::{GENERALIZED_KEY, MAX_ROUNDS, add_generalized, min_length};
 use crate::build::conflicts::{
     Class, Classes, Conflict, Footprints, MIN_CONFLICT, Relation, TOLERANCE_MM, conflicts, gap,
     meeting_points, rank, relation,
@@ -146,27 +146,12 @@ fn polyline(footprints: &Footprints, i: usize) -> Option<Polyline> {
 /// The source and id of `object` as `freemapper:also` names it (as `line_join` does), when it
 /// has an id.
 fn also_id(object: &MapObject) -> Option<String> {
-    let get = |key: &str| {
-        object
-            .tags
-            .iter()
-            .find(|(k, _)| k == key)
-            .map(|(_, v)| v.as_str())
-    };
+    let get = |key: &str| object.tag(key);
     let id = get("freemapper:source_id")?;
     Some(match get("freemapper:source") {
         Some(source) => format!("{source}/{id}"),
         None => id.to_string(),
     })
-}
-
-/// The value of the tag `key` of `object`.
-fn tag_value<'a>(object: &'a MapObject, key: &str) -> Option<&'a str> {
-    object
-        .tags
-        .iter()
-        .find(|(k, _)| k == key)
-        .map(|(_, v)| v.as_str())
 }
 
 /// Whether `object` is a tram by its OSM tags.
@@ -260,8 +245,9 @@ fn inside_roads(
         }
         let object = &objects[rider];
         // Run again after a merge, a piece cut before is counted once.
-        let cut_before =
-            tag_value(object, GENERALIZED_KEY).is_some_and(|v| tag_holds(v, CUT_INSIDE_ROAD));
+        let cut_before = object
+            .tag(GENERALIZED_KEY)
+            .is_some_and(|v| tag_holds(v, CUT_INSIDE_ROAD));
         let total = line.length();
         let pieces = if in_road > total / 2.0 + TOLERANCE_MM.0 {
             Vec::new()
@@ -412,7 +398,7 @@ impl Pair<'_> {
         attached: &mut Vec<Attached>,
     ) -> Option<(usize, MapObject, usize, Vec<MapObject>)> {
         let objects = self.objects;
-        if is_closed(&objects[a]) || is_closed(&objects[b]) {
+        if objects[a].is_loop() || objects[b].is_loop() {
             return None;
         }
         let (line_a, line_b) = (polyline(self.footprints, a)?, polyline(self.footprints, b)?);
@@ -487,9 +473,7 @@ impl Pair<'_> {
             .iter()
             .find(|(k, _)| k == GENERALIZED_KEY)
         {
-            let mine = tag_value(&line, GENERALIZED_KEY)
-                .unwrap_or_default()
-                .to_string();
+            let mine = line.tag(GENERALIZED_KEY).unwrap_or_default().to_string();
             for value in older.split("; ").filter(|v| !tag_holds(&mine, v)) {
                 add_generalized(&mut line, value);
             }
@@ -733,14 +717,6 @@ mod tests {
         distance(p, line.point(line.locate(p)))
     }
 
-    fn tag<'a>(object: &'a MapObject, key: &str) -> Option<&'a str> {
-        object
-            .tags
-            .iter()
-            .find(|(k, _)| k == key)
-            .map(|(_, v)| v.as_str())
-    }
-
     /// Whether the end of `object` (the last when `last`) lies on another line of `objects`.
     fn end_touches(objects: &[MapObject], i: usize, last: bool, scale: u32) -> bool {
         let object = &objects[i];
@@ -790,10 +766,10 @@ mod tests {
                 assert!((mm(c).y - apart / 2.0).abs() < 0.002, "{}: {c:?}", set.name);
             }
             assert!((length_mm(road) - 30.0).abs() < 0.01, "{}", set.name);
-            assert_eq!(tag(road, "freemapper:source_id"), Some("way/1"));
-            assert_eq!(tag(road, "freemapper:also"), Some("osm/way/2"));
+            assert_eq!(road.tag("freemapper:source_id"), Some("way/1"));
+            assert_eq!(road.tag("freemapper:also"), Some("osm/way/2"));
             assert_eq!(
-                tag(road, "freemapper:generalized"),
+                road.tag("freemapper:generalized"),
                 Some("merged with osm/way/2")
             );
             assert_eq!((report.gap_left, report.overlap_left), (0.0, 0.0));
@@ -830,10 +806,10 @@ mod tests {
         assert_eq!(report.merged, 1, "{report:?}");
         let roads = of_code(&set, &out, "503");
         assert_eq!(roads.len(), 1, "{out:?}");
-        assert_eq!(tag(roads[0], "freemapper:source_id"), Some("way/2"));
-        assert_eq!(tag(roads[0], "freemapper:also"), Some("osm/way/1"));
+        assert_eq!(roads[0].tag("freemapper:source_id"), Some("way/2"));
+        assert_eq!(roads[0].tag("freemapper:also"), Some("osm/way/1"));
         assert_eq!(
-            tag(roads[0], "freemapper:generalized"),
+            roads[0].tag("freemapper:generalized"),
             Some("an earlier step; merged with osm/way/1")
         );
         assert!(off(roads[0], (15.0, 0.25)) < 0.01, "{:?}", roads[0]);
@@ -841,9 +817,9 @@ mod tests {
         let pieces = of_code(&set, &out, "502");
         assert_eq!(pieces.len(), 2, "{out:?}");
         for piece in pieces {
-            assert_eq!(tag(piece, "freemapper:source_id"), Some("way/2"));
-            assert_eq!(tag(piece, "freemapper:also"), None);
-            assert_eq!(tag(piece, "freemapper:generalized"), None);
+            assert_eq!(piece.tag("freemapper:source_id"), Some("way/2"));
+            assert_eq!(piece.tag("freemapper:also"), None);
+            assert_eq!(piece.tag("freemapper:generalized"), None);
             let i = out.iter().position(|o| o == piece).unwrap();
             let inner = mm(&piece.coords[0]).x > 20.0;
             assert!(end_touches(&out, i, !inner, SCALE), "{piece:?}");
@@ -1080,7 +1056,9 @@ mod tests {
         let index = out.iter().position(|o| o == paths[0]).unwrap();
         assert!(end_touches(&out, index, false, SCALE), "{:?}", paths[0]);
         assert!(
-            tag(paths[0], "freemapper:generalized").is_some_and(|v| v.contains(CUT_INSIDE_ROAD))
+            paths[0]
+                .tag("freemapper:generalized")
+                .is_some_and(|v| v.contains(CUT_INSIDE_ROAD))
         );
     }
 
@@ -1152,7 +1130,7 @@ mod tests {
         assert_eq!(roads.len(), 2, "{out:?}");
         let merged: Vec<&&MapObject> = roads
             .iter()
-            .filter(|r| tag(r, "freemapper:generalized").is_some())
+            .filter(|r| r.tag("freemapper:generalized").is_some())
             .collect();
         assert_eq!(merged.len(), 1, "{roads:?}");
         // Where they run together, one line on the middle and none on the old lines.
@@ -1173,7 +1151,7 @@ mod tests {
         // The branch that is left starts on the merged line.
         let branch = roads
             .iter()
-            .find(|r| tag(r, "freemapper:generalized").is_none());
+            .find(|r| r.tag("freemapper:generalized").is_none());
         let index = out.iter().position(|o| Some(&o) == branch).unwrap();
         assert!(end_touches(&out, index, false, SCALE), "{out:?}");
     }

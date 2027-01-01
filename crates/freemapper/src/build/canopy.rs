@@ -252,13 +252,7 @@ pub fn drop_roofs_under_canopies(
             .max_by(|a, b| a.1.total_cmp(&b.1))
             .map(|&(i, _)| i)
             .expect("some share is under a canopy");
-        let tag = |key: &str| {
-            object
-                .tags
-                .iter()
-                .find(|(k, _)| k == key)
-                .map_or_else(String::new, |(_, v)| v.clone())
-        };
+        let tag = |key: &str| object.tag(key).unwrap_or_default().to_string();
         let also = format!(
             "{}/{}",
             tag("freemapper:source"),
@@ -564,13 +558,7 @@ mod tests {
                     .all(|o| Some(o.symbol_id) == set.id_for_code("522")
                         && o.kind == MapObjectKind::Path)
             );
-            let tag = |o: &MapObject, key: &str| {
-                o.tags
-                    .iter()
-                    .find(|(k, _)| k == key)
-                    .map(|(_, v)| v.as_str())
-                    .map(str::to_string)
-            };
+            let tag = |o: &MapObject, key: &str| o.tag(key).map(str::to_string);
             let mut kinds: Vec<_> = found
                 .iter()
                 .map(|o| tag(o, "freemapper:alkis").unwrap())

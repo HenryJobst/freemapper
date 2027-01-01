@@ -3859,12 +3859,7 @@ const FREEMAPPER_CREDIT: &str = concat!("Created with freemapper – ", env!("CA
 /// group area of the point generalization draws the sources of the trees it merged
 /// (`freemapper:source_id` = `<source>/<source_id>; …`).
 fn drawn_registers(objects: &[MapObject]) -> Vec<&'static str> {
-    let tag = |o: &'_ MapObject, key: &str| {
-        o.tags
-            .iter()
-            .find(|(k, _)| k == key)
-            .map(|(_, v)| v.clone())
-    };
+    let tag = |o: &'_ MapObject, key: &str| o.tag(key).map(str::to_string);
     let drawn = |source: String| {
         let prefix = format!("{source}/");
         objects
@@ -9042,10 +9037,7 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         assert!(has("521") && has("501.5") && has("518"));
         let edge = set.id_for_code("501.1").unwrap();
         assert!(all.iter().any(|o| {
-            o.symbol_id == edge
-                && o.tags
-                    .iter()
-                    .any(|(k, v)| k == "freemapper:source" && v == GENERALIZATION_SOURCE)
+            o.symbol_id == edge && o.has_tag("freemapper:source", GENERALIZATION_SOURCE)
         }));
 
         let built = build_project(dir.path()).unwrap();
@@ -13380,11 +13372,11 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .iter()
             .flat_map(|p| &p.objects)
             .filter_map(|o| {
-                let source = o.tags.iter().find(|(k, _)| k == "freemapper:source")?;
-                source.1.starts_with("geoportal-berlin/").then(|| {
+                let source = o.tag("freemapper:source")?;
+                source.starts_with("geoportal-berlin/").then(|| {
                     (
                         code(o.symbol_id).unwrap_or("other").to_string(),
-                        source.1.clone(),
+                        source.to_string(),
                     )
                 })
             })
@@ -13407,11 +13399,11 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .flat_map(|document| &document.parts)
             .flat_map(|p| &p.objects)
             .filter_map(|o| {
-                let source = o.tags.iter().find(|(k, _)| k == "freemapper:source")?;
-                source.1.starts_with(prefix).then(|| {
+                let source = o.tag("freemapper:source")?;
+                source.starts_with(prefix).then(|| {
                     (
                         code(o.symbol_id).unwrap_or("other").to_string(),
-                        source.1.clone(),
+                        source.to_string(),
                     )
                 })
             })
@@ -13634,12 +13626,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .iter()
             .filter(|o| Some(o.symbol_id) == set.id_for_code("518"))
             .collect();
-        let tag = |o: &MapObject, key: &str| {
-            o.tags
-                .iter()
-                .find(|(k, _)| k == key)
-                .map(|(_, v)| v.clone())
-        };
+        let tag = |o: &MapObject, key: &str| o.tag(key).map(str::to_string);
         let ids: Vec<_> = fences
             .iter()
             .filter_map(|o| tag(o, "freemapper:source_id"))
@@ -13956,12 +13943,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .iter()
             .flat_map(|p| &p.objects)
             .collect();
-        let tag = |o: &MapObject, key: &str| {
-            o.tags
-                .iter()
-                .find(|(k, _)| k == key)
-                .map(|(_, v)| v.clone())
-        };
+        let tag = |o: &MapObject, key: &str| o.tag(key).map(str::to_string);
         let osm_ids: Vec<_> = objects
             .iter()
             .filter(|o| tag(o, "freemapper:source").as_deref() == Some("osm"))
@@ -14007,12 +13989,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             layer.to_string(),
         )
         .unwrap();
-        let source = |o: &MapObject| {
-            o.tags
-                .iter()
-                .find(|(k, _)| k == "freemapper:source")
-                .map(|(_, v)| v.clone())
-        };
+        let source = |o: &MapObject| o.tag("freemapper:source").map(str::to_string);
         let set = MapKind::Schoolyard.symbol_set(1000);
         let stairs = |documents: &StarterDocuments| -> Vec<MapObject> {
             documents.candidates.parts[0]
@@ -14215,12 +14192,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         )
         .unwrap();
         let documents = starter_documents(dir.path()).unwrap();
-        let tag = |o: &MapObject, key: &str| {
-            o.tags
-                .iter()
-                .find(|(k, _)| k == key)
-                .map(|(_, v)| v.clone())
-        };
+        let tag = |o: &MapObject, key: &str| o.tag(key).map(str::to_string);
         let objects: Vec<&MapObject> = documents
             .candidates
             .parts
@@ -14286,12 +14258,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         )
         .unwrap();
         let documents = starter_documents(dir.path()).unwrap();
-        let tag = |o: &MapObject, key: &str| {
-            o.tags
-                .iter()
-                .find(|(k, _)| k == key)
-                .map(|(_, v)| v.clone())
-        };
+        let tag = |o: &MapObject, key: &str| o.tag(key).map(str::to_string);
         let objects: Vec<&MapObject> = documents
             .candidates
             .parts
@@ -18013,12 +17980,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             std::fs::write(layer_path(dir.path(), file), layer.to_string()).unwrap();
         }
         let documents = starter_documents(dir.path()).unwrap();
-        let tag = |o: &MapObject, key: &str| {
-            o.tags
-                .iter()
-                .find(|(k, _)| k == key)
-                .map(|(_, v)| v.clone())
-        };
+        let tag = |o: &MapObject, key: &str| o.tag(key).map(str::to_string);
         let street = documents
             .map
             .parts
@@ -18760,12 +18722,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         // The stable contract with freemapper-print and freemapper-courseplan: no object
         // anywhere carries the source `scale-bar`.
         for o in documents.map.parts.iter().flat_map(|p| &p.objects) {
-            assert!(
-                !o.tags
-                    .iter()
-                    .any(|(k, v)| k == "freemapper:source" && v == "scale-bar"),
-                "{o:?}"
-            );
+            assert!(!o.has_tag("freemapper:source", "scale-bar"), "{o:?}");
         }
         let bars = sheet.objects.iter().filter(|o| is_scale_bar(o)).count();
         assert!(bars > 1, "bar line, ticks and labels are all tagged");
@@ -19500,7 +19457,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let contours: Vec<&MapObject> = documents.candidates.parts[0]
             .objects
             .iter()
-            .filter(|o| o.tags.iter().any(|(k, _)| k == "freemapper:height"))
+            .filter(|o| o.tag("freemapper:height").is_some())
             .collect();
         let heights: Vec<&str> = contours
             .iter()
@@ -19518,7 +19475,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let (map, _) = pdf_objects(&documents, true);
         let painted = map
             .iter()
-            .filter(|o| o.tags.iter().any(|(k, _)| k == "freemapper:height"))
+            .filter(|o| o.tag("freemapper:height").is_some())
             .count();
         assert_eq!(painted, 2);
     }

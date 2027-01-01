@@ -36,7 +36,7 @@ pub fn cut_vegetation_at_out_of_bounds(
     let Some(olive_id) = symbol_set.id_for_code(OUT_OF_BOUNDS_CODE) else {
         return Ok(0);
     };
-    let is_vegetation = |o: &MapObject| o.tags.iter().any(|(k, _)| k == POINT_CLOUD_KEY);
+    let is_vegetation = |o: &MapObject| o.tag(POINT_CLOUD_KEY).is_some();
     if !map.iter().chain(candidates.iter()).any(is_vegetation) {
         return Ok(0);
     }
@@ -197,6 +197,7 @@ mod tests {
     use crate::build::points::test_support::{Fixture, fixture};
     use crate::map_kind::MapKind;
     use crate::omap::MapObjectKind;
+    use crate::omap::model::closed_ring;
 
     fn square(f: &Fixture, code: &str, from: (f64, f64), side: f64) -> MapObject {
         let corners = [
@@ -205,14 +206,12 @@ mod tests {
             (from.0 + side, from.1 + side),
             (from.0, from.1 + side),
         ];
-        let mut o = MapObject {
+        MapObject {
             symbol_id: f.id(code),
             kind: MapObjectKind::Path,
-            coords: corners.iter().map(|&p| f.at(p)).collect(),
+            coords: closed_ring(&corners.map(|p| (f.at(p).x, f.at(p).y))),
             tags: Vec::new(),
-        };
-        o.coords.last_mut().unwrap().flags = crate::omap::coord::FLAG_CLOSE;
-        o
+        }
     }
 
     fn forest(f: &Fixture, from: (f64, f64), side: f64) -> MapObject {
@@ -252,7 +251,7 @@ mod tests {
             .collect();
         assert_eq!(left.len(), 1);
         assert!((area_m2(&f, left[0]) - 800.0).abs() < 8.0);
-        assert!(left[0].tags.iter().any(|(k, _)| k == POINT_CLOUD_KEY));
+        assert!(left[0].tag(POINT_CLOUD_KEY).is_some());
         assert_eq!(
             candidates
                 .iter()

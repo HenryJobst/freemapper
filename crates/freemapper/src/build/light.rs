@@ -102,12 +102,7 @@ pub fn light_level(
 /// went.
 fn join(map: &mut Vec<MapObject>, classes: &Classes, georef: &Georeferencing) -> usize {
     let (ids, sided) = join_ids(classes);
-    let source = |o: &MapObject| {
-        o.tags
-            .iter()
-            .find(|(k, _)| k == SOURCE_KEY)
-            .map(|(_, v)| v.clone())
-    };
+    let source = |o: &MapObject| o.tag(SOURCE_KEY).map(str::to_string);
     let mut joined = 0;
     loop {
         let n = join_lines_by(map, &ids, &sided, georef, source);
@@ -394,10 +389,10 @@ fn plain_line(object: &MapObject) -> Option<(Vec<MapCoord>, bool)> {
         return None;
     }
     let mut points: Vec<MapCoord> = inner.to_vec();
-    let closed = last.flags == FLAG_HOLE | FLAG_CLOSE || last.flags == FLAG_CLOSE;
-    if !closed && last.flags != 0 {
+    if ![0, FLAG_CLOSE, FLAG_HOLE | FLAG_CLOSE].contains(&last.flags) {
         return None;
     }
+    let closed = object.is_closed();
     points.push(MapCoord::new(last.x, last.y));
     if closed && (points[0].x, points[0].y) != (last.x, last.y) {
         points.push(MapCoord::new(points[0].x, points[0].y));
@@ -623,14 +618,6 @@ mod tests {
         object
     }
 
-    fn tag<'a>(object: &'a MapObject, key: &str) -> Option<&'a str> {
-        object
-            .tags
-            .iter()
-            .find(|(k, _)| k == key)
-            .map(|(_, v)| v.as_str())
-    }
-
     /// The overlap conflicts of pairs that keep apart among `objects`.
     fn overlaps(set: &SymbolSet, objects: &[MapObject]) -> Vec<Conflict> {
         let refs: Vec<&MapObject> = objects.iter().collect();
@@ -659,7 +646,8 @@ mod tests {
         let lost: Vec<&(i32, i32)> = vertices.difference(&kept).collect();
         assert!(lost.is_empty(), "lost {lost:?}");
         for object in after.iter().chain(taken) {
-            let cut = tag(object, "freemapper:generalized")
+            let cut = object
+                .tag("freemapper:generalized")
                 .is_some_and(|v| v.contains(CUT_WHERE_HIDDEN_BY) || v.contains(HIDDEN_BY));
             let n = object.coords.len();
             for (i, c) in object.coords.iter().enumerate() {
@@ -684,8 +672,8 @@ mod tests {
         let (map, taken) = run(&set, vec![a.clone(), b.clone()]);
         assert!(taken.is_empty());
         assert_eq!(map.len(), 1);
-        assert_eq!(tag(&map[0], "freemapper:source_id"), Some("way/2"));
-        assert_eq!(tag(&map[0], "freemapper:also"), Some("osm/way/1"));
+        assert_eq!(map[0].tag("freemapper:source_id"), Some("way/2"));
+        assert_eq!(map[0].tag("freemapper:also"), Some("osm/way/1"));
         no_vertex_moved(&[a.clone(), b.clone()], &map, &taken);
         // Of two sources, or of two symbols, they stay two.
         let c = from(b.clone(), "alkis", "s1");
@@ -739,10 +727,10 @@ mod tests {
         assert_eq!(taken.len(), 1);
         assert_eq!(taken[0].coords, bank.coords);
         assert_eq!(
-            tag(&taken[0], "freemapper:generalized"),
+            taken[0].tag("freemapper:generalized"),
             Some("hidden by path")
         );
-        assert_eq!(tag(&taken[0], HIDDEN_KEY), None);
+        assert_eq!(taken[0].tag(HIDDEN_KEY), None);
         // The candidate layers put it with the terrain.
         let mut candidates = vec![area(&set, "520", (0.0, 0.0), (1.0, 1.0))];
         candidates.extend(taken);
@@ -774,7 +762,7 @@ mod tests {
         assert_eq!(banks.len(), 1);
         let kept = banks[0];
         assert_eq!(
-            tag(kept, "freemapper:generalized"),
+            kept.tag("freemapper:generalized"),
             Some("cut where hidden by path")
         );
         for vertex in [(10_000, 0), (15_000, 0), (20_000, 0)] {
@@ -782,7 +770,7 @@ mod tests {
         }
         assert_eq!(taken.len(), 1);
         assert_eq!(
-            tag(&taken[0], "freemapper:generalized"),
+            taken[0].tag("freemapper:generalized"),
             Some("hidden by path")
         );
         assert!(taken[0].coords.iter().any(|c| (c.x, c.y) == (3_000, 0)));
@@ -871,8 +859,8 @@ mod tests {
         assert!(map.is_empty(), "{map:?}");
         assert_eq!(taken.len(), 3);
         for object in &taken {
-            assert_eq!(tag(object, "freemapper:generalized"), Some(BELOW_MINIMUM));
-            assert_eq!(tag(object, HIDDEN_KEY), None);
+            assert_eq!(object.tag("freemapper:generalized"), Some(BELOW_MINIMUM));
+            assert_eq!(object.tag(HIDDEN_KEY), None);
         }
     }
 

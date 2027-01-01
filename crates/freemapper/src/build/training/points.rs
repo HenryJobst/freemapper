@@ -96,9 +96,7 @@ pub(super) fn move_points(
     symbol_set: &SymbolSet,
 ) -> usize {
     let is_point = |o: &MapObject| {
-        matches!(o.kind, MapObjectKind::Point { .. })
-            && !o.coords.is_empty()
-            && classes.class(o.symbol_id) == Class::Point
+        o.is_point() && !o.coords.is_empty() && classes.class(o.symbol_id) == Class::Point
     };
     let chosen: Vec<usize> = (0..objects.len())
         .filter(|&i| {
@@ -465,10 +463,7 @@ mod tests {
     }
 
     fn is_moved(object: &MapObject) -> bool {
-        object
-            .tags
-            .iter()
-            .any(|(k, v)| k == "freemapper:moved" && v == MOVED)
+        object.has_tag("freemapper:moved", MOVED)
     }
 
     /// Checks a point of `code` at `from` moved off by about `least` (mm): the shift is at least

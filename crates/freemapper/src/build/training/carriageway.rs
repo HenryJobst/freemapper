@@ -57,11 +57,7 @@ pub(super) fn draw_carriageways(
     georef: &Georeferencing,
     symbol_set: &SymbolSet,
 ) -> Carriageways {
-    let is_carriageway = |o: &MapObject| {
-        o.tags
-            .iter()
-            .any(|(k, v)| k == HIDDEN_KEY && v == HIDDEN_CARRIAGEWAY)
-    };
+    let is_carriageway = |o: &MapObject| o.has_tag(HIDDEN_KEY, HIDDEN_CARRIAGEWAY);
     let (heavy, light) = (
         symbol_set.id_for_code(CARRIAGEWAY_CODE),
         symbol_set.id_for_code(STREET_CODE),
@@ -116,9 +112,7 @@ pub(super) fn draw_carriageways(
         objects.retain(|o| {
             let kerb = o.symbol_id == edge
                 && matches!(o.kind, MapObjectKind::Path)
-                && o.tags
-                    .iter()
-                    .any(|(k, v)| k == "freemapper:source" && v == KERB_SOURCE);
+                && o.has_tag("freemapper:source", KERB_SOURCE);
             !(kerb && mostly_inside(o, &inner))
         });
         report.kerbs = before - objects.len();
@@ -304,12 +298,7 @@ mod tests {
         assert_eq!(report.carriageways, 1);
         let drawn = heavy[0];
         assert!(drawn.tags.iter().all(|(k, _)| k != HIDDEN_KEY), "{drawn:?}");
-        assert!(
-            drawn
-                .tags
-                .iter()
-                .any(|(k, v)| k == "berlin:layer" && v == "cm_fahrbahn")
-        );
+        assert!(drawn.has_tag("berlin:layer", "cm_fahrbahn"));
         // Cut to the street: 40 × 3 mm, not into the park.
         let area = area_mm2(drawn);
         assert!((area - 120.0).abs() < 0.1, "{area}");
@@ -320,10 +309,7 @@ mod tests {
         );
         // The street areas stay as they were.
         assert_eq!(of_code(&set, &out, "501.5").len(), 2);
-        assert!(
-            !out.iter()
-                .any(|o| o.tags.iter().any(|(k, _)| k == HIDDEN_KEY))
-        );
+        assert!(!out.iter().any(|o| o.tag(HIDDEN_KEY).is_some()));
     }
 
     #[test]
@@ -354,12 +340,7 @@ mod tests {
         let (out, report) = run(&set, objects);
         assert_eq!(report.kerbs, 2);
         let edges = of_code(&set, &out, "501.1");
-        let source = |o: &MapObject| {
-            o.tags
-                .iter()
-                .find(|(k, _)| k == "freemapper:source")
-                .map(|(_, v)| v.clone())
-        };
+        let source = |o: &MapObject| o.tag("freemapper:source").map(str::to_string);
         assert_eq!(edges.len(), 3, "{edges:?}");
         assert_eq!(
             edges

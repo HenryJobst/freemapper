@@ -202,11 +202,7 @@ mod tests {
     }
 
     fn object_tag<'a>(object: &'a MapObject, key: &str) -> Option<&'a str> {
-        object
-            .tags
-            .iter()
-            .find(|(k, _)| k == key)
-            .map(|(_, v)| v.as_str())
+        object.tag(key)
     }
 
     fn survey_point(layer: &str, id: &str, (e, n): (f64, f64)) -> Value {
@@ -363,8 +359,7 @@ mod tests {
         assert!(
             found
                 .iter()
-                .all(|o| Some(o.symbol_id) == set.id_for_code("531")
-                    && matches!(o.kind, MapObjectKind::Point { .. }))
+                .all(|o| Some(o.symbol_id) == set.id_for_code("531") && o.is_point())
         );
         let kinds: Vec<_> = found
             .iter()
@@ -422,7 +417,7 @@ mod tests {
             Some(found[0].symbol_id),
             MapKind::Sprint.symbol_set(4000).id_for_code("531")
         );
-        assert!(matches!(found[0].kind, MapObjectKind::Point { .. }));
+        assert!(found[0].is_point());
         assert_eq!(
             object_tag(&found[0], "freemapper:control"),
             Some("advertising_column")
@@ -1446,22 +1441,11 @@ mod tests {
         let mut all = candidates;
         all.push(tree);
         let kept = drop_osm_lines_near_cadastre(all, &mut alkis, &set, georef.scale_denominator);
-        let id = |o: &MapObject| {
-            o.tags
-                .iter()
-                .find(|(k, _)| k == "freemapper:source_id")
-                .map(|(_, v)| v.clone())
-                .unwrap()
-        };
+        let id = |o: &MapObject| o.tag("freemapper:source_id").map(str::to_string).unwrap();
         let kept: Vec<String> = kept.iter().map(id).collect();
         assert_eq!(kept, ["way/2", "way/3", "way/4", "node/7"]);
         // The ALKIS object that wins names the OSM ways it replaces.
-        let also = |o: &MapObject| {
-            o.tags
-                .iter()
-                .find(|(k, _)| k == "freemapper:also")
-                .map(|(_, v)| v.clone())
-        };
+        let also = |o: &MapObject| o.tag("freemapper:also").map(str::to_string);
         assert_eq!(also(&alkis[0]).as_deref(), Some("osm/way/1; osm/way/6"));
         assert_eq!(also(&alkis[1]).as_deref(), Some("osm/way/5"));
         // Without ALKIS lines every OSM line stays.

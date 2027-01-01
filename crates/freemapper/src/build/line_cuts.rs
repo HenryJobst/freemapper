@@ -60,7 +60,7 @@ pub fn contour_cut_outs(
     let shown = || {
         map.iter()
             .chain(candidates)
-            .filter(|o| !o.tags.iter().any(|(k, _)| k == HIDDEN_KEY))
+            .filter(|o| !o.tag(HIDDEN_KEY).is_some())
     };
     let mut cut_outs = stair_footprints(shown(), kind, georef, symbol_set);
     if let Some(water) = symbol_set.id_for_code("301") {

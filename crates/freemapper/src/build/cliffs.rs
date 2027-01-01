@@ -44,7 +44,6 @@ use crate::derive::ndsm::bilinear;
 use crate::georef::Georeferencing;
 use crate::map_kind::MapKind;
 use crate::measure::{PaperMm, SymbolMm, SymbolMm2, SymbolScale};
-use crate::omap::coord::FLAG_CLOSE;
 use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet, closed_ring};
 use crate::raster::Raster;
 
@@ -346,14 +345,12 @@ pub fn generalize_cliffs(
     for (index, o) in map.iter().enumerate() {
         if (o.symbol_id != cliff_id && Some(o.symbol_id) != top_line_id)
             || !matches!(o.kind, MapObjectKind::Path)
-            || o.tags.iter().any(|(k, _)| k == HIDDEN_KEY)
+            || o.tag(HIDDEN_KEY).is_some()
             || o.coords.len() < 2
         {
             continue;
         }
-        let closed = o.coords.len() > 2
-            && (o.coords.first() == o.coords.last()
-                || o.coords.iter().any(|c| c.flags & FLAG_CLOSE != 0));
+        let closed = o.coords.len() > 2 && (o.ends_meet() || o.is_closed());
         let mut points: Vec<Coord<f64>> = o
             .coords
             .iter()
@@ -451,7 +448,8 @@ pub fn generalize_cliffs(
             let ids: Vec<String> = cliff
                 .members
                 .iter()
-                .filter_map(|&i| tag(&map[i], "freemapper:source_id"))
+                .filter_map(|&i| map[i].tag("freemapper:source_id"))
+                .map(str::to_string)
                 .collect();
             if let Some((_, value)) = object
                 .tags
@@ -745,10 +743,7 @@ pub fn hide_landforms_on_rock(
     }
     let frames: Vec<Option<Rect<f64>>> = mask.iter().map(|m| m.bounding_rect()).collect();
     let on_rock = |o: &MapObject| -> bool {
-        if !matches!(o.kind, MapObjectKind::Point { .. })
-            || !o.tags.iter().any(|(k, _)| k == LANDFORM_KEY)
-            || o.tags.iter().any(|(k, _)| k == HIDDEN_KEY)
-        {
+        if !o.is_point() || !o.tag(LANDFORM_KEY).is_some() || o.tag(HIDDEN_KEY).is_some() {
             return false;
         }
         let Some(&c) = o.coords.first() else {
@@ -783,15 +778,6 @@ pub fn hide_landforms_on_rock(
         }
     }
     hidden
-}
-
-/// The value of `key` on `object`.
-fn tag(object: &MapObject, key: &str) -> Option<String> {
-    object
-        .tags
-        .iter()
-        .find(|(k, _)| k == key)
-        .map(|(_, v)| v.clone())
 }
 
 /// Joins the open pieces whose end meets the start of another within [`JOIN_M`], turning by
@@ -1637,16 +1623,11 @@ mod tests {
     }
 
     fn generalized(o: &MapObject) -> Option<&str> {
-        o.tags
-            .iter()
-            .find(|(k, _)| k == GENERALIZED_KEY)
-            .map(|(_, v)| v.as_str())
+        o.tag(GENERALIZED_KEY)
     }
 
     fn hidden(o: &MapObject) -> bool {
-        o.tags
-            .iter()
-            .any(|(k, v)| k == HIDDEN_KEY && v == GENERALIZED)
+        o.has_tag(HIDDEN_KEY, GENERALIZED)
     }
 
     fn of_code<'a>(f: &Fixture, list: &'a [MapObject], code: &str) -> Vec<&'a MapObject> {
@@ -1835,11 +1816,8 @@ mod tests {
         assert!(candidates.is_empty());
         assert_eq!(map.len(), 1);
         assert_eq!(generalized(&map[0]), Some("joined from 2 OSM cliffs"));
-        assert_eq!(
-            tag(&map[0], "freemapper:source_id").as_deref(),
-            Some("way/1; way/2")
-        );
-        assert_eq!(tag(&map[0], TICKS_KEY).as_deref(), Some(TICKS_BY_PROFILE));
+        assert_eq!(map[0].tag("freemapper:source_id"), Some("way/1; way/2"));
+        assert_eq!(map[0].tag(TICKS_KEY), Some(TICKS_BY_PROFILE));
     }
 
     const SQUARE: [P; 5] = [
@@ -2035,7 +2013,7 @@ mod tests {
             candidates[0].tags,
             [(GENERALIZED_KEY.to_string(), "lower than 3 m".to_string())]
         );
-        assert_eq!(tag(&candidates[1], HIDDEN_KEY).as_deref(), Some(ROCK));
+        assert_eq!(candidates[1].tag(HIDDEN_KEY), Some(ROCK));
     }
 
     #[test]
@@ -2065,8 +2043,8 @@ mod tests {
         let mut landforms = vec![knoll((0.0, 5.0)), knoll((0.0, 40.0))];
         let hidden = hide_landforms_on_rock(&mut map, &mut landforms, &rock.mask, &f.georef);
         assert_eq!(hidden, 1);
-        assert_eq!(tag(&landforms[0], HIDDEN_KEY).as_deref(), Some(ROCK));
-        assert_eq!(tag(&landforms[1], HIDDEN_KEY), None);
+        assert_eq!(landforms[0].tag(HIDDEN_KEY), Some(ROCK));
+        assert_eq!(landforms[1].tag(HIDDEN_KEY), None);
     }
 
     #[test]
@@ -2207,7 +2185,7 @@ mod tests {
         let kept = of_code(&f, &map, CLIFF_CODE);
         assert_eq!(kept.len(), 1);
         assert!((at_metres(&f, kept[0])[0].1 - 10.0).abs() < 0.5);
-        assert_eq!(tag(kept[0], SEEN_KEY).as_deref(), Some("orthophoto"));
+        assert_eq!(kept[0].tag(SEEN_KEY), Some("orthophoto"));
     }
 
     #[test]
@@ -2218,7 +2196,7 @@ mod tests {
         assert_eq!(map.len(), 1);
         assert!(candidates.is_empty());
         assert!(!rock.is_empty());
-        assert_eq!(tag(&map[0], TICKS_KEY), None, "OSM's way round stays open");
+        assert_eq!(map[0].tag(TICKS_KEY), None, "OSM's way round stays open");
     }
 
     #[test]

@@ -128,11 +128,7 @@ pub fn orient_ticks(
             }
             let line = ground(&object.coords, georef);
             let samples = samples(&line);
-            let closed = object
-                .coords
-                .last()
-                .is_some_and(|c| c.flags & FLAG_CLOSE != 0)
-                || nearly_closed(&line);
+            let closed = object.is_closed() || nearly_closed(&line);
             // The norm first: a closed fence has its ticks inside (§516, §518).
             let vote = match closed {
                 true => -signed_area(&line).signum() as i32,
@@ -208,10 +204,7 @@ pub fn orient_ticks(
             if banks.contains(&object.symbol_id) {
                 let samples = samples(&ground(&object.coords, georef));
                 // A forest cliff turned by its cross profile (`build/cliffs.rs`) is decided.
-                let by_profile = object
-                    .tags
-                    .iter()
-                    .any(|(k, v)| k == TICKS_KEY && v == TICKS_BY_PROFILE);
+                let by_profile = object.has_tag(TICKS_KEY, TICKS_BY_PROFILE);
                 let turn = if by_profile {
                     Some(false)
                 } else {
@@ -279,7 +272,7 @@ impl Others {
             for (i, o) in list.iter().enumerate() {
                 let class = classes.class(o.symbol_id);
                 if conflicts::relation(Class::Barrier, class) == Relation::Free
-                    || o.tags.iter().any(|(k, _)| k == HIDDEN_KEY)
+                    || o.tag(HIDDEN_KEY).is_some()
                 {
                     continue;
                 }

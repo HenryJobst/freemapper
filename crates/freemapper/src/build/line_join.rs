@@ -133,15 +133,6 @@ fn joinable(object: &MapObject, id: u32) -> bool {
         && object.coords.iter().all(|c| c.flags == 0)
 }
 
-/// The value of the tag `key` of `object`.
-fn tag<'a>(object: &'a MapObject, key: &str) -> Option<&'a str> {
-    object
-        .tags
-        .iter()
-        .find(|(k, _)| k == key)
-        .map(|(_, v)| v.as_str())
-}
-
 fn join_symbol(
     slots: &mut [Option<MapObject>],
     candidates: &[usize],
@@ -167,10 +158,10 @@ fn join_symbol(
         }
         let object = build_chain(slots, candidates, &chain, joint);
         if let Some((key, absorbed)) = absorbed.as_mut()
-            && let Some(kept) = tag(&object, key)
+            && let Some(kept) = object.tag(key)
         {
             for &(k, _) in &chain.members {
-                let member = slots[candidates[k]].as_ref().and_then(|o| tag(o, key));
+                let member = slots[candidates[k]].as_ref().and_then(|o| o.tag(key));
                 if let Some(member) = member.filter(|&m| m != kept) {
                     absorbed.push((member.to_string(), kept.to_string()));
                 }
@@ -459,13 +450,7 @@ fn build_chain(
             continue;
         }
         let other = piece(k);
-        let get = |key: &str| {
-            other
-                .tags
-                .iter()
-                .find(|(t, _)| t == key)
-                .map(|(_, v)| v.as_str())
-        };
+        let get = |key: &str| other.tag(key);
         if let Some(id) = get("freemapper:source_id") {
             let also = match get("freemapper:source") {
                 Some(source) => format!("{source}/{id}"),
