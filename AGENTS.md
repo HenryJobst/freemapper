@@ -64,8 +64,15 @@ extract of north-eastern Italy (about 630 MB on the first map). The models come 
 model, so give the first run of a large area a long timeout. Buildings and woodland changed since 2014 and 2015 are missing
 from the height models and the orthophoto. Laser point clouds of the same flight give the vegetation (about 40 MB per km²). Permit notes name the Natura 2000
 sites, parks and provincial reserves, the protected buildings and sites and the municipalities of the province (no key,
-CC BY 4.0; not every constraint is mapped yet), and the area must lie wholly in Trentino. South Tyrol is not supported. The [source reference](docs/regions/italy-reference.md)
+CC BY 4.0; not every constraint is mapped yet), and the area must lie wholly in Trentino. The [source reference](docs/regions/italy-reference.md)
 names the services.
+
+South Tyrol (Italy) is usable for schoolyard, sprint and forest maps, maps in UTM 32N: terrain and surface model of the
+province (WCS, CC0) and orthophoto of 2023 (CC BY 4.0), no key; buildings, paths and land use from the OpenStreetMap
+extract of north-eastern Italy (about 630 MB on the first map). The models have 0.5 m cells in settled areas only;
+elsewhere 2.5 m cells are used and a `warning:` line names the share, pass it on. No point clouds and no permit notes
+(`permits` refuses an area there), and the area must lie wholly in South Tyrol. The
+[source reference](docs/regions/italy-reference.md) names the services.
 
 Emilia-Romagna (Italy) is usable for schoolyard, sprint and forest maps, maps in UTM 32N: terrain (0.5 m LiDAR of the
 region, read at 1 m) and orthophoto of the region (open, no key), buildings, paths and land use from the OpenStreetMap

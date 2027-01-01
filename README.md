@@ -84,6 +84,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 | Norway\* | usable | Schoolyard, sprint and forest maps with terrain and surface model from Kartverket (0.25 m, no key). Buildings, paths and land use from OpenStreetMap. No orthophoto, permit notes for protected areas, counties and municipalities, no point clouds yet. [Manual](docs/manual/en.md#norway), [Examples](examples/README.md#norway) |
 | Poland | usable | Sprint and forest maps for all of Poland with data from GUGiK (cadastre EGiB) and permit notes. [Manual](docs/manual/en.md#poland), [Examples](examples/README.md#poland) |
 | Portugal\* | usable | Schoolyard, sprint and forest maps for the mainland. You download the terrain model yourself after a free registration. No permit notes yet. [Manual](docs/manual/en.md#portugal), [Examples](examples/README.md#portugal) |
+| South Tyrol\* | usable | Schoolyard, sprint and forest maps with terrain and surface model and the orthophoto (2023) of the Autonomous Province of Bozen, no key. Buildings, paths and land use from OpenStreetMap; no point clouds and no permit notes yet. [Manual](docs/manual/en.md#south-tyrol) |
 | Spain\* | usable | Schoolyard, sprint and forest maps for mainland Spain, the Balearic and the Canary Islands with data from the IGN. The 2 m terrain is an optional manual download, otherwise a 5 m model applies. No permit notes yet. [Manual](docs/manual/en.md#spain), [Examples](examples/README.md#spain) |
 | Sweden\* | usable | Data from Lantmäteriet (free Geotorget account needed), paths from OpenStreetMap, permit notes on protected areas and monuments. [Manual](docs/manual/en.md#sweden), [Examples](examples/README.md#sweden) |
 | Switzerland | usable | Maps for all of Switzerland and Liechtenstein with open data from swisstopo (no key) and permit notes. Program texts also in French and Italian. [Manual](docs/manual/en.md#switzerland), [Examples](examples/README.md#switzerland) |
@@ -95,7 +96,8 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 - Austria: monuments only as a general hint, without their position.
 - Belgium: an area may cross regional borders (Flanders, Brussels, Wallonia), then without an nDSM; in Wallonia the first map stops until you have put the terrain (GeoTIFF of the SPW) into the folder; the first map downloads the OpenStreetMap extract of the country (0.7 GB).
 - Denmark: no map runs without an API key of Datafordeler; the first map downloads the OpenStreetMap extract of the country (500 MB).
-- Trentino: terrain of 2014 and orthophoto of 2015, so newer buildings and clearings are missing there; the first map downloads about 64 MB of height models per km². South Tyrol is not supported yet.
+- Trentino: terrain of 2014 and orthophoto of 2015, so newer buildings and clearings are missing there; the first map downloads about 64 MB of height models per km².
+- South Tyrol: terrain at 0.5 m only in settled areas, elsewhere 2.5 m, so forest maps there are coarser.
 - Emilia-Romagna: terrain only at 5 m on about a third of the area; no open orthophoto everywhere.
 - Estonia: outside built-up areas the first map downloads an orthophoto sheet of 5 km (170 to 350 MB).
 - Finland: no map runs without an API key of the National Land Survey; the first map downloads the OpenStreetMap extract of the country (780 MB).
