@@ -9,6 +9,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 ### Added
 
 - Trentino is usable: schoolyard, sprint and forest maps with the terrain and surface model (LiDAR 2014) and the orthophoto (2015) of the province, no key (ADR 0326).
+- Trentino: vegetation from the laser point clouds of the province (ADR 0327).
 
 ### Fixed
 

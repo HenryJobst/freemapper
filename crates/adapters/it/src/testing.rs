@@ -41,6 +41,28 @@ pub fn with_env_notes<T>(
     (result, notes)
 }
 
+/// [`with_env_notes`] with a cache that outlives the call.
+pub fn with_cache<T>(
+    fetcher: &dyn Fetcher,
+    cache: &CacheDir,
+    run: impl FnOnce(&mut AdapterEnv<'_>) -> T,
+) -> (T, Vec<String>) {
+    let regions = Registry::new();
+    let mut notes = Vec::new();
+    let mut progress = |note: Note| notes.push(note.id().to_string());
+    let mut env = AdapterEnv {
+        fetcher,
+        regions: &regions,
+        cache,
+        mode: FetchMode::Online,
+        today: chrono::NaiveDate::from_ymd_opt(2026, 12, 26).unwrap(),
+        skip_surface: false,
+        progress: &mut progress,
+    };
+    let result = run(&mut env);
+    (result, notes)
+}
+
 /// A project that only keeps the raster records.
 #[derive(Default)]
 pub struct TestProject {

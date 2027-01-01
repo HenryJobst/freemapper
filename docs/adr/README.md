@@ -79,6 +79,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0327](0327-one-definition-of-a-closed-map-object.md) | One definition of a closed map object | Accepted | 2027-01-01 |
 | [0325](0325-one-driver-for-every-paged-list.md) | One driver for every paged list | Accepted | 2026-12-31 |
 | [0326](0326-trentino-from-the-files-and-the-wms-of-the-province.md) | Trentino from the files and the WMS of the province | Accepted | 2027-01-01 |
+| [0327](0327-trentino-vegetation-from-the-point-clouds-of-the-province.md) | Trentino, vegetation from the point clouds of the province | Accepted | 2027-01-01 |
 | [0319](0319-format-readers-refuse-what-they-cannot-read.md) | Format readers refuse what they cannot read | Accepted | 2026-12-31 |
 | [0302](0302-the-nightly-run-starts-at-the-last-run.md) | The nightly mutation run starts at the last run that got through | Accepted, amends ADR 0174 and 0300 | 2026-12-30 |
 | [0297](0297-vegetation-from-the-orthophoto-with-a-model.md) | Vegetation from the orthophoto with a model | Accepted | 2026-12-28 |

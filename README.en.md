@@ -87,7 +87,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 | Spain\* | usable | Schoolyard, sprint and forest maps for mainland Spain, the Balearic and the Canary Islands with data from the IGN. The 2 m terrain is an optional manual download, otherwise a 5 m model applies. No permit notes yet. [Manual](docs/manual/en.md#spain), [Examples](examples/README.en.md#spain) |
 | Sweden\* | usable | Data from Lantmäteriet (free Geotorget account needed), paths from OpenStreetMap, permit notes on protected areas and monuments. [Manual](docs/manual/en.md#sweden), [Examples](examples/README.en.md#sweden) |
 | Switzerland | usable | Maps for all of Switzerland and Liechtenstein with open data from swisstopo (no key) and permit notes. Program texts also in French and Italian. [Manual](docs/manual/en.md#switzerland), [Examples](examples/README.en.md#switzerland) |
-| Trentino\* | usable | Schoolyard, sprint and forest maps with the terrain and surface model (LiDAR 2014) and the orthophoto (2015) of the Autonomous Province of Trento, no key. Buildings, paths and land use from OpenStreetMap. No point clouds and no permit notes yet. [Manual](docs/manual/en.md#trentino) |
+| Trentino\* | usable | Schoolyard, sprint and forest maps with the terrain and surface model (LiDAR 2014) and the orthophoto (2015) of the Autonomous Province of Trento, no key. Buildings, paths and land use from OpenStreetMap. Vegetation from laser point clouds; no permit notes yet. [Manual](docs/manual/en.md#trentino) |
 
 
 \* Limitations:

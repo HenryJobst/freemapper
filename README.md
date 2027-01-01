@@ -89,7 +89,7 @@ in OOM oder OCAD.
 | Schweden\* | nutzbar | Daten der Lantmäteriet (kostenloses Geotorget-Konto nötig), Wege aus OpenStreetMap, Genehmigungshinweise zu Schutzgebieten und Denkmälern. [Handbuch](docs/manual/de.md#schweden), [Beispiele](examples/README.md#schweden) |
 | Schweiz | nutzbar | Karten für die ganze Schweiz und Liechtenstein mit offenen Daten der swisstopo (ohne Schlüssel) und Genehmigungshinweisen. Programmtexte auch auf Französisch und Italienisch. [Handbuch](docs/manual/de.md#schweiz), [Beispiele](examples/README.md#schweiz) |
 | Spanien\* | nutzbar | Schulhof-, Sprint- und Waldkarten für das Festland, die Balearen und die Kanarischen Inseln mit Daten des IGN. Das 2-m-Gelände lädt man optional von Hand, sonst gilt ein 5-m-Modell. Noch ohne Genehmigungshinweise. [Handbuch](docs/manual/de.md#spanien), [Beispiele](examples/README.md#spanien) |
-| Trentino\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände und Oberflächenmodell (LiDAR 2014) und Luftbild (2015) der Autonomen Provinz Trient, ohne Schlüssel. Gebäude, Wege und Landnutzung aus OpenStreetMap. Noch ohne Punktwolken und Genehmigungshinweise. [Handbuch](docs/manual/de.md#trentino) |
+| Trentino\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände und Oberflächenmodell (LiDAR 2014) und Luftbild (2015) der Autonomen Provinz Trient, ohne Schlüssel. Gebäude, Wege und Landnutzung aus OpenStreetMap. Vegetation aus Laser-Punktwolken; noch ohne Genehmigungshinweise. [Handbuch](docs/manual/de.md#trentino) |
 | Tschechien | nutzbar | Karten für ganz Tschechien mit Daten des ČÚZK und Genehmigungshinweisen. [Handbuch](docs/manual/de.md#tschechien), [Beispiele](examples/README.md#tschechien) |
 
 \* Einschränkungen:
