@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Writes the layer page of every example project that has layer images: examples/<dir>/layers.md (German) and
-layers.en.md. Run it after scripts/layer-previews.sh.
+"""Writes the layer page of every example project that has layer images: examples/<dir>/layers.md (English) and
+layers.de.md. Run it after scripts/layer-previews.sh.
 
     scripts/layer-pages.py [examples dir]
 
-The title of a project comes from the example tables (README.md, README.en.md, deutschland.md and
-germany.en.md in the examples folder). A candidate layer that holds only the outline of the map area is
+The title of a project comes from the example tables (README.md, README.de.md, deutschland.md and
+germany.md in the examples folder). A candidate layer that holds only the outline of the map area is
 labelled as empty."""
 
 import re
@@ -17,12 +17,12 @@ TEMPLATES = ["orthophoto", "hillshade", "slope", "relief", "ndsm", "k5"]
 
 TEXT = {
     "de": {
-        "file": "layers.md",
-        "other": "layers.en.md",
+        "file": "layers.de.md",
+        "other": "layers.md",
         "other_name": "English",
         "heading": "Die Ebenen",
         "back": "Beispielübersicht",
-        "readme": "README.md",
+        "readme": "README.de.md",
         "numbers": {7: "sieben", 8: "acht", 9: "neun"},
         "intro": (
             "freemapper schreibt zur Karte (der Grundkarte unten) {n} Kandidaten-Layer und die Vorlagen, nach denen man sie prüft. "
@@ -53,15 +53,15 @@ TEXT = {
             "ndsm": "nDOM",
             "k5": "Karte 1:5000 (Berlin)",
         },
-        "tables": ["README.md", "deutschland.md"],
+        "tables": ["README.de.md", "deutschland.md"],
     },
     "en": {
-        "file": "layers.en.md",
-        "other": "layers.md",
+        "file": "layers.md",
+        "other": "layers.de.md",
         "other_name": "Deutsch",
         "heading": "The layers",
         "back": "Examples overview",
-        "readme": "README.en.md",
+        "readme": "README.md",
         "numbers": {7: "seven", 8: "eight", 9: "nine"},
         "intro": (
             "Next to the map (the base map below), freemapper writes {n} candidate layers and the templates you check them against. "
@@ -92,7 +92,7 @@ TEXT = {
             "ndsm": "nDSM",
             "k5": "Map 1:5000 (Berlin)",
         },
-        "tables": ["README.en.md", "germany.en.md"],
+        "tables": ["README.md", "germany.md"],
     },
 }
 

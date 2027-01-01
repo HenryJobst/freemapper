@@ -1,6 +1,6 @@
 # Die drei Inhaltsprofile im Vergleich
 
-[English](compare.en.md) · [Beispielübersicht](README.md)
+[English](compare.md) · [Beispielübersicht](README.de.md)
 
 Was freemapper direkt in die Karte legt und was als Kandidat in den Kandidaten-Layern
 `templates/candidates-<layer>.omap` bleibt, bestimmt das
