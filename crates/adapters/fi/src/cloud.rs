@@ -21,6 +21,7 @@ use freemapper_adapter_api::pointcloud::{
 };
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::{BoundingBox, Crs};
+use freemapper_sources::cache_tiles;
 
 use crate::rasters::{API, POLL_SECS, PROVIDER, json, refused, wait_for_job};
 
@@ -264,7 +265,7 @@ fn download(
 ) -> Result<PointCloudTile, FetchError> {
     std::fs::create_dir_all(dir).map_err(|e| FetchError::Io(dir.to_path_buf(), e))?;
     let path = file_of(dir, &offer.sheet);
-    let part = dir.join(format!("{}.laz.part", offer.sheet));
+    let part = cache_tiles::part_name(&path);
     let result = env
         .fetcher
         .download_to(&offer.url, &part, MAX_LAZ_BYTES, env.progress)
@@ -766,5 +767,19 @@ mod tests {
         .0
         .unwrap();
         assert!(estimate(area())[0].cached);
+    }
+
+    #[test]
+    fn what_another_run_left_at_a_part_name_does_not_stop_a_download() {
+        let scratch = tempfile::tempdir().unwrap();
+        let fetcher = served("successful", &result("L4134C1"));
+        let first = fetch_with(&fetcher, FetchMode::Online, scratch.path())
+            .0
+            .unwrap();
+        let path = first[0].path.clone();
+        std::fs::remove_file(&path).unwrap();
+        std::fs::create_dir_all(path.with_extension("laz.part")).unwrap();
+        let (tiles, notes) = fetch_with(&fetcher, FetchMode::Online, scratch.path());
+        assert_eq!(tiles.unwrap().len(), 1, "{notes:?}");
     }
 }

@@ -21,6 +21,7 @@ use freemapper_adapter_api::pointcloud::{
 };
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_manifest::PointCloud;
+use freemapper_sources::cache_tiles;
 
 use crate::crs::BoundingBox;
 use crate::fetch::{FetchError, FetchMode};
@@ -168,7 +169,7 @@ impl PointCloudBackend for BerlinAlsBackend {
             };
             known.changed = Some(Ok(changed));
             let path = las_path(&dir, &name, changed);
-            if path.exists() {
+            if cache_tiles::cached_tile(&path).is_some() {
                 (env.progress)(note!("progress-point-cloud-cached", tile = &name));
                 fetched.push(found((changed, path)));
                 continue;

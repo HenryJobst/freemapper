@@ -20,6 +20,7 @@ use freemapper_adapter_api::pointcloud::{
 };
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::{BoundingBox, Crs, ProjectedPoint};
+use freemapper_sources::cache_tiles;
 use freemapper_sources::laz_move;
 
 use crate::lest;
@@ -140,9 +141,8 @@ fn to_project(at: ProjectedPoint) -> ProjectedPoint {
 fn make(env: &mut AdapterEnv<'_>, url: &str, path: &Path) -> Result<(), FetchError> {
     let dir = path.parent().unwrap_or(Path::new("."));
     std::fs::create_dir_all(dir).map_err(|e| FetchError::Io(dir.to_path_buf(), e))?;
-    // The source keeps `.laz` at its end: the reader decides on the decompression by it.
-    let source = path.with_extension("src.laz");
-    let part = path.with_extension("laz.part");
+    let source = cache_tiles::part_name(&path.with_extension("src.laz"));
+    let part = cache_tiles::part_name(path);
     let result = env
         .fetcher
         .download_to(url, &source, MAX_LAZ_BYTES, env.progress)
@@ -512,5 +512,20 @@ mod tests {
             .0
             .unwrap();
         assert!(estimate()[0].cached);
+    }
+
+    #[test]
+    fn what_another_run_left_at_a_part_name_does_not_stop_a_download() {
+        let scratch = tempfile::tempdir().unwrap();
+        let first = fetch_with(&served(laz_bytes()), FetchMode::Online, scratch.path())
+            .0
+            .unwrap();
+        let path = first[0].path.clone();
+        std::fs::remove_file(&path).unwrap();
+        for part in ["laz.part", "src.laz"] {
+            std::fs::create_dir_all(path.with_extension(part)).unwrap();
+        }
+        let (tiles, notes) = fetch_with(&served(laz_bytes()), FetchMode::Online, scratch.path());
+        assert_eq!(tiles.unwrap().len(), 1, "{notes:?}");
     }
 }

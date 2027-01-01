@@ -8,6 +8,7 @@
 use std::io::{BufRead, BufReader, BufWriter, Write as _};
 use std::path::Path;
 
+use crate::cache_tiles::part_name;
 use crate::fetch::{
     ByteRange, FetchError, FetchMode, Fetcher, get_range_with_retries, write_cache_file,
 };
@@ -418,7 +419,9 @@ fn data_start(fetcher: &dyn Fetcher, url: &str, member: &Member) -> Result<u64, 
 
 /// Streams `member` of the archive at `url` unpacked into the file `path`: its packed data in
 /// byte ranges of 32 MB to a partial file next to `path`, then unpacked (stored, deflate or
-/// deflate64) and checked against its size and CRC. Neither file is left behind on an error.
+/// deflate64) into another one, checked against its size and CRC and moved to `path`. Both
+/// have names of their own, so two runs never share them. On an error neither stays behind and
+/// `path` stays as it was.
 pub fn stream_member(
     fetcher: &dyn Fetcher,
     url: &str,
@@ -429,12 +432,15 @@ pub fn stream_member(
     if member.compressed > MAX_STREAMED_BYTES || member.uncompressed > MAX_STREAMED_BYTES {
         return Err(refused(url, format!("{}: member too large", member.name)));
     }
-    let packed = path.with_extension("zipped.part");
+    let (packed, unpacked) = (part_name(path), part_name(path));
     let result = download_packed(fetcher, url, member, &packed, progress)
-        .and_then(|()| unpack(url, member, &packed, path));
+        .and_then(|()| unpack(url, member, &packed, &unpacked))
+        .and_then(|()| {
+            std::fs::rename(&unpacked, path).map_err(|e| FetchError::Io(path.into(), e))
+        });
     let _ = std::fs::remove_file(&packed);
     if result.is_err() {
-        let _ = std::fs::remove_file(path);
+        let _ = std::fs::remove_file(&unpacked);
     }
     result
 }
@@ -1204,6 +1210,28 @@ mod tests {
         };
         let err = stream_member(&fetcher, LAS_URL, &huge, &path, &mut |_| {}).unwrap_err();
         assert!(err.to_string().contains("too large"), "{err}");
+    }
+
+    #[test]
+    fn a_streamed_member_has_part_files_of_its_own() {
+        let tile = noise(3000);
+        let fetcher = MapFetcher::default();
+        fetcher.insert(LAS_URL, zip64_archive(&[("t.las", tile.clone())]));
+        let member = read_members(&fetcher, LAS_URL).unwrap().remove(0);
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("tile.las");
+        // What another run leaves at a name without its own number.
+        std::fs::create_dir_all(path.with_extension("zipped.part")).unwrap();
+        // A file at the target stays until the new one is complete.
+        std::fs::write(&path, b"complete").unwrap();
+        let broken = Member {
+            crc: member.crc ^ 1,
+            ..member.clone()
+        };
+        stream_member(&fetcher, LAS_URL, &broken, &path, &mut |_| {}).unwrap_err();
+        assert_eq!(std::fs::read(&path).unwrap(), b"complete");
+        stream_member(&fetcher, LAS_URL, &member, &path, &mut |_| {}).unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), tile);
     }
 
     #[test]
