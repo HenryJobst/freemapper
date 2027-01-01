@@ -13,6 +13,7 @@ use freemapper_adapter_api::error::FetchError;
 use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, write_inside};
 use freemapper_adapter_api::note::Note;
 use freemapper_georef::crs::{BoundingBox, Crs, ProjectedPoint};
+use freemapper_sources::cache_tiles;
 use freemapper_sources::orto::{OrtoError, Sheet, geo_double, geo_short, projected_epsg};
 use freemapper_sources::raster::{GridSpec, Raster};
 use freemapper_sources::wms::ORTHOPHOTO_PIXEL_M;
@@ -188,7 +189,7 @@ pub fn ensure_tiff(
         std::fs::create_dir_all(dir).map_err(io)?;
     }
     // Written aside first, so that an interrupted run leaves nothing that counts as cached.
-    let part = path.with_extension("part");
+    let part = cache_tiles::part_name(&path);
     stream_member(fetcher, &url, member, &part, progress)?;
     std::fs::rename(&part, &path).map_err(io)?;
     Ok(path)

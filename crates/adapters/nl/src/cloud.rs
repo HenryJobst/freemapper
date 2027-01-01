@@ -20,6 +20,7 @@ use freemapper_adapter_api::pointcloud::{
 };
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::{BoundingBox, Crs, ProjectedPoint};
+use freemapper_sources::cache_tiles;
 
 use crate::potree::{self, Echo, Entry, Metadata, Window as Cloud};
 use crate::rd::RdNew;
@@ -451,7 +452,7 @@ impl Sink {
     fn create(dir: &Path, name: &str, cell: Cell, bounds: BoundingBox) -> Result<Self, FetchError> {
         std::fs::create_dir_all(dir).map_err(|e| FetchError::Io(dir.to_path_buf(), e))?;
         let path = file_of(dir, name);
-        let part = path.with_extension("laz.part");
+        let part = cache_tiles::part_name(&path);
         let file = File::create(&part).map_err(|e| FetchError::Io(part.clone(), e))?;
         let writer = las::Writer::new(
             BufWriter::new(file),
@@ -720,7 +721,7 @@ impl PointCloudBackend for AhnClouds {
     fn cached(&self, cache: &CacheDir, record: &PointCloudRecord) -> Option<PathBuf> {
         is_name(&record.tile)
             .then(|| file_of(&self.dir(cache), &record.tile))
-            .filter(|path| path.exists())
+            .and_then(|path| cache_tiles::cached_tile(&path))
     }
 
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
@@ -1538,5 +1539,21 @@ mod tests {
         let run = fetch(&fetcher, &cache, FetchMode::Online);
         assert_eq!(run.tiles.len(), 1, "{:?}", run.notes);
         assert_eq!(read(&run.tiles[0].path).len(), 4354);
+    }
+
+    #[test]
+    fn a_folder_or_a_leftover_at_a_name_does_not_pass_for_a_tile_or_stop_one() {
+        let (_dir, cache) = scratch();
+        let fetcher = MapFetcher::default();
+        serve(&fetcher, "AHN5", true);
+        let first = fetch(&fetcher, &cache, FetchMode::Online);
+        let tile = &first.tiles[0];
+        std::fs::remove_file(&tile.path).unwrap();
+        std::fs::create_dir_all(tile.path.with_extension("laz.part")).unwrap();
+        let again = fetch(&fetcher, &cache, FetchMode::Online);
+        assert_eq!(again.tiles.len(), 1, "{:?}", again.notes);
+        std::fs::remove_file(&tile.path).unwrap();
+        std::fs::create_dir_all(&tile.path).unwrap();
+        assert!(AhnClouds::new().cached(&cache, &tile.record).is_none());
     }
 }
