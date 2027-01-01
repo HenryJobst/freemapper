@@ -15207,6 +15207,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
                 ("norway", "OpenStreetMap"),
                 ("polska", "EGiB"),
                 ("portugal", "DGT"),
+                ("southtyrol", "OpenStreetMap"),
                 ("spain", "INSPIRE"),
                 ("sweden", "Lantmäteriet"),
                 ("switzerland", "swisstopo"),

@@ -857,7 +857,7 @@ mod tests {
             "the map area lies outside the supported states (Brandenburg, Berlin, Saxony, \
              Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, \
              North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, \
-             Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands, Belgium, Denmark, Norway, Finland, Emilia-Romagna, Trentino, Estonia); freemapper has data sources for those only so far"
+             Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands, Belgium, Denmark, Norway, Finland, Emilia-Romagna, Trentino, South Tyrol, Estonia); freemapper has data sources for those only so far"
         );
         assert_eq!(region_names("de")[2], "Sachsen");
     }
@@ -898,7 +898,7 @@ mod tests {
                 "denmark" => Country::Dk,
                 "norway" => Country::No,
                 "finland" => Country::Fi,
-                "emiliaromagna" | "trentino" => Country::It,
+                "emiliaromagna" | "trentino" | "southtyrol" => Country::It,
                 "estonia" => Country::Ee,
                 _ => Country::De,
             };
@@ -912,7 +912,7 @@ mod tests {
                 "belgium" => Coverage::Rasters,
                 // The rasters of Kartverket; the rest from OpenStreetMap (ADR 0273).
                 "norway" => Coverage::Rasters,
-                "emiliaromagna" | "trentino" => Coverage::Rasters,
+                "emiliaromagna" | "trentino" | "southtyrol" => Coverage::Rasters,
                 _ => Coverage::Full,
             };
             assert_eq!(info.country, country, "{}", info.id);
@@ -958,6 +958,7 @@ mod tests {
         all.push("finland".to_string());
         all.push("emiliaromagna".to_string());
         all.push("trentino".to_string());
+        all.push("southtyrol".to_string());
         all.push("estonia".to_string());
         assert_eq!(ids, all);
         // The eleven that were code first, in the order the region functions always went
@@ -989,6 +990,7 @@ mod tests {
                 "finland",
                 "emiliaromagna",
                 "trentino",
+                "southtyrol",
                 "estonia"
             ]
         );

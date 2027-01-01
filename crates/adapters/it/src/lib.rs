@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The region adapters of Italy, one region at a time: Emilia-Romagna and Trentino, each with
-//! the terrain and the orthophotos of its government. Buildings, land use and paths come from
+//! The region adapters of Italy, one region at a time: Emilia-Romagna, Trentino and South
+//! Tyrol, each with the terrain and the orthophotos of its government. Buildings, land use and paths come from
 //! OpenStreetMap. The crate knows the api crate and the source readers, and nothing of
 //! the engine.
 //!
@@ -11,9 +11,11 @@
 mod messages {
     freemapper_adapter_api::adapter_catalog!();
 }
+pub mod bz_rasters;
 pub mod emilia_romagna;
 pub mod orthophoto;
 pub mod rasters;
+pub mod south_tyrol;
 #[cfg(test)]
 mod testing;
 pub mod tn_cloud;
@@ -32,7 +34,8 @@ pub fn register_with_hosts(
     extra: &BTreeMap<String, Vec<String>>,
 ) -> Result<(), DuplicateAdapter> {
     emilia_romagna::register_with_hosts(registry, extra)?;
-    trentino::register_with_hosts(registry, extra)
+    trentino::register_with_hosts(registry, extra)?;
+    south_tyrol::register_with_hosts(registry, extra)
 }
 
 #[cfg(test)]
