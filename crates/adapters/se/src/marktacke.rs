@@ -17,6 +17,7 @@ use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::FetchMode;
 use freemapper_adapter_api::note::{Arg, Note};
 use freemapper_georef::crs::{BoundingBox, Crs};
+use freemapper_sources::cache_tiles;
 use freemapper_sources::gpkg::{GeoPackage, Shape, Value, geometry};
 use freemapper_sources::stac;
 use serde_json::{Value as Json, json};
@@ -230,7 +231,7 @@ fn download(env: &mut AdapterEnv<'_>, url: &str, path: &Path) -> Result<(), Fetc
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| FetchError::Io(dir.to_path_buf(), e))?;
     }
-    let part = path.with_extension("part");
+    let part = cache_tiles::part_name(path);
     let result = env
         .fetcher
         .download_to(url, &part, MAX_ZIP_BYTES, env.progress)

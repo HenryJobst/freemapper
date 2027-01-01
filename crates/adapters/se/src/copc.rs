@@ -12,12 +12,12 @@ use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::fetch::FetchMode;
-use freemapper_adapter_api::note::Arg;
 use freemapper_adapter_api::pointcloud::{
     PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
 };
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::BoundingBox;
+use freemapper_sources::cache_tiles::{self, Failed, Listed};
 use freemapper_sources::stac;
 
 use crate::account;
@@ -96,80 +96,74 @@ impl PointCloudBackend for CopcBackend {
             }
             _ => Vec::new(),
         };
-        let mut fetched = Vec::new();
-        for item in items {
-            let id = item.id.as_str();
-            let Some(asset) = item.assets.values().find(|a| a.href.ends_with(".copc.laz")) else {
-                continue;
-            };
-            if !is_name(id) {
-                continue;
-            }
-            let path = file_of(&dir, id);
-            let record = PointCloudRecord {
-                tile: id.to_string(),
-                url: asset.href.clone(),
-                published: item
+        let tiles: Vec<Listed> = items
+            .iter()
+            .filter(|item| is_name(&item.id))
+            .filter_map(|item| {
+                let asset = item
+                    .assets
+                    .values()
+                    .find(|a| a.href.ends_with(".copc.laz"))?;
+                let published = item
                     .datetime
                     .as_deref()
-                    .and_then(|day| NaiveDate::parse_from_str(day.get(..10)?, "%Y-%m-%d").ok()),
-            };
-            if path.exists() {
-                (env.progress)(freemapper_adapter_api::note!(
-                    "progress-point-cloud-cached",
-                    tile = id
-                ));
-                fetched.push(PointCloudTile { record, path });
-                continue;
-            }
-            (env.progress)(freemapper_adapter_api::note!(
-                "progress-downloading",
-                url = &asset.href
-            ));
-            match download(env, &asset.href, &path) {
-                Ok(()) => fetched.push(PointCloudTile { record, path }),
-                Err(FetchError::Cancelled) => return Err(FetchError::Cancelled.into()),
-                // The vegetation is only a candidate: a tile that fails is left out.
-                Err(e) => {
-                    let e = account::refusal(&asset.href, ORDER, e);
-                    // The next tile would be refused the same way: no order, or the cap.
-                    let stop = account::is_cap(&e) || account::is_not_ordered(&e);
-                    (env.progress)(freemapper_adapter_api::note!(
-                        "warning-point-cloud-unavailable-skipped",
-                        tile = id,
-                        reason = Arg::error(e)
-                    ));
-                    if stop {
-                        break;
-                    }
-                }
-            }
-        }
+                    .and_then(|day| NaiveDate::parse_from_str(day.get(..10)?, "%Y-%m-%d").ok());
+                Some(Listed::new(&item.id, &asset.href, published))
+            })
+            .collect();
         if !online {
-            fetched = cached_tiles(&dir, bbox);
+            return Ok(cached_tiles(&dir, bbox));
         }
-        Ok(fetched)
+        cache_tiles::fetch_tiles(
+            env,
+            &dir,
+            &tiles,
+            |dir, tile| file_of(dir, &tile.id),
+            |env, tile, path| {
+                download(env, &tile.url, path).map_err(|e| match e {
+                    FetchError::Cancelled => e.into(),
+                    e => {
+                        let e = account::refusal(&tile.url, ORDER, e);
+                        // The next tile would be refused the same way: no order, or the cap.
+                        if account::is_cap(&e) || account::is_not_ordered(&e) {
+                            Failed::Stop(e)
+                        } else {
+                            Failed::Skip(e)
+                        }
+                    }
+                })
+            },
+        )
     }
 
     fn cached(&self, cache: &CacheDir, record: &PointCloudRecord) -> Option<PathBuf> {
         is_name(&record.tile)
             .then(|| file_of(&self.dir(cache), &record.tile))
-            .filter(|path| path.exists())
+            .and_then(|path| cache_tiles::cached_tile(&path))
     }
 
-    fn estimate(&self, area: &EstimateArea, _env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
+    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
         let b = &area.map_bbox;
+        // The first square of a side and how many there are.
         let cells = |from: f64, to: f64| {
-            ((to / TILE_M - 1e-9).ceil() - (from / TILE_M).floor()).max(1.0) as usize
+            let first = (from / TILE_M).floor();
+            let count = ((to / TILE_M - 1e-9).ceil() - first).max(1.0) as i64;
+            (first as i64, count)
         };
-        let count = cells(b.min_e, b.max_e) * cells(b.min_n, b.max_n);
-        (0..count)
-            .map(|_| EstimateItem {
-                what: "Lantmäteriet point cloud (2.5 km tile)".to_string(),
-                megabytes: MB_PER_TILE,
-                cached: false,
-                part: Part::PointCloud,
-                store: Store::Cache,
+        let ((east, across), (north, up)) = (cells(b.min_e, b.max_e), cells(b.min_n, b.max_n));
+        let held = cached_tiles(&self.dir(env.cache), b);
+        (north..north + up)
+            .flat_map(|y| (east..east + across).map(move |x| (x, y)))
+            .map(|(x, y)| {
+                // A name carries the south-west corner of its square in units of 100 m.
+                let corner = format!("-{}_{}_25", y * 25, x * 25);
+                EstimateItem {
+                    what: "Lantmäteriet point cloud (2.5 km tile)".to_string(),
+                    megabytes: MB_PER_TILE,
+                    cached: held.iter().any(|t| t.record.tile.ends_with(&corner)),
+                    part: Part::PointCloud,
+                    store: Store::Cache,
+                }
             })
             .collect()
     }
@@ -178,10 +172,7 @@ impl PointCloudBackend for CopcBackend {
 /// Downloads `url` to `path` through a part file and keeps it only when it is a laser file whose
 /// header `las` reads.
 fn download(env: &mut AdapterEnv<'_>, url: &str, path: &Path) -> Result<(), FetchError> {
-    let part = path.with_extension("part");
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| FetchError::Io(dir.to_path_buf(), e))?;
-    }
+    let part = cache_tiles::part_name(path);
     let result = env
         .fetcher
         .download_to(url, &part, MAX_TILE_BYTES, env.progress)
@@ -543,6 +534,52 @@ mod tests {
             url: TILE.to_string(),
             published: None,
         }
+    }
+
+    #[test]
+    fn what_another_run_left_at_a_part_name_does_not_stop_a_download() {
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let dir = backend().dir(&cache);
+        std::fs::create_dir_all(dir.join("25a005-61775_3850_25.copc.part")).unwrap();
+        let (result, _) = fetch(&served(), &cache, FetchMode::Online);
+        assert_eq!(result.unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_folder_at_the_place_of_a_tile_is_not_a_cached_tile() {
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let path = file_of(&backend().dir(&cache), "25a005-61775_3850_25");
+        std::fs::create_dir_all(&path).unwrap();
+        assert!(backend().cached(&cache, &record_of_the_tile()).is_none());
+    }
+
+    #[test]
+    fn the_estimate_says_which_squares_the_cache_already_holds() {
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        fetch(&served(), &cache, FetchMode::Online).0.unwrap();
+        let wide = BoundingBox {
+            min_e: 384_900.0,
+            min_n: 6_177_500.0,
+            max_e: 385_100.0,
+            max_n: 6_177_700.0,
+        };
+        let cached: Vec<bool> = backend()
+            .estimate(
+                &EstimateArea {
+                    region_bbox: RegionBox::in_region_crs(wide),
+                    map_bbox: wide,
+                    today: NaiveDate::from_ymd_opt(2026, 11, 27).unwrap(),
+                },
+                &EstimateEnv { cache: &cache },
+            )
+            .iter()
+            .map(|item| item.cached)
+            .collect();
+        // The square west of 385 000 is not held, the one east of it is.
+        assert_eq!(cached, [false, true]);
     }
 
     /// The tiles `cached_tiles` finds under `bbox` among empty files of the given tile names.
