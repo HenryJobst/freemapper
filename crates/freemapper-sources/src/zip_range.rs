@@ -1028,6 +1028,12 @@ mod tests {
             read_members(&fetcher, LAS_URL)
         };
         assert_eq!(read(zip.clone()).unwrap().len(), 1);
+        // The largest offset itself is asked for, not refused.
+        let mut largest = zip.clone();
+        let field = at(0x0606_4b50) + 48;
+        largest[field..field + 8].copy_from_slice(&MAX_OFFSET.to_le_bytes());
+        let error = read(largest).unwrap_err().to_string();
+        assert!(!error.contains("beyond any file"), "{error}");
         // The locator names where the zip64 end record lies, the record where the directory.
         for (field, what) in [
             (at(0x0706_4b50) + 8, "end record"),

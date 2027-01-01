@@ -2647,7 +2647,7 @@ OpenStreetMap extract of north-eastern Italy once (about 630 MB). A map lies in 
 - The map area must lie wholly in Trentino.
 
 Credit: “© Provincia autonoma di Trento (CC BY 4.0)” with the day of the download and “© OpenStreetMap
-contributors, ODbL”. The [source reference](../regions/italy-reference.md) names the services (ADR 0325).
+contributors, ODbL”. The [source reference](../regions/italy-reference.md) names the services (ADR 0326).
 
 ### Norway
 

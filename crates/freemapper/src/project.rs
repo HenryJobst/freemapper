@@ -20395,4 +20395,39 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         assert_eq!(read("track.gpx.bak"), "two");
         assert_eq!(read("track.gpx.bak.1"), "one");
     }
+
+    /// Every side of the box is turned in `GROUND_STEPS` even steps; in zone 33 they stay on it.
+    #[test]
+    fn the_ring_of_the_ground_steps_along_the_sides_of_the_box() {
+        let bbox = BoundingBox {
+            min_e: 400_000.0,
+            min_n: 5_800_000.0,
+            max_e: 400_800.0,
+            max_n: 5_801_600.0,
+        };
+        let ground = map_ground(&bbox, Crs::Utm33).unwrap();
+        let ring = &ground.exterior().0;
+        for (i, e, n) in [
+            (1, 400_100.0, 5_800_000.0),
+            (9, 400_800.0, 5_800_200.0),
+            (17, 400_700.0, 5_801_600.0),
+            (25, 400_000.0, 5_801_400.0),
+        ] {
+            let c = ring[i];
+            assert!(
+                (c.x - e).abs() < 1e-3 && (c.y - n).abs() < 1e-3,
+                "{i}: {c:?}"
+            );
+        }
+    }
+
+    /// A map whose area cannot be read may hold anything.
+    #[test]
+    fn a_map_with_an_unreadable_area_may_hold_restricted_data() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        project.map_area = serde_json::json!({});
+        assert!(map_may_hold_restricted_data(dir.path(), &project));
+    }
 }

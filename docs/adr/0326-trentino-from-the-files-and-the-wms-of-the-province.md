@@ -1,4 +1,4 @@
-# ADR 0325: Trentino from the files and the WMS of the province
+# ADR 0326: Trentino from the files and the WMS of the province
 
 Status: Accepted, 2027-01-01. Source: [docs/regions/italy-reference.md](../regions/italy-reference.md), checked
 against the live services on 2027-01-01.

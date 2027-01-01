@@ -1087,4 +1087,51 @@ mod tests {
         );
         assert!(shifter.shift(&objects, &scene, 1, 0, &ranges).is_none());
     }
+
+    /// The plan for an earth bank along y just above the ditch `ditch`, with `moved` before.
+    fn bank_plan(ditch: (f64, f64), moved: &[(f64, f64)]) -> Option<(Vec<Coord<f64>>, Ranges)> {
+        let set = isom();
+        let apart = half_width(&set, "306") + half_width(&set, "104");
+        let bank = line(&set, "104", &[(0.0, apart + 0.1), (20.0, apart + 0.1)]);
+        let ditch = line(&set, "306", &[(ditch.0, 0.0), (ditch.1, 0.0)]);
+        let shifter = Shifter {
+            symbols: RenderSymbols::from_set(&set),
+            classes: Classes::of(&set),
+            kind: MapKind::Forest,
+            scale_denominator: SCALE,
+            gap: gap(MapKind::Forest, SCALE).0,
+        };
+        let footprints = Footprints::of(&[&bank, &ditch], &set);
+        shifter.plan(&footprints, 1, &bank, moved)
+    }
+
+    #[test]
+    fn a_whole_line_moves_unless_more_than_the_tolerance_of_it_moved_before() {
+        // Nothing of the bank of 20 mm lies in a range beyond its end, nor in one that reaches
+        // into it by the tolerance alone.
+        assert_eq!(20.0 - TOLERANCE_MM.0 + TOLERANCE_MM.0, 20.0);
+        for moved in [(30.0, 40.0), (20.0 - TOLERANCE_MM.0, 30.0)] {
+            let (_, ranges) = bank_plan((0.0, 20.0), &[moved]).expect("it moves");
+            assert_eq!(ranges.len(), 1, "{moved:?}: {ranges:?}");
+            assert_eq!(ranges[0].0, 0.0, "{moved:?}: the whole line");
+        }
+        assert!(bank_plan((0.0, 20.0), &[(19.0, 30.0)]).is_none());
+    }
+
+    #[test]
+    fn what_moved_up_to_the_end_of_a_line_reaches_its_new_end() {
+        // The ditch runs along the second half of the bank only.
+        let (points, ranges) = bank_plan((10.0, 30.0), &[]).expect("it moves");
+        let length = Polyline::new(points).length();
+        assert!(
+            length > 20.0 + TOLERANCE_MM.0,
+            "the ramp is longer: {length}"
+        );
+        assert_eq!(ranges.len(), 1, "{ranges:?}");
+        assert!(ranges[0].0 > 5.0, "a part of the line: {ranges:?}");
+        assert!(
+            (ranges[0].1 - length).abs() < 1e-9,
+            "{ranges:?} of {length}"
+        );
+    }
 }

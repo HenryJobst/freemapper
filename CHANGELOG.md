@@ -8,13 +8,20 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Neu
 
-- Trentino ist nutzbar: Schulhof-, Sprint- und Waldkarten mit Gelände- und Oberflächenmodell (LiDAR 2014) und Luftbild (2015) der Provinz, ohne Schlüssel (ADR 0325).
+- Trentino ist nutzbar: Schulhof-, Sprint- und Waldkarten mit Gelände- und Oberflächenmodell (LiDAR 2014) und Luftbild (2015) der Provinz, ohne Schlüssel (ADR 0326).
+
+### Behoben
+
+- Genehmigungshinweise aus ArcGIS-Diensten (Deutschland): Eine lange Liste endet nicht mehr still nach 20 Seiten, und liefert der Server weniger als eine volle Seite, überspringt freemapper keine Objekte mehr.
+- Linux: Das Fenster von `freemapper gui` nutzt eine neuere Fassung der D-Bus-Bibliothek `zbus` (5.19.3). In der alten konnte eine Anfrage eines anderen Programms die Verbindung für Bedienhilfen dauerhaft blockieren (RUSTSEC-2026-0752).
 
 ### Geändert
 
 - Die Beispielübersicht ist wie auf der Website gegliedert: alle Länder alphabetisch in [`examples/README.md`](examples/README.md), die 16 Bundesländer und die MTBO-Karten auf der Seite [Beispiele aus Deutschland](examples/deutschland.md). `international.md` verweist nur noch dorthin.
 - Intern: Ein Adapter für ein Land besteht jetzt aus einer gemeinsamen Hülle und dem, was nur ihm gehört. Ein neues Land ändert außerhalb seines Pakets nur noch wenige Stellen, und `docs/adapters/en.md` beschreibt den Weg (ADR 0324).
+- Intern: Alle Listen, die ein Dienst seitenweise liefert, laufen über zwei gemeinsame Treiber. Wiederholt ein Dienst eine Seite oder führt sein Link im Kreis, bricht der Lauf sofort mit einem Fehler ab (ADR 0325).
 - Intern: Zwei Tests hatten das Jahr 2026 in der Quellenangabe fest eingetragen und schlugen seit dem Jahreswechsel fehl.
+- Intern: Tests für die Mutanten, die in drei nächtlichen Läufen überlebt hatten (#693, #708, #741).
 
 ## [0.42.0] - 2026-12-31
 

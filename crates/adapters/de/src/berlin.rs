@@ -15,7 +15,7 @@ use freemapper_adapter_api::extras::{
     FootprintDates, LayerKinds, PointDedup, RasterTemplate, RasterTemplateInfo, SetDrawing,
     SetRank, TemplateNotes,
 };
-use freemapper_sources::pages::Page;
+use freemapper_sources::pages::{Page, follow_links, next_link};
 use serde_json::{Map, Value};
 
 use crate::crs::BoundingBox;
@@ -964,14 +964,14 @@ pub fn fetch_wfs(
 ) -> Result<Vec<Value>, FetchError> {
     let mut features = Vec::new();
     let mut seen = HashSet::new();
-    let mut visited = Vec::new();
-    let mut next = Some(wfs_url(service, type_name, bbox));
+    let mut visited = HashSet::new();
     // What the answers say about the whole list, and how many features the last page held.
     let mut matched = None;
     let mut last_page = 0;
-    while let Some(url) = next.take() {
-        let page = fetch_page(fetcher, &url)?;
-        check_crs(&page, &url)?;
+    let first = wfs_url(service, type_name, bbox);
+    follow_links(service, type_name, MAX_PAGES, first, |url| {
+        let page = fetch_page(fetcher, url)?;
+        check_crs(&page, url)?;
         let page_features = page["features"].as_array().cloned().unwrap_or_default();
         let empty = page_features.is_empty();
         last_page = page_features.len();
@@ -985,19 +985,10 @@ pub fn fetch_wfs(
                 features.push(feature);
             }
         }
-        visited.push(url);
-        if empty {
-            break;
-        }
-        next = page["links"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .find(|link| link["rel"] == "next")
-            .and_then(|link| link["href"].as_str())
-            .map(str::to_string)
-            .filter(|href| !visited.contains(href));
-    }
+        visited.insert(url.to_string());
+        // A link back ends the pages; the numbers below say whether they were all.
+        Ok(next_link(&page).filter(|next| !empty && !visited.contains(next)))
+    })?;
     let cut = |message: String| FetchError::Http {
         url: service.to_string(),
         message,
@@ -1014,6 +1005,9 @@ pub fn fetch_wfs(
         _ => Ok(features),
     }
 }
+
+/// Ten thousand features a page: more pages than this are no list of a map area.
+const MAX_PAGES: usize = 500;
 
 /// Refuses a page that names another CRS than EPSG:25833 for its features. The request asks for
 /// no CRS (its address is the key of the stored answers), so the layer's own counts; the service

@@ -58,7 +58,7 @@ impl Trentino {
                     },
                     crs: Crs::Utm32,
                     country: Country::It,
-                    // The rasters; buildings, land use and streets come from OSM (ADR 0325).
+                    // The rasters; buildings, land use and streets come from OSM (ADR 0326).
                     coverage: Coverage::Rasters,
                     object_id_prefix: None,
                     credit_short: Some("© Provincia autonoma di Trento"),

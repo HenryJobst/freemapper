@@ -187,7 +187,7 @@ fn windows_1252(c: char) -> Option<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::arcgis_permits::{PAGE, query_url};
+    use crate::arcgis_permits::query_url;
     use crate::fetch::test_support::MapFetcher;
     use geo::Area as _;
 
@@ -239,7 +239,7 @@ mod tests {
             page(vec![square(10.0, 51.0, 0.02, "Bad Harzburg")], true),
         );
         fetcher.insert(
-            &query_url(BASE, 1, "Name", &bbox, PAGE),
+            &query_url(BASE, 1, "Name", &bbox, 1),
             page(vec![square(10.5, 51.0, 0.01, "Börßum")], false),
         );
         fetcher.insert(

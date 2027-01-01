@@ -1324,4 +1324,54 @@ mod tests {
         ];
         assert_eq!(olive(&set, objects), (vec![garden(&set), fence], 2));
     }
+
+    /// 505.1 is drawn as far as it touches: within 0.1 m, 0.025 mm at 1:4000, and the tolerance.
+    #[test]
+    fn a_spur_that_ends_a_tenth_of_a_metre_short_of_a_crossing_joins_it() {
+        let set = SymbolSet::issprom_2019();
+        let objects = vec![
+            garden(&set),
+            line(&set, "505.1", &[(-5.0, 10.0), (25.0, 10.0)]),
+            line(&set, "506", &[(10.0, 10.025), (10.0, 16.0)]),
+        ];
+        assert_eq!(olive(&set, objects.clone()), (objects, 0));
+    }
+
+    #[test]
+    fn a_fence_further_along_the_way_than_twice_the_edge_does_not_bar_it() {
+        let set = SymbolSet::issprom_2019();
+        // The way enters from below and then runs 0.3 mm inside the edge of the inner part,
+        // where a fence crosses it 1.8 mm along from where it entered.
+        let objects = vec![
+            garden(&set),
+            line(&set, "518", &[(11.5, 0.5), (11.5, 1.0)]),
+            line(&set, "505.1", &[(10.0, -5.0), (10.0, 0.7), (15.0, 0.7)]),
+        ];
+        let (out, _) = olive(&set, objects);
+        let ways = of_code(&set, &out, "505.1");
+        assert_eq!(ways.len(), 1, "{out:?}");
+        // The stub of 1 mm: 0.3 mm up and 0.7 mm along.
+        assert_eq!(mm_of(ways[0]).last(), Some(&(10.7, 0.7)), "{out:?}");
+    }
+
+    #[test]
+    fn a_stub_from_within_a_part_runs_both_ways_and_one_from_its_end_runs_back() {
+        let part = |from: f64, to: f64| {
+            Polyline::new(vec![Coord { x: from, y: 0.0 }, Coord { x: to, y: 0.0 }])
+        };
+        let lines = [part(0.0, 10.0), part(10.0, 20.0)];
+        let parts = StubParts {
+            lines: &lines,
+            groups: &[0, 0],
+            touch: 0.027,
+        };
+        let walk = |at: f64| {
+            let mut drawn = vec![Vec::new(); 2];
+            parts.walk(0, at, 1.0, &mut BTreeSet::new(), &mut drawn);
+            drawn
+        };
+        assert_eq!(walk(5.0), [vec![(5.0, 6.0), (4.0, 5.0)], vec![]]);
+        // Nothing of it runs on into the part beyond the end it starts at.
+        assert_eq!(walk(10.0), [vec![(9.0, 10.0)], vec![]]);
+    }
 }

@@ -2,7 +2,7 @@
 
 //! The rasters of Trentino from the province: the terrain and surface model of the LiDAR flight of
 //! 2014 as ASCII grids of 0.5 m, one file per 500 m (8 MB, not compressed), and the orthophoto of
-//! 2015 from its WMS (ADR 0325). The files are kept in the cache at 1 m. A file name follows from
+//! 2015 from its WMS (ADR 0326). The files are kept in the cache at 1 m. A file name follows from
 //! its south-west corner in ETRS89 / UTM 32N, so there is no index to ask; where no file is, the
 //! server answers 404.
 

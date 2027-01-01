@@ -23,6 +23,7 @@ use serde_json::{Value, json};
 
 use crate::gugik_index::{attribute, entity, http_error, local, report_error};
 use crate::rasters::area_in_pl1992;
+use freemapper_sources::pages::follow_links;
 
 /// The WFS of the national cadastre.
 pub const ENDPOINT: &str =
@@ -241,14 +242,15 @@ pub fn fetch_all(
     let mut features = Vec::new();
     let mut seen = HashSet::new();
     let mut visited = HashSet::new();
-    let mut url = first_url(layer, bbox);
     let mut empty_retries = EMPTY_RETRIES;
-    for _ in 0..MAX_PAGES {
-        visited.insert(url.clone());
-        let page = get_with_retries(fetcher, &url, |body| read_page(layer, body, &url))?;
-        if page.features.is_empty() && features.is_empty() && empty_retries > 0 {
+    let first = first_url(layer, bbox);
+    let what = format!("features of {layer:?}");
+    follow_links(ENDPOINT, &what, MAX_PAGES, first, |url| {
+        visited.insert(url.to_string());
+        let mut page = get_with_retries(fetcher, url, |body| read_page(layer, body, url))?;
+        while page.features.is_empty() && features.is_empty() && empty_retries > 0 {
             empty_retries -= 1;
-            continue;
+            page = get_with_retries(fetcher, url, |body| read_page(layer, body, url))?;
         }
         let full = page.features.len() >= PAGE;
         features.extend(
@@ -256,15 +258,11 @@ pub fn fetch_all(
                 .into_iter()
                 .filter(|f| f.id.is_empty() || seen.insert(f.id.clone())),
         );
-        match page.next.filter(|n| full && !visited.contains(n)) {
-            Some(next) => url = next,
-            None => return Ok(features),
-        }
-    }
-    Err(http_error(
-        &url,
-        format!("the service names more than {MAX_PAGES} pages"),
-    ))
+        // A short page is the last. GUGiK names a page read before as the next one: that ends
+        // the read too.
+        Ok(page.next.filter(|next| full && !visited.contains(next)))
+    })?;
+    Ok(features)
 }
 
 /// The position of a point of EPSG:2180. The core projects to PL-1992 and not back, so the

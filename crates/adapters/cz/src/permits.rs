@@ -15,6 +15,7 @@
 //! its region.
 
 use freemapper_sources::geojson_page::{geometry_of, property, read_page_and_more};
+use freemapper_sources::pages::{Page, Paging, fetch_pages};
 use std::path::Path;
 
 use freemapper_adapter_api::error::FetchError;
@@ -276,21 +277,26 @@ fn fetch_layer(
     bbox: &Rect<f64>,
     part: &Path,
 ) -> Result<Vec<Value>, FetchError> {
-    let mut features = Vec::new();
-    for _ in 0..MAX_PAGES {
-        let url = query_url(service, layer, fields, geometry, bbox, features.len());
-        let (page, more) = get_limited_with_retries(fetcher, &url, part, MAX_BYTES, |bytes| {
+    let service_of_layer = format!("{service}/{layer}");
+    let what = format!("features of {layer}");
+    let paging = Paging {
+        service: &service_of_layer,
+        what: &what,
+        page_size: PAGE,
+        max_pages: MAX_PAGES,
+    };
+    fetch_pages(&paging, |start| {
+        let url = query_url(service, layer, fields, geometry, bbox, start);
+        let (features, more) = get_limited_with_retries(fetcher, &url, part, MAX_BYTES, |bytes| {
             read_page_and_more(&url, bytes)
         })?;
-        let empty = page.is_empty();
-        features.extend(page);
-        if !more || empty {
-            return Ok(features);
-        }
-    }
-    Err(FetchError::Http {
-        url: format!("{service}/{layer}"),
-        message: format!("the service sent more than {MAX_PAGES} pages of {layer}"),
+        // An empty page ends the list, whatever it says.
+        let more = more && !features.is_empty();
+        Ok(Page {
+            features,
+            matched: None,
+            more,
+        })
     })
 }
 
@@ -1011,10 +1017,12 @@ mod tests {
     fn a_page_that_says_more_follow_asks_for_the_next_one() {
         let bbox = bbox();
         let fetcher = MapFetcher::default();
-        let one = json!({"type": "Feature", "properties": {"SD_DESIGNATION": "monument"},
-            "geometry": {"type": "Point", "coordinates": [16.1, 50.6]}});
-        let first = json!({"features": [one.clone(), one.clone()], "exceededTransferLimit": true});
-        let second = json!({"features": [one.clone()]});
+        let one = |id: u32| {
+            json!({"type": "Feature", "id": id, "properties": {"SD_DESIGNATION": "monument"},
+                "geometry": {"type": "Point", "coordinates": [16.1, 50.6]}})
+        };
+        let first = json!({"features": [one(1), one(2)], "exceededTransferLimit": true});
+        let second = json!({"features": [one(3)]});
         let url = |offset| query_url(NPU_SITES, 0, "SD_DESIGNATION", true, &bbox, offset);
         fetcher.insert(&url(0), first.to_string().into_bytes());
         fetcher.insert(&url(2), second.to_string().into_bytes());
@@ -1045,20 +1053,21 @@ mod tests {
     fn a_list_that_never_ends_is_an_error() {
         let bbox = bbox();
         let fetcher = MapFetcher::default();
-        let one = json!({"type": "Feature", "properties": {},
-            "geometry": {"type": "Point", "coordinates": [16.1, 50.6]}});
-        let page = json!({"features": [one], "exceededTransferLimit": true}).to_string();
         for n in 0..MAX_PAGES {
+            let one = json!({"type": "Feature", "id": n, "properties": {},
+                "geometry": {"type": "Point", "coordinates": [16.1, 50.6]}});
             fetcher.insert(
                 &query_url(NPU_SITES, 0, "SD_DESIGNATION", true, &bbox, n),
-                page.clone().into_bytes(),
+                json!({"features": [one], "exceededTransferLimit": true})
+                    .to_string()
+                    .into_bytes(),
             );
         }
         let error = source("npu-pamatky")
             .fetch(&fetcher, &bbox, &part())
             .unwrap_err()
             .to_string();
-        assert!(error.contains("more than 20 pages"), "{error}");
+        assert!(error.contains("more than"), "{error}");
         assert_eq!(fetcher.calls.get(), MAX_PAGES);
     }
 

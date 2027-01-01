@@ -2766,7 +2766,7 @@ einmal den OpenStreetMap-Auszug Nordost-Italiens (etwa 630 MB). Eine Karte liegt
 - Das Kartengebiet muss vollständig im Trentino liegen.
 
 Quellenangabe: „© Provincia autonoma di Trento (CC BY 4.0)“ mit dem Tag des Abrufs und „© OpenStreetMap contributors,
-ODbL“. Die [Quellenreferenz](../regions/italy-reference.md) nennt die Dienste (ADR 0325).
+ODbL“. Die [Quellenreferenz](../regions/italy-reference.md) nennt die Dienste (ADR 0326).
 
 ### Norwegen
 

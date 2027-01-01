@@ -20,7 +20,7 @@ The outline of the region is OpenStreetMap relation 42611, simplified, with a st
 
 ## Trentino
 
-Probed on 2027-01-01 with anonymous requests. The adapter `trentino` is built on these sources (ADR 0325).
+Probed on 2027-01-01 with anonymous requests. The adapter `trentino` is built on these sources (ADR 0326).
 
 | Product | Service | Notes |
 |---|---|---|

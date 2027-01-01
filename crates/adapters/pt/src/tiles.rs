@@ -13,6 +13,7 @@ use freemapper_adapter_api::error::{FetchError, TileToDownload};
 use freemapper_adapter_api::fetch::{Fetcher, one_line};
 use freemapper_georef::crs::BoundingBox;
 use freemapper_sources::float_tiff::decode_float_tiff;
+use freemapper_sources::pages::{follow_links, next_link};
 use freemapper_sources::raster::Raster;
 use serde_json::Value;
 
@@ -166,41 +167,26 @@ pub fn parse_page(body: &[u8], url: &str) -> Result<(Vec<TileItem>, Option<Strin
             "the answer of the catalogue has no features".to_string(),
         ));
     };
-    let next = answer
-        .get("links")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .find(|link| link.get("rel").and_then(Value::as_str) == Some("next"))
-        .and_then(|link| link.get("href")?.as_str())
-        .map(str::to_string);
+    let next = next_link(&answer);
     Ok((features.iter().filter_map(item_of).collect(), next))
 }
 
 /// The tiles under `bbox_wgs84`, each once, by id; the pages are followed by their `next` links.
 pub fn search(fetcher: &dyn Fetcher, bbox_wgs84: [f64; 4]) -> Result<Vec<TileItem>, FetchError> {
-    let mut url = search_url(bbox_wgs84);
     let mut items: Vec<TileItem> = Vec::new();
-    for _ in 0..MAX_PAGES {
-        let body = fetcher.get(&url)?;
-        let (page, next) = parse_page(&body, &url)?;
+    let first = search_url(bbox_wgs84);
+    follow_links(STAC_URL, "terrain tiles", MAX_PAGES, first, |url| {
+        let body = fetcher.get(url)?;
+        let (page, next) = parse_page(&body, url)?;
         for item in page {
             if !items.iter().any(|known| known.id == item.id) {
                 items.push(item);
             }
         }
-        match next {
-            Some(next) => url = next,
-            None => {
-                items.sort_by(|a, b| a.id.cmp(&b.id));
-                return Ok(items);
-            }
-        }
-    }
-    Err(http(
-        &url,
-        format!("the search for the terrain tiles has more than {MAX_PAGES} pages"),
-    ))
+        Ok(next)
+    })?;
+    items.sort_by(|a, b| a.id.cmp(&b.id));
+    Ok(items)
 }
 
 /// The folder of the tiles a person downloads, shared by all projects.
@@ -538,14 +524,14 @@ mod tests {
     }
 
     #[test]
-    fn a_catalogue_that_never_ends_its_pages_is_an_error() {
+    fn a_catalogue_whose_next_link_leads_back_is_an_error_at_once() {
         let bbox = [-9.39, 38.79, -9.37, 38.80];
         let fetcher = MapFetcher::default();
         let first = search_url(bbox);
         fetcher.insert(&first, page(vec![], Some(&first)));
         let error = search(&fetcher, bbox).unwrap_err();
-        assert!(error.to_string().contains("more than 20 pages"), "{error}");
-        assert_eq!(fetcher.calls.get(), 20);
+        assert!(error.to_string().contains("leads back"), "{error}");
+        assert_eq!(fetcher.calls.get(), 1);
     }
 
     #[test]

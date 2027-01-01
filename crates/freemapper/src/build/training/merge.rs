@@ -687,6 +687,7 @@ mod tests {
     use super::*;
     use crate::build::conflicts::Conflict;
     use crate::build::line_join::TOUCH_M;
+    use crate::build::training::junctions::Junctions;
     use crate::build::training::tests::{
         SCALE, area, georef_at, isom, length_mm, line, of_code, point, tagged,
     };
@@ -1250,5 +1251,34 @@ mod tests {
                 .all(|o| o.tags.iter().all(|(k, _)| k != JUNCTION_TAG)),
             "{out:?}"
         );
+    }
+
+    #[test]
+    fn a_path_is_counted_to_the_road_it_lies_in_longest() {
+        let set = isom();
+        // 30 mm along the first road, then 10 mm along the second.
+        let mut objects = vec![
+            sourced(&set, "503", "long", &[(0.0, 0.0), (30.0, 0.0)]),
+            sourced(&set, "503", "short", &[(35.0, 0.0), (45.0, 0.0)]),
+            sourced(&set, "505", "path", &[(0.0, 0.2), (45.0, 0.2)]),
+        ];
+        Junctions::record(&mut objects, &Classes::of(&set), &georef_at(SCALE));
+        let keys: Vec<Key> = objects.iter().map(|o| key_of(o).unwrap()).collect();
+        let mut out = Merged::default();
+        inside_roads(
+            &mut objects,
+            &Classes::of(&set),
+            MapKind::Forest,
+            &georef_at(SCALE),
+            &set,
+            &mut out,
+        );
+        assert_eq!(out.replaced_by.get(&keys[2]), Some(&keys[0]), "{out:?}");
+    }
+
+    #[test]
+    fn a_range_at_the_start_of_a_line_leaves_no_empty_piece() {
+        let line = Polyline::new(vec![Coord { x: 0.0, y: 0.0 }, Coord { x: 10.0, y: 0.0 }]);
+        assert_eq!(outside(&line, &[(0.0, 4.0)], 0.0), [(4.0, 10.0)]);
     }
 }

@@ -32,6 +32,7 @@
 //! directorate in each district, so a stored district says all the notes print.
 
 use freemapper_sources::geojson_page::{geometry_of, property};
+use freemapper_sources::pages::{Page, Paging, fetch_pages};
 use std::path::Path;
 
 use freemapper_adapter_api::error::FetchError;
@@ -357,24 +358,23 @@ impl PermitSource for Gdos {
         GDOS_LAYERS
             .iter()
             .map(|(_, type_name, _)| {
-                let mut features = Vec::new();
-                for _ in 0..GDOS_MAX_PAGES {
-                    let url = gdos_url(type_name, bbox, features.len());
-                    let page = get_limited_with_retries(fetcher, &url, part, MAX_BYTES, |bytes| {
-                        read_collection(&url, bytes)
-                    })?;
-                    let short = page.len() < GDOS_PAGE;
-                    features.extend(page);
-                    if short {
-                        return Ok(features);
-                    }
-                }
-                Err(http_error(
-                    GDOS_WFS,
-                    format!(
-                        "the service sent more than {GDOS_MAX_PAGES} full pages of {type_name}"
-                    ),
-                ))
+                let paging = Paging {
+                    service: GDOS_WFS,
+                    what: type_name,
+                    page_size: GDOS_PAGE,
+                    max_pages: GDOS_MAX_PAGES,
+                };
+                fetch_pages(&paging, |start| {
+                    let url = gdos_url(type_name, bbox, start);
+                    let features =
+                        get_limited_with_retries(fetcher, &url, part, MAX_BYTES, |bytes| {
+                            read_collection(&url, bytes)
+                        })?;
+                    Ok(Page {
+                        features,
+                        ..Page::default()
+                    })
+                })
             })
             .collect()
     }

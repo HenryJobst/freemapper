@@ -243,4 +243,34 @@ mod tests {
         let beside = rect((5000.0, 5000.0), (5010.0, 5010.0));
         assert!(NearArea::new(&town()).near(beside).0.is_empty());
     }
+
+    /// A rectangle of `width` × `height` with `along` vertices on its lower and on its upper side,
+    /// every second one a metre inward, so that a cut drops none of them as being on a line.
+    fn dense(width: f64, height: f64, along: u32) -> Polygon<f64> {
+        let x = |i: u32| width * f64::from(i) / f64::from(along - 1);
+        let inward = |i: u32| f64::from(i % 2);
+        let ring: Vec<(f64, f64)> = (0..along)
+            .map(|i| (x(i), inward(i)))
+            .chain((0..along).rev().map(|i| (x(i), height - inward(i))))
+            .collect();
+        Polygon::new(LineString::from(ring), Vec::new())
+    }
+
+    #[test]
+    fn a_cut_halves_the_longer_side_and_counts_against_the_bound() {
+        // Each half still has far more than the vertices of a leaf, so only the bound of one
+        // cut ends it.
+        let area = dense(400.0, 100.0, 5_000);
+        let bounds = rect((0.0, 0.0), (400.0, 100.0));
+        let mut parts = Vec::new();
+        cut(vec![(bounds, area)], bounds, 1, &mut parts);
+        let found: Vec<Rect<f64>> = parts.iter().map(|part| part.bounds).collect();
+        assert_eq!(
+            found,
+            [
+                rect((0.0, 0.0), (200.0, 100.0)),
+                rect((200.0, 0.0), (400.0, 100.0))
+            ]
+        );
+    }
 }

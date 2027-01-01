@@ -12,6 +12,7 @@ use freemapper_georef::crs::{BoundingBox, Crs};
 use serde_json::{Value, json};
 
 use crate::topography::{self, COLLECTIONS, MAX_PAGES};
+use freemapper_sources::pages::follow_links;
 
 /// The WFS of the BAG at PDOK.
 pub const BAG_WFS: &str = "https://service.pdok.nl/lv/bag/wfs/v2_0";
@@ -103,23 +104,24 @@ pub fn fetch_buildings(
     crs: Crs,
 ) -> Result<Vec<Value>, FetchError> {
     let mut out = Vec::new();
-    for page in 0..MAX_PAGES {
-        let url = pand_url(bbox, crs, page * PAGE);
-        let (features, _) =
-            get_with_retries(fetcher, &url, |body| topography::read_page(body, &url))?;
-        // PDOK sends short pages with more to follow; `startIndex` still counts in full pages.
-        if features.is_empty() {
-            return Ok(out);
-        }
-        out.extend(features);
-    }
-    Err(FetchError::Http {
-        url: BAG_WFS.to_string(),
-        message: format!(
-            "the service lists more than {} buildings for the map area",
-            MAX_PAGES * PAGE
-        ),
-    })
+    let mut page = 0;
+    follow_links(
+        BAG_WFS,
+        "buildings",
+        MAX_PAGES,
+        pand_url(bbox, crs, 0),
+        |url| {
+            let (features, _) =
+                get_with_retries(fetcher, url, |body| topography::read_page(body, url))?;
+            // PDOK sends short pages with more to follow; `startIndex` still counts in full pages,
+            // so only an empty page ends the list.
+            let empty = features.is_empty();
+            out.extend(features);
+            page += 1;
+            Ok((!empty).then(|| pand_url(bbox, crs, page * PAGE)))
+        },
+    )?;
+    Ok(out)
 }
 
 /// The cadastre of the Netherlands: the buildings of the BAG and the land use of the BGT. The
@@ -321,6 +323,6 @@ mod tests {
         let error = fetch_buildings(&fetcher, &bbox(), Crs::Utm31)
             .unwrap_err()
             .to_string();
-        assert!(error.contains("no GeoJSON"), "{error}");
+        assert!(error.contains("not GeoJSON"), "{error}");
     }
 }

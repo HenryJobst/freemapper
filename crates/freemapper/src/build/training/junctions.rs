@@ -1074,6 +1074,7 @@ fn cell(v: f64) -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::build::conflicts::{conflicts, gap};
     use crate::build::line_join::join_lines_keyed;
     use crate::build::training::tests::{SCALE, area, georef_at, isom, line, point};
     use crate::omap::SymbolSet;
@@ -1806,5 +1807,51 @@ mod tests {
                 .all(|o| o.tags.iter().all(|(k, _)| k != JUNCTION_TAG)),
             "{objects:?}"
         );
+    }
+
+    #[test]
+    fn a_moved_end_may_keep_a_gap_conflict_but_not_come_to_lie_on_the_line() {
+        let set = isom();
+        let gap = gap(MapKind::Forest, SCALE).0;
+        let half = |code| {
+            let object = line(&set, code, &[(0.0, 0.0), (10.0, 0.0)]);
+            Footprints::of(&[&object], &set).half_width(0)
+        };
+        // A fence beside a path, within the gap but not on it.
+        let apart = half("505") + half("518");
+        let d = apart + gap / 2.0;
+        let objects = vec![
+            line(&set, "505", &[(0.0, 0.0), (20.0, 0.0)]),
+            line(&set, "518", &[(0.0, d), (20.0, d)]),
+        ];
+        let conflict = |path: &MapObject| {
+            let found = conflicts(
+                &Footprints::of(&[path, &objects[1]], &set),
+                MapKind::Forest,
+                SCALE,
+            );
+            (found[0].grade, found[0].length.0)
+        };
+        let shorter = moved(&set, &objects[0], &[(0.0, 0.0), (19.5, 0.0)]);
+        let tilted = moved(
+            &set,
+            &objects[0],
+            &[(0.0, 0.0), (19.0, (gap + apart) / 2.0)],
+        );
+        let (before, kept, on) = (conflict(&objects[0]), conflict(&shorter), conflict(&tilted));
+        assert_eq!(
+            (before.0, kept.0, on.0),
+            (Grade::Gap, Grade::Gap, Grade::Overlap)
+        );
+        assert!(kept.1 > 1.0 && kept.1 <= before.1, "{kept:?} {before:?}");
+        assert!(on.1 <= before.1, "{on:?} {before:?}");
+        let mut checker = Checker::new(&objects, MapKind::Forest, SCALE, &set);
+        assert!(checker.allows(&objects, 0, &shorter));
+        assert!(!checker.allows(&objects, 0, &tilted));
+    }
+
+    #[test]
+    fn the_cells_are_five_millimetres_wide() {
+        assert_eq!((cell(12.5), cell(5.0), cell(-2.5)), (2, 1, -1));
     }
 }

@@ -15,6 +15,7 @@
 //!   the last.
 
 use freemapper_sources::geojson_page::{geometry_of, property, read_page, slim};
+use freemapper_sources::pages::follow_links;
 use std::path::Path;
 
 use freemapper_adapter_api::error::FetchError;
@@ -313,15 +314,23 @@ impl PermitSource for Heritage {
         let url = box_url(HERITAGE_WFS, "ps-ch:rce_inspire_polygons", bbox, 0);
         let (areas, _) = fetch_page(fetcher, &url, part, |f| slim(f, &HERITAGE_KEYS))?;
         let mut points = Vec::new();
-        for page in 0..POINT_PAGES {
-            let url = box_url(HERITAGE_WFS, "ps-ch:rce_inspire_points", bbox, page * PAGE);
-            let (found, sent) = fetch_page(fetcher, &url, part, |f| slim(f, &HERITAGE_KEYS))?;
-            points.extend(found);
-            // A short page is not the last one: PDOK sends fewer than asked for.
-            if sent == 0 {
-                break;
-            }
-        }
+        let mut page = 0;
+        let url_of =
+            |page: usize| box_url(HERITAGE_WFS, "ps-ch:rce_inspire_points", bbox, page * PAGE);
+        follow_links(
+            HERITAGE_WFS,
+            "monument points",
+            POINT_PAGES,
+            url_of(0),
+            |url| {
+                let (found, sent) = fetch_page(fetcher, url, part, |f| slim(f, &HERITAGE_KEYS))?;
+                points.extend(found);
+                page += 1;
+                // A short page is not the last one: PDOK sends fewer than asked for. The points
+                // end at the page limit.
+                Ok((sent > 0 && page < POINT_PAGES).then(|| url_of(page)))
+            },
+        )?;
         Ok(vec![areas, points])
     }
 

@@ -16,8 +16,10 @@ use freemapper_adapter_api::alkis::{AlkisPart, AlkisSource, FetchArea};
 use freemapper_adapter_api::auth::Password;
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
-use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, one_line};
+use freemapper_adapter_api::fetch::{Fetcher, get_with_retries};
 use freemapper_georef::crs::BoundingBox;
+use freemapper_sources::geojson_page::read_document;
+use freemapper_sources::pages::follow_links;
 use serde_json::{Value, json};
 
 use crate::keyed::keyed;
@@ -85,22 +87,9 @@ fn next_token(links: &[Value]) -> Option<String> {
 /// The features of one answer and the token of the next page. A page that is no feature
 /// collection (an exception report of the service, a proxy page) is an error naming it.
 pub fn read_page(body: &[u8], url: &str) -> Result<(Vec<Value>, Option<String>), FetchError> {
-    let refused = |message: String| FetchError::Http {
-        url: url.to_string(),
-        message,
-    };
-    let value: Value = serde_json::from_slice(body).map_err(|e| {
-        let start = one_line(&String::from_utf8_lossy(&body[..body.len().min(200)]), 200);
-        refused(format!("no GeoJSON in the answer ({e}): {start}"))
-    })?;
-    let features = value
-        .get("features")
-        .and_then(Value::as_array)
-        .cloned()
-        .ok_or_else(|| refused("the answer holds no list of features".to_string()))?;
-    let next = value
-        .get("links")
-        .and_then(Value::as_array)
+    let (features, answer) = read_document(url, body)?;
+    let next = answer["links"]
+        .as_array()
         .and_then(|links| next_token(links));
     Ok((features, next))
 }
@@ -112,24 +101,17 @@ pub fn fetch_collection(
     bbox: &BoundingBox,
 ) -> Result<Vec<Value>, FetchError> {
     let mut out = Vec::new();
-    let mut next: Option<String> = None;
-    for _ in 0..MAX_PAGES {
-        let url = url(collection, bbox, next.as_deref());
-        let (features, token) = get_with_retries(fetcher, &url, |body| read_page(body, &url))?;
+    let what = format!("objects of {collection}");
+    let first = url(collection, bbox, None);
+    follow_links(COLLECTIONS, &what, MAX_PAGES, first, |page| {
+        let (features, token) = get_with_retries(fetcher, page, |body| read_page(body, page))?;
         let empty = features.is_empty();
         out.extend(features);
-        match token {
-            Some(token) if !empty => next = Some(token),
-            _ => return Ok(out),
-        }
-    }
-    Err(FetchError::Http {
-        url: COLLECTIONS.to_string(),
-        message: format!(
-            "the service lists more than {} objects of {collection} for the map area",
-            MAX_PAGES * PAGE
-        ),
-    })
+        Ok(token
+            .filter(|_| !empty)
+            .map(|token| url(collection, bbox, Some(&token))))
+    })?;
+    Ok(out)
 }
 
 /// The id of an object, a number or a string.
@@ -433,12 +415,32 @@ mod tests {
     #[test]
     fn a_service_that_lists_objects_without_end_is_stopped() {
         let fetcher = MapFetcher::default();
-        fetcher.insert_prefix(COLLECTIONS, page(vec![object(1)], Some("T")));
+        let mut token = None;
+        for n in 0..MAX_PAGES {
+            let next = format!("T{n}");
+            fetcher.insert(
+                &url("rakennus", &bbox(), token.as_deref()),
+                page(vec![object(1)], Some(&next)),
+            );
+            token = Some(next);
+        }
         let error = fetch_collection(&fetcher, "rakennus", &bbox())
             .unwrap_err()
             .to_string();
         assert!(error.contains("more than"), "{error}");
         assert_eq!(fetcher.log.borrow().len(), MAX_PAGES);
+    }
+
+    /// The token of NLS is a position, so one sent again is a list that goes in a circle.
+    #[test]
+    fn a_token_sent_again_is_an_error_at_once() {
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(COLLECTIONS, page(vec![object(1)], Some("T")));
+        let error = fetch_collection(&fetcher, "rakennus", &bbox())
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("leads back"), "{error}");
+        assert_eq!(fetcher.log.borrow().len(), 2);
     }
 
     #[test]
@@ -451,7 +453,7 @@ mod tests {
         let error = fetch_collection(&fetcher, "rakennus", &bbox())
             .unwrap_err()
             .to_string();
-        assert!(error.contains("no GeoJSON"), "{error}");
+        assert!(error.contains("not GeoJSON"), "{error}");
         let fetcher = MapFetcher::default();
         fetcher.insert(
             &url("rakennus", &bbox(), None),
@@ -460,6 +462,6 @@ mod tests {
         let error = fetch_collection(&fetcher, "rakennus", &bbox())
             .unwrap_err()
             .to_string();
-        assert!(error.contains("no list of features"), "{error}");
+        assert!(error.contains("not a FeatureCollection"), "{error}");
     }
 }

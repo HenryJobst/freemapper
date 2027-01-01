@@ -1144,4 +1144,38 @@ mod tests {
         fill_from_heights(&mut ndsm, &heights);
         assert!(ndsm.data.iter().all(|h| h.is_nan()));
     }
+
+    #[test]
+    fn a_point_in_the_first_claimed_row_is_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        // Row 2 of the five rows of the 1 m box.
+        let tile = laz(dir.path(), "a.laz", &[(421_000.5, 5_821_000.5, 7.0)]);
+        let grid = template_grid(&bbox(), NDSM_PIXEL_M).unwrap();
+        let mut raster = Raster::filled(grid, f32::NAN);
+        let kept = add_tile_points(&tile, &grid, (0, grid.height), Some((2, 3)), &mut raster);
+        assert!(kept.unwrap());
+        assert_eq!(raster.get(2, 2), 7.0);
+    }
+
+    #[test]
+    fn a_header_claims_the_rows_of_its_bounds_with_a_quarter_cell_to_spare() {
+        let dir = tempfile::tempdir().unwrap();
+        let grid = template_grid(&bbox(), NDSM_PIXEL_M).unwrap();
+        // 2 cm above the lower edge of row 2: the spare quarter cell (5 cm) reaches row 3.
+        let tile = laz(dir.path(), "a.laz", &[(421_000.5, 5_821_000.42, 1.0)]);
+        assert_eq!(claimed_rows(&tile, &grid).unwrap(), Some((2, 4)));
+    }
+
+    /// A loop over the bands that does not end fails here instead of at the clock of the run.
+    #[test]
+    fn the_bands_of_the_ndsm_end_after_the_last_row() {
+        let (done, ended) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let grid = template_grid(&bbox(), NDSM_PIXEL_M).unwrap();
+            let encoded = encode(&NO_SOURCES, &grid, &[], BAND_BYTES, STRIPE_BYTES);
+            done.send(encoded.is_ok()).unwrap();
+        });
+        let ok = ended.recv_timeout(std::time::Duration::from_secs(20));
+        assert_eq!(ok, Ok(true), "the nDSM of 5 x 5 cells was not finished");
+    }
 }
