@@ -29,7 +29,7 @@
 
 ---
 
-### Task 1: Site reads both layouts (`freemapper-site`)
+### Task 1: Site reads both layouts (`freemapper-site`) — done, site PR #82
 
 Wait for "Suedtirol-Trentino" to report its site change on `main`.
 
@@ -48,7 +48,7 @@ Wait for "Suedtirol-Trentino" to report its site change on `main`.
 - [ ] Verify: `scripts/fetch-releases.sh && scripts/fetch-examples.sh && scripts/fetch-status.sh && scripts/fetch-docs.sh && zola build` on the old layout; `diff -r` of `public/` before and after this task shows no change.
 - [ ] Commit.
 
-### Task 2: English at the root, redirects (`freemapper-site`)
+### Task 2: English at the root, redirects (`freemapper-site`) — done, live 2027-01-01
 
 **Files:** Create `scripts/redirects.py`, `scripts/test_redirects.py`, `scripts/old-urls.txt`. Modify `config.toml`, all `content/**/*.md` (renames), `templates/{base,404,docs-index,manual,status-notice}.html` as needed, `scripts/docs.py`, `.github/workflows/deploy.yml`.
 
@@ -81,6 +81,7 @@ Needs Task 2 live and a window without an open changelog branch.
 **Interfaces — Produces:** `rename-docs.py <repo dir>`: renames the pairs with `git mv` and rewrites relative links in all tracked Markdown so that German pages keep pointing at German pages and English at English; prints each change. Used again in Task 4.
 
 - [ ] Write and run the script; add the one-line `README.en.md` stub: `This page moved to [README.md](README.md).`
+- [ ] Ruling from the site review: `examples/README.en.md` gets the same one-line stub (the English manual of v0.42.0 links it on `main`). Check that the link of `freemapper-site`'s support page to `#readme` still names the badge. Run the site deploy right after the merge, else the "Layers" links of the gallery 404 until the next daily build.
 - [ ] Adapt the scripts: `badges.sh` handles `README.md` (English) and `README.de.md`; `gate_changelog` reads the German headings from `CHANGELOG.de.md`; release archives hold `README.md README.de.md CHANGELOG.md CHANGELOG.de.md`; release notes read `CHANGELOG.md`.
 - [ ] German message: `https://freemapper.de/de/`. ADR, changelog entry in both files.
 - [ ] Verify: `git grep -n '\.en\.md'` shows only history (ADRs, superpowers, old changelog entries) and the stub; `scripts/check.sh`, `scripts/layer-pages.py` without a diff, `cargo test --workspace --locked`; site build against this branch's checkout.
