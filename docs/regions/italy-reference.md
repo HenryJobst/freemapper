@@ -50,3 +50,17 @@ CC BY 4.0, EPSG:25832.
 | Municipalities | WFS `https://siat.provincia.tn.it/geoserver/wfs`, `stem:ammcom` | `descrizione` |
 
 Local reserves (`riserve locali`) are published as points only and are not read.
+
+## South Tyrol
+
+Probed on 2027-01-01 with anonymous requests. The adapter `southtyrol` is built on these sources (ADR 0338).
+
+| Product | Service | Notes |
+|---|---|---|
+| Terrain 0.5 m and 2.5 m | WCS 2.0.1 `https://geoservices9.civis.bz.it/geoserver/ows`, `p_bz-Elevation__DigitalTerrainModel-0.5m` and `-2.5m` | CC0; Float32 GeoTIFF with a transformation matrix, EPSG:25832, NoData -9999, grid at a quarter of a metre; HTTP 404 for a box off the coverage |
+| Surface 0.5 m and 2.5 m | `p_bz-Elevation__DigitalElevationModel-0.5m` and `-2.5m` | the same |
+| Orthophoto 2023 | WMS 1.3.0 `https://geoservices.buergernetz.bz.it/mapproxy/ows`, layer `p_bz-Orthoimagery:Aerial-2023-RGB` | CC BY 4.0; 2000 px at most; the layers `gvcc-…` cover one municipality each |
+| Buildings, land use, paths | OpenStreetMap, Geofabrik `europe/italy/nord-est` | the province has a WFS with buildings (CC0), not used |
+
+The outline of the province is OpenStreetMap relation 47046, simplified.
+
