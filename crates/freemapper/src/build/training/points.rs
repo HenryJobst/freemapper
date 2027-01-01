@@ -4,6 +4,7 @@
 //! close to a symbol it keeps apart from is moved off to the nearest spot that frees it (spec
 //! 2026-11-14, "Trees", for every point symbol).
 
+use crate::build::geometry::distance_by_sqrt;
 use std::collections::BTreeMap;
 
 use geo::{BooleanOps as _, BoundingRect as _, Intersects as _};
@@ -212,7 +213,7 @@ fn radius(footprint: &MultiPolygon<f64>, centre: Coord<f64>) -> Option<f64> {
     footprint
         .iter()
         .flat_map(|p| p.exterior().coords())
-        .map(|c| distance(*c, centre))
+        .map(|c| distance_by_sqrt(*c, centre))
         .reduce(f64::max)
 }
 
@@ -265,7 +266,7 @@ fn spot(point: Disc, obstacles: &Obstacles, placed: &[Disc], gap: f64) -> Option
     }
     for other in &near_points {
         offend(
-            distance(point.centre, other.centre) - other.radius - point.radius,
+            distance_by_sqrt(point.centre, other.centre) - other.radius - point.radius,
             unit(point.centre - other.centre),
         );
     }
@@ -299,7 +300,7 @@ fn spot(point: Disc, obstacles: &Obstacles, placed: &[Disc], gap: f64) -> Option
                 .iter()
                 .all(|zone| wall_clearance(moved, zone).is_none_or(|(c, ..)| c >= 0.0))
             && near_points.iter().all(|other| {
-                distance(moved.centre, other.centre) - other.radius - moved.radius >= gap
+                distance_by_sqrt(moved.centre, other.centre) - other.radius - moved.radius >= gap
             })
     };
     candidates(straight).find(|&offset| free(offset))
@@ -347,7 +348,7 @@ fn wall_clearance(point: Disc, footprint: &MultiPolygon<f64>) -> Option<(f64, Co
         for ring in std::iter::once(polygon.exterior()).chain(polygon.interiors()) {
             for line in ring.lines() {
                 let foot = foot_on(point.centre, line.start, line.end);
-                let d = distance(point.centre, foot);
+                let d = distance_by_sqrt(point.centre, foot);
                 if nearest.is_none_or(|(n, _)| d < n) {
                     nearest = Some((d, foot));
                 }
@@ -372,12 +373,6 @@ fn foot_on(p: Coord<f64>, a: Coord<f64>, b: Coord<f64>) -> Coord<f64> {
         x: a.x + t * dx,
         y: a.y + t * dy,
     }
-}
-
-/// The distance from `a` to `b`, by the square root alone, which every system rounds alike.
-fn distance(a: Coord<f64>, b: Coord<f64>) -> f64 {
-    let (dx, dy) = (a.x - b.x, a.y - b.y);
-    (dx * dx + dy * dy).sqrt()
 }
 
 /// `v` scaled to length 1; `None` when it has no direction.

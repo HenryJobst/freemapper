@@ -7,6 +7,7 @@
 //! move, so that they move off the merged line. Paper mm, y down, as `conflicts::Footprints`
 //! uses; only +, −, ×, ÷ and `sqrt` decide, and every collection is iterated in a sorted order.
 
+use crate::build::geometry::distance_by_sqrt;
 use freemapper_adapter_api::tags;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -260,7 +261,7 @@ fn inside_roads(
                     .iter()
                     .filter_map(|(road, l, radius)| {
                         let q = l.point(l.locate(c));
-                        let d = distance(c, q);
+                        let d = distance_by_sqrt(c, q);
                         (d <= radius + TOLERANCE_MM.0).then_some((d, *road, q))
                     })
                     .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
@@ -301,7 +302,7 @@ fn inside_roads(
                     .map(|&p| {
                         road_lines
                             .iter()
-                            .map(|(_, l, _)| distance(p, l.point(l.locate(p))))
+                            .map(|(_, l, _)| distance_by_sqrt(p, l.point(l.locate(p))))
                             .fold(f64::INFINITY, f64::min)
                     })
                     .fold(zone, f64::max)
@@ -489,7 +490,7 @@ impl Pair<'_> {
         let kept_key = key_of(&objects[kept]);
         let onto = |c: Coord<f64>| {
             let q = merged.point(merged.locate(c));
-            (distance(c, q) <= within + TOLERANCE_MM.0).then_some((q, kept_key))
+            (distance_by_sqrt(c, q) <= within + TOLERANCE_MM.0).then_some((q, kept_key))
         };
         let pieces = outside(&other_line, &on_other, min(other))
             .into_iter()
@@ -519,7 +520,7 @@ fn merged_line(kept: &Polyline, other: &Polyline, ranges: &[(f64, f64)]) -> Vec<
         let (Some(&first), Some(&last)) = (mid.first(), mid.last()) else {
             continue;
         };
-        let lead = RAMP_FACTOR * distance(kept.point(range.0), first);
+        let lead = RAMP_FACTOR * distance_by_sqrt(kept.point(range.0), first);
         let from = range.0 - lead;
         if from > cursor {
             points.extend(kept.between(cursor, from));
@@ -527,7 +528,7 @@ fn merged_line(kept: &Polyline, other: &Polyline, ranges: &[(f64, f64)]) -> Vec<
             points.push(kept.point(0.0));
         }
         points.extend(mid);
-        cursor = range.1 + RAMP_FACTOR * distance(kept.point(range.1), last);
+        cursor = range.1 + RAMP_FACTOR * distance_by_sqrt(kept.point(range.1), last);
         last_end = range.1;
     }
     if cursor < total {
@@ -662,11 +663,6 @@ fn rebuild(objects: &mut Vec<MapObject>, mut replaced: BTreeMap<usize, Vec<MapOb
     }
 }
 
-fn distance(a: Coord<f64>, b: Coord<f64>) -> f64 {
-    let (dx, dy) = (a.x - b.x, a.y - b.y);
-    (dx * dx + dy * dy).sqrt()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -715,7 +711,7 @@ mod tests {
     fn off(object: &MapObject, p: (f64, f64)) -> f64 {
         let line = Polyline::new(object.coords.iter().map(mm).collect());
         let p = Coord { x: p.0, y: p.1 };
-        distance(p, line.point(line.locate(p)))
+        distance_by_sqrt(p, line.point(line.locate(p)))
     }
 
     /// Whether the end of `object` (the last when `last`) lies on another line of `objects`.

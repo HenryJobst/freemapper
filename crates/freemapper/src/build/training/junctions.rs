@@ -11,6 +11,7 @@
 //! the keys hold whatever the steps between drop, split or replace; `train` must call [`forget`]
 //! before it returns, so that the tag never reaches a map file.
 
+use crate::build::geometry::distance_by_sqrt;
 use freemapper_adapter_api::tags;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -303,7 +304,13 @@ impl Junctions {
             .flatten()
             .filter(|&&i| is_open_line(&objects[i], &self.line_ids))
             .flat_map(|&i| [(i, false), (i, true)])
-            .map(|(i, last)| (length(end_point(&objects[i], last), end.at), i, last))
+            .map(|(i, last)| {
+                (
+                    distance_by_sqrt(end_point(&objects[i], last), end.at),
+                    i,
+                    last,
+                )
+            })
             .filter(|&(d, _, _)| d <= within)
             .min_by(|a, b| {
                 a.0.total_cmp(&b.0)
@@ -640,7 +647,7 @@ impl Junctions {
 /// The end of the open line `object` nearest `at` (of two as near, the first), when it lies
 /// within `within` mm of it: whether it is the last, and where it lies.
 fn nearest_end(object: &MapObject, at: Coord<f64>, within: f64) -> Option<(bool, Coord<f64>)> {
-    let [first, last] = [false, true].map(|l| length(end_point(object, l), at));
+    let [first, last] = [false, true].map(|l| distance_by_sqrt(end_point(object, l), at));
     let (last, d) = if last < first {
         (true, last)
     } else {
@@ -690,7 +697,7 @@ fn own_body(object: &MapObject, last: bool, skip: f64) -> Option<(f64, Coord<f64
     }
     let body = Polyline::new(line.between(from, to));
     let q = body.point(body.locate(at));
-    Some((length(at, q), q))
+    Some((distance_by_sqrt(at, q), q))
 }
 
 /// What the last repair needs to know of the steps before it.
@@ -984,17 +991,12 @@ fn distance(object: &MapObject, at: Coord<f64>) -> (f64, Coord<f64>) {
     let mut best = (f64::INFINITY, at);
     for line in polylines(object) {
         let q = line.point(line.locate(at));
-        let d = length(at, q);
+        let d = distance_by_sqrt(at, q);
         if d < best.0 {
             best = (d, q);
         }
     }
     best
-}
-
-fn length(a: Coord<f64>, b: Coord<f64>) -> f64 {
-    let (dx, dy) = (a.x - b.x, a.y - b.y);
-    (dx * dx + dy * dy).sqrt()
 }
 
 /// Whether `q`, a point of `object`, lies within `touch` of one of its ends that is recorded
@@ -1008,9 +1010,9 @@ fn at_recorded_end(
     let Some(recorded) = recorded else {
         return false;
     };
-    [false, true]
-        .into_iter()
-        .any(|last| recorded[usize::from(last)] && length(end_point(object, last), q) <= touch)
+    [false, true].into_iter().any(|last| {
+        recorded[usize::from(last)] && distance_by_sqrt(end_point(object, last), q) <= touch
+    })
 }
 
 /// The line objects by the cells of a square grid their bounds cover, so that the lines near a

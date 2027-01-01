@@ -402,7 +402,7 @@ mod tests {
     /// The distance from `p` to the nearest point of `line`.
     fn distance(p: (f64, f64), line: &[(f64, f64)]) -> f64 {
         line.windows(2)
-            .map(|w| crate::build::geometry::distance_to_segment(p, w[0], w[1]))
+            .map(|w| crate::build::geometry::distance_to_segment_by_sqrt(p, w[0], w[1]))
             .fold(f64::INFINITY, f64::min)
     }
 
