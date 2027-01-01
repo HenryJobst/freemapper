@@ -10,6 +10,7 @@
 //! candidates PDF draws both. What is left smaller than the smallest vegetation area is dropped.
 
 use chrono::NaiveDate;
+use freemapper_adapter_api::tags;
 use geo::{Area as _, BooleanOps as _, BoundingRect as _, Intersects as _, MapCoords as _};
 use geo_types::{MultiPolygon, Polygon};
 
@@ -179,11 +180,11 @@ pub fn vegetation_objects(
         }
         for piece in rest.0.iter().filter(|p| p.unsigned_area() >= min_area) {
             let mut tags = vec![
-                ("freemapper:source".to_string(), source.clone()),
+                (tags::SOURCE_KEY.to_string(), source.clone()),
                 (POINT_CLOUD_KEY.to_string(), source.clone()),
             ];
             if let Some(currency) = currency {
-                tags.push(("freemapper:currency".to_string(), currency.to_string()));
+                tags.push((tags::CURRENCY_KEY.to_string(), currency.to_string()));
             }
             objects.push(area_object(piece, symbol_id, tags, georef)?);
         }

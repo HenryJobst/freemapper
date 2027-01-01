@@ -6,6 +6,7 @@
 //! area, a 405 gets a 416 boundary so that it shows), and no point is shown in an area that shall
 //! not be entered (520).
 
+use freemapper_adapter_api::tags;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
 
@@ -74,7 +75,7 @@ pub struct GeneralizedPoints {
 pub const GENERALIZATION_SOURCE: &str = "generalization";
 /// The tag of a candidate point under a 520 candidate: it stays in the candidates, marked with
 /// the code, and is left out of the training map.
-pub const HIDDEN_KEY: &str = "freemapper:hidden";
+pub use freemapper_adapter_api::tags::HIDDEN_KEY;
 /// ISSprOM 520 area that shall not be entered: no point is shown in it.
 pub(crate) const OUT_OF_BOUNDS_CODE: &str = "520";
 /// The tree symbols, the only points with a group symbol in what the build emits.
@@ -574,10 +575,10 @@ fn group_areas(
         names.sort_unstable();
         let mut tags = vec![
             (
-                "freemapper:source".to_string(),
+                tags::SOURCE_KEY.to_string(),
                 GENERALIZATION_SOURCE.to_string(),
             ),
-            ("freemapper:source_id".to_string(), names.join("; ")),
+            (tags::SOURCE_ID_KEY.to_string(), names.join("; ")),
         ];
         let oldest = members
             .iter()
@@ -585,10 +586,10 @@ fn group_areas(
             .filter(|d| d.parse::<chrono::NaiveDate>().is_ok())
             .min();
         if let Some(oldest) = oldest {
-            tags.push(("freemapper:currency".to_string(), oldest.to_string()));
+            tags.push((tags::CURRENCY_KEY.to_string(), oldest.to_string()));
         }
         tags.push((
-            "freemapper:generalized".to_string(),
+            tags::GENERALIZED_KEY.to_string(),
             format!(
                 "{} trees, cover {} %",
                 members.len(),
@@ -1112,7 +1113,7 @@ pub fn generalize_points(
         let c = o.coords.first()?;
         let measured = TREE_CODES
             .contains(&code)
-            .then(|| o.tag("freemapper:crown_m"))
+            .then(|| o.tag(tags::CROWN_KEY))
             .flatten()
             .and_then(|v| v.parse::<f64>().ok())
             .filter(|c| c.is_finite() && *c > 0.0);
@@ -1136,10 +1137,10 @@ pub fn generalize_points(
             rank: rank(o),
             name: format!(
                 "{}/{}",
-                o.tag("freemapper:source").unwrap_or_default(),
-                o.tag("freemapper:source_id").unwrap_or_default()
+                o.tag(tags::SOURCE_KEY).unwrap_or_default(),
+                o.tag(tags::SOURCE_ID_KEY).unwrap_or_default()
             ),
-            currency: o.tag("freemapper:currency").map(str::to_string),
+            currency: o.tag(tags::CURRENCY_KEY).map(str::to_string),
         })
     };
     let spots: Vec<Spot> = map
@@ -1305,7 +1306,7 @@ pub fn generalize_points(
                     list.sort_unstable();
                     list.dedup();
                     o.tags
-                        .push(("freemapper:generalized".to_string(), list.join("; ")));
+                        .push((tags::GENERALIZED_KEY.to_string(), list.join("; ")));
                 }
                 o
             })

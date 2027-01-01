@@ -16,6 +16,7 @@ use freemapper_adapter_api::extras::{
     ExtraSetInfo, FetchedExtra, PointDedup, SetDrawing, SetRank,
 };
 use freemapper_adapter_api::fetch::Fetcher;
+use freemapper_adapter_api::tags;
 use freemapper_contract::MapKind;
 use freemapper_sources::ogc_api::{collection_features_in, invalid};
 use serde_json::Value;
@@ -142,17 +143,17 @@ static POINT_DEDUPS: [PointDedup; 3] = [
     PointDedup {
         winner_code: None,
         winner: ("hamburg:control", "street_lamp"),
-        losers: &[("freemapper:osm", "highway=street_lamp", OSM_LAMP_DEDUP)],
+        losers: &[(tags::OSM_KEY, "highway=street_lamp", OSM_LAMP_DEDUP)],
     },
     PointDedup {
         winner_code: None,
         winner: ("hamburg:control", "bench"),
-        losers: &[("freemapper:osm", "amenity=bench", FURNITURE_DEDUP)],
+        losers: &[(tags::OSM_KEY, "amenity=bench", FURNITURE_DEDUP)],
     },
     PointDedup {
         winner_code: None,
         winner: ("hamburg:control", "bollard"),
-        losers: &[("freemapper:osm", "barrier=bollard", FURNITURE_DEDUP)],
+        losers: &[(tags::OSM_KEY, "barrier=bollard", FURNITURE_DEDUP)],
     },
 ];
 

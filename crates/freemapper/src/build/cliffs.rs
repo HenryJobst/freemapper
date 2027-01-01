@@ -30,6 +30,7 @@
 //! the light level takes off the map (ADR 0157). Returned is where the rock stands: the contours stop below the
 //! rock drawn, and the knolls of the terrain on it are hidden.
 
+use freemapper_adapter_api::tags;
 use geo::Simplify as _;
 use geo::{
     Area as _, BoundingRect as _, Buffer as _, Distance as _, Euclidean, Length as _, unary_union,
@@ -140,15 +141,15 @@ const SEEN_BONUS: f64 = 2.0;
 const SEEN_LIT: f64 = 0.4;
 const SEEN_ROCK: f64 = 0.15;
 /// The tag on a cliff the orthophoto confirms.
-const SEEN_KEY: &str = "freemapper:rock-seen";
+const SEEN_KEY: &str = tags::ROCK_SEEN_KEY;
 
 /// The value of [`HIDDEN_KEY`] on a cliff the generalization took off the map, and on a knoll
 /// or depression of the terrain model that stands on the rock.
 pub const GENERALIZED: &str = "generalized";
 pub const ROCK: &str = "rock";
-const GENERALIZED_KEY: &str = "freemapper:generalized";
+use freemapper_adapter_api::tags::GENERALIZED_KEY;
 /// On a cliff turned by its profile: `orient_ticks` leaves it as it is.
-pub const TICKS_KEY: &str = "freemapper:ticks";
+pub use freemapper_adapter_api::tags::TICKS_KEY;
 pub const TICKS_BY_PROFILE: &str = "profile";
 
 /// What the terrain says about a cliff.
@@ -448,13 +449,13 @@ pub fn generalize_cliffs(
             let ids: Vec<String> = cliff
                 .members
                 .iter()
-                .filter_map(|&i| map[i].tag("freemapper:source_id"))
+                .filter_map(|&i| map[i].tag(tags::SOURCE_ID_KEY))
                 .map(str::to_string)
                 .collect();
             if let Some((_, value)) = object
                 .tags
                 .iter_mut()
-                .find(|(k, _)| k == "freemapper:source_id")
+                .find(|(k, _)| k == tags::SOURCE_ID_KEY)
             {
                 *value = ids.join("; ");
             }

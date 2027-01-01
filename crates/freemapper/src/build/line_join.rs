@@ -7,6 +7,7 @@
 //! are chained, and a chain that closes on itself becomes a closed path. A line with a side (ticks
 //! on one side) is never reversed, so a later tick side stays right.
 
+use freemapper_adapter_api::tags;
 use std::collections::BTreeMap;
 
 use crate::build::dedup::add_also;
@@ -451,14 +452,14 @@ fn build_chain(
         }
         let other = piece(k);
         let get = |key: &str| other.tag(key);
-        if let Some(id) = get("freemapper:source_id") {
-            let also = match get("freemapper:source") {
+        if let Some(id) = get(tags::SOURCE_ID_KEY) {
+            let also = match get(tags::SOURCE_KEY) {
                 Some(source) => format!("{source}/{id}"),
                 None => id.to_string(),
             };
             add_also(&mut tags, &also);
         }
-        if let Some(older) = get("freemapper:also") {
+        if let Some(older) = get(tags::ALSO_KEY) {
             for also in older.split("; ") {
                 add_also(&mut tags, also);
             }

@@ -30,6 +30,7 @@ pub mod project;
 pub mod rasters;
 pub mod records;
 pub mod registry;
+pub mod tags;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 pub mod trust;

@@ -22,6 +22,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Intern: Ein Adapter für ein Land besteht jetzt aus einer gemeinsamen Hülle und dem, was nur ihm gehört. Ein neues Land ändert außerhalb seines Pakets nur noch wenige Stellen, und `docs/adapters/en.md` beschreibt den Weg (ADR 0324).
 - Intern: Alle Listen, die ein Dienst seitenweise liefert, laufen über zwei gemeinsame Treiber. Wiederholt ein Dienst eine Seite oder führt sein Link im Kreis, bricht der Lauf sofort mit einem Fehler ab (ADR 0325).
 - Intern: Ob ein Kartenobjekt geschlossen ist und welchen Wert ein Tag hat, beantwortet jetzt das Objekt selbst statt sieben und mehr Kopien. Keine Karte ändert sich (ADR 0327).
+- Intern: Jeder Tag-Schlüssel der Kartenobjekte steht jetzt einmal, in einem gemeinsamen Modul. Keine Karte ändert sich (ADR 0328).
 - Intern: Zwei Tests hatten das Jahr 2026 in der Quellenangabe fest eingetragen und schlugen seit dem Jahreswechsel fehl.
 - Intern: Tests für die Mutanten, die in drei nächtlichen Läufen überlebt hatten (#693, #708, #741).
 

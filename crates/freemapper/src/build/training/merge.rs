@@ -7,6 +7,7 @@
 //! move, so that they move off the merged line. Paper mm, y down, as `conflicts::Footprints`
 //! uses; only +, −, ×, ÷ and `sqrt` decide, and every collection is iterated in a sorted order.
 
+use freemapper_adapter_api::tags;
 use std::collections::{BTreeMap, BTreeSet};
 
 use geo::BoundingRect as _;
@@ -147,8 +148,8 @@ fn polyline(footprints: &Footprints, i: usize) -> Option<Polyline> {
 /// has an id.
 fn also_id(object: &MapObject) -> Option<String> {
     let get = |key: &str| object.tag(key);
-    let id = get("freemapper:source_id")?;
-    Some(match get("freemapper:source") {
+    let id = get(tags::SOURCE_ID_KEY)?;
+    Some(match get(tags::SOURCE_KEY) {
         Some(source) => format!("{source}/{id}"),
         None => id.to_string(),
     })
@@ -159,7 +160,7 @@ fn is_tram(object: &MapObject) -> bool {
     object
         .tags
         .iter()
-        .any(|(k, v)| k == "freemapper:osm" && tag_holds(v, OSM_TRAM))
+        .any(|(k, v)| k == tags::OSM_KEY && tag_holds(v, OSM_TRAM))
 }
 
 /// The forest rule of [`merge`]: paths and trams in the gap zone of a road.
@@ -459,7 +460,7 @@ impl Pair<'_> {
         if let Some((_, older)) = objects[shorter]
             .tags
             .iter()
-            .find(|(k, _)| k == "freemapper:also")
+            .find(|(k, _)| k == tags::ALSO_KEY)
         {
             for also in older.split("; ") {
                 add_also(&mut tags, also);

@@ -10,6 +10,7 @@
 //! lines inside a street area go; the generated border of the street area stays. Elsewhere there
 //! is neither and nothing changes.
 
+use freemapper_adapter_api::tags;
 use geo::{Area as _, BooleanOps as _, BoundingRect as _, Buffer as _, Intersects as _};
 use geo_types::{LineString, MultiLineString, MultiPolygon, Polygon, Rect};
 
@@ -112,7 +113,7 @@ pub(super) fn draw_carriageways(
         objects.retain(|o| {
             let kerb = o.symbol_id == edge
                 && matches!(o.kind, MapObjectKind::Path)
-                && o.has_tag("freemapper:source", KERB_SOURCE);
+                && o.has_tag(tags::SOURCE_KEY, KERB_SOURCE);
             !(kerb && mostly_inside(o, &inner))
         });
         report.kerbs = before - objects.len();
@@ -124,7 +125,7 @@ pub(super) fn draw_carriageways(
 /// [`STREET_NUTZARTEN`], alone or with its refinement (`Platz / Parkplatz`).
 fn is_street(object: &MapObject) -> bool {
     object.tags.iter().any(|(k, v)| {
-        k == "freemapper:nutzart"
+        k == tags::NUTZART_KEY
             && STREET_NUTZARTEN.iter().any(|name| {
                 v == name
                     || v.strip_prefix(name)

@@ -14,6 +14,7 @@
 //! - the trees of the city tree cadastres ([`tree_objects`], `sources/trees.rs`), matched on
 //!   `tree:*` tags.
 
+use freemapper_adapter_api::tags;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
@@ -92,13 +93,13 @@ fn feature_tags(feature: &Value) -> Vec<(String, String)> {
             .filter(|v| !v.is_empty())
     };
     if let Some(oid) = property("oid") {
-        tags.push(("freemapper:source_id".to_string(), oid.to_string()));
+        tags.push((tags::SOURCE_ID_KEY.to_string(), oid.to_string()));
     }
     if let Some(date) = property("aktualit").and_then(|t| t.get(..10)) {
-        tags.push(("freemapper:currency".to_string(), date.to_string()));
+        tags.push((tags::CURRENCY_KEY.to_string(), date.to_string()));
     }
     if let Some(function) = property("funktion") {
-        tags.push(("freemapper:alkis".to_string(), function.to_string()));
+        tags.push((tags::ALKIS_KEY.to_string(), function.to_string()));
     }
     tags.sort();
     tags
@@ -214,14 +215,14 @@ pub(crate) fn nas_feature_tags(feature: &Value) -> Vec<(String, String)> {
         }
     }
     if let Some(oid) = text("oid") {
-        tags.push(("freemapper:source_id".to_string(), oid.to_string()));
+        tags.push((tags::SOURCE_ID_KEY.to_string(), oid.to_string()));
     }
     // A value that is no date leaves the fetch date (`osm_objects`).
     let date = text("beginnt")
         .and_then(|t| t.get(..10))
         .and_then(|d| NaiveDate::parse_from_str(d, "%Y-%m-%d").ok());
     if let Some(date) = date {
-        tags.push(("freemapper:currency".to_string(), date.to_string()));
+        tags.push((tags::CURRENCY_KEY.to_string(), date.to_string()));
     }
     let label = if text(PAIRED) == Some("yes") {
         Some(PAIRED_LABEL.to_string())
@@ -229,7 +230,7 @@ pub(crate) fn nas_feature_tags(feature: &Value) -> Vec<(String, String)> {
         nas_label(nas_type, properties)
     };
     if let Some(label) = label {
-        tags.push(("freemapper:alkis".to_string(), label));
+        tags.push((tags::ALKIS_KEY.to_string(), label));
     }
     tags.sort();
     tags
@@ -361,12 +362,12 @@ pub(crate) fn tree_feature_tags(feature: &Value) -> Vec<(String, String)> {
         }
     }
     if let Some(id) = text("tree_id") {
-        tags.push(("freemapper:source_id".to_string(), id));
+        tags.push((tags::SOURCE_ID_KEY.to_string(), id));
     }
     // A value that is no date leaves the fetch date (`osm_objects`).
     let date = text("tree_date").filter(|d| NaiveDate::parse_from_str(d, "%Y-%m-%d").is_ok());
     if let Some(date) = date {
-        tags.push(("freemapper:currency".to_string(), date));
+        tags.push((tags::CURRENCY_KEY.to_string(), date));
     }
     let crown_m = properties
         .get("tree_crown_m")
@@ -374,7 +375,7 @@ pub(crate) fn tree_feature_tags(feature: &Value) -> Vec<(String, String)> {
         .filter(|c| *c > 0.0);
     // The crown diameter for the point generalization (`build/points.rs`).
     if let Some(crown) = crown_m {
-        tags.push(("freemapper:crown_m".to_string(), crown.to_string()));
+        tags.push((tags::CROWN_KEY.to_string(), crown.to_string()));
     }
     let crown = crown_m.map(|c| format!("Krone {c} m"));
     let label = match (text("tree_species").or_else(|| text("tree_kind")), crown) {
@@ -383,7 +384,7 @@ pub(crate) fn tree_feature_tags(feature: &Value) -> Vec<(String, String)> {
         (None, crown) => crown,
     };
     if let Some(label) = label {
-        tags.push(("freemapper:baum".to_string(), label));
+        tags.push((tags::BAUM_KEY.to_string(), label));
     }
     tags.sort();
     tags

@@ -17,7 +17,7 @@ use crate::omap::{MapObject, MapObjectKind};
 /// The tag that names the kind of a control site (`bollard`, `street_lamp`, `waste_basket`,
 /// `bicycle_parking`, `bench`; from Berlin also `mast`, `flagpole` and `advertising_column`). A
 /// course planner reads the control sites from the candidates by this tag.
-pub const CONTROL_KEY: &str = "freemapper:control";
+pub use freemapper_adapter_api::tags::CONTROL_KEY;
 
 /// Two control sites of one kind closer than this (ground metres) are a row, a pair or a series,
 /// not a site. Neither the norm nor the IOF competition rules give a figure for the distance

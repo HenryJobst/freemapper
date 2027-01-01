@@ -18,10 +18,10 @@ use crate::paper::ground_size_m;
 
 // Tag keys and values of the frame objects: reserved words of the suite contract (core ADR 0046),
 // plain words a reader takes as they are.
-use freemapper_contract::tags::{ORIENTATION_KEY, PAPER_KEY, SOURCE_KEY, SOURCE_PAPER_FRAME};
 /// The name OOM shows in the tag list, so that the frames can be told apart. It means nothing
 /// to a reader.
-const NAME_KEY: &str = "freemapper:name";
+use freemapper_adapter_api::tags::NAME_KEY;
+use freemapper_contract::tags::{ORIENTATION_KEY, PAPER_KEY, SOURCE_KEY, SOURCE_PAPER_FRAME};
 
 /// The part of the template map that holds the frames.
 pub const PAPER_FRAMES_PART: &str = "paper frames";

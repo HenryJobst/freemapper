@@ -23,7 +23,7 @@ pub(super) const OPENING_MM: SymbolMm = SymbolMm(1.0);
 pub(super) const REACH_MM: SymbolMm = SymbolMm(2.0);
 
 /// The tag of the whole fence kept beside a fence cut at a gate (its line without the opening).
-pub(crate) const GATE_FENCE_KEY: &str = "freemapper:gate-fence";
+pub(crate) use freemapper_adapter_api::tags::GATE_FENCE_KEY;
 
 /// The shortest impassable fence on paper (ISSprOM 2019-2, 518: "Minimum length (isolated): 3 mm").
 /// A shorter fence is presented with the impassable wall (515), which the norm names for it.

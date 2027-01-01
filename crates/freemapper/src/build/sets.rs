@@ -6,6 +6,7 @@
 //! set are left to `build/stairs.rs`, which takes their areas through `stair_areas`.
 
 use freemapper_adapter_api::extras::{SetDrawing, SetRank};
+use freemapper_adapter_api::tags;
 use geo_types::Polygon;
 use serde_json::Value;
 
@@ -314,15 +315,15 @@ pub(crate) fn provenance_tags(
     let own = tags_of(drawing, layer, feature);
     let own = |key: &str| own.iter().find(|(k, _)| k == key).map(|(_, v)| v.clone());
     let mut tags = vec![(
-        "freemapper:source".to_string(),
+        tags::SOURCE_KEY.to_string(),
         format!("{}/{layer}", drawing.source_prefix),
     )];
-    if let Some(id) = own("freemapper:source_id") {
-        tags.push(("freemapper:source_id".to_string(), id));
+    if let Some(id) = own(tags::SOURCE_ID_KEY) {
+        tags.push((tags::SOURCE_ID_KEY.to_string(), id));
     }
-    tags.push(("freemapper:currency".to_string(), currency.to_string()));
-    if let Some(alkis) = own("freemapper:alkis") {
-        tags.push(("freemapper:alkis".to_string(), alkis));
+    tags.push((tags::CURRENCY_KEY.to_string(), currency.to_string()));
+    if let Some(alkis) = own(tags::ALKIS_KEY) {
+        tags.push((tags::ALKIS_KEY.to_string(), alkis));
     }
     tags
 }
@@ -339,12 +340,12 @@ pub(crate) fn dated_tags(
 ) -> Vec<(String, String)> {
     let own = tags_of(drawing, layer, feature);
     let value = |key: &str| own.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str());
-    let dated = value("freemapper:currency")
+    let dated = value(tags::CURRENCY_KEY)
         .and_then(|d| d.parse().ok())
         .unwrap_or(currency);
     let mut tags = provenance_tags(drawing, layer, feature, dated);
-    if value("freemapper:currency_guessed") == Some("yes") {
-        tags.push(("freemapper:currency_guessed".to_string(), "yes".to_string()));
+    if value(tags::CURRENCY_GUESSED_KEY) == Some("yes") {
+        tags.push((tags::CURRENCY_GUESSED_KEY.to_string(), "yes".to_string()));
     }
     let layer_key = format!("{}:layer", drawing.tag_prefix);
     tags.extend(

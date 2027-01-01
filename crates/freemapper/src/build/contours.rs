@@ -2,6 +2,7 @@
 
 //! Contour candidates from the contour lines of `derive`.
 
+use freemapper_adapter_api::tags;
 use geo::{Contains as _, Distance as _, InteriorPoint as _};
 use geo_types::{MultiPolygon, Polygon};
 
@@ -91,11 +92,11 @@ pub fn contour_objects(
                 .collect::<Result<_, _>>()?;
             let closed = coords.len() > 3 && coords.first() == coords.last();
             let mut tags = vec![
-                ("freemapper:source".to_string(), source.clone()),
-                ("freemapper:height".to_string(), format!("{}", line.height)),
+                (tags::SOURCE_KEY.to_string(), source.clone()),
+                (tags::HEIGHT_KEY.to_string(), format!("{}", line.height)),
             ];
             if let Some(currency) = currency {
-                tags.push(("freemapper:currency".to_string(), currency.clone()));
+                tags.push((tags::CURRENCY_KEY.to_string(), currency.clone()));
             }
             Ok(MapObject {
                 symbol_id: if is_index(line.height, *interval) {

@@ -9,6 +9,7 @@
 //! is 405 on a sprint map where no land use lies (ADR 0294).
 
 use chrono::NaiveDate;
+use freemapper_adapter_api::tags;
 use geo::{Area as _, BooleanOps as _, BoundingRect as _, Intersects as _};
 use geo_types::{LineString, MultiPolygon, Polygon};
 
@@ -317,9 +318,9 @@ pub fn osm_wood_objects(
         for part in &free.0 {
             for piece in clipped_pieces(part, &clip, f64::INFINITY) {
                 let tags = [
-                    ("freemapper:source", "osm".to_string()),
-                    ("freemapper:source_id", id.to_string()),
-                    ("freemapper:currency", fetched.to_string()),
+                    (tags::SOURCE_KEY, tags::SOURCE_OSM.to_string()),
+                    (tags::SOURCE_ID_KEY, id.to_string()),
+                    (tags::CURRENCY_KEY, fetched.to_string()),
                 ];
                 let tags = tags.map(|(k, v)| (k.to_string(), v)).to_vec();
                 objects.push(area_object(&piece, symbol_id, tags, georef)?);

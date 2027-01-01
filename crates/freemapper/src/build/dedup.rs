@@ -6,6 +6,7 @@
 //! named in the winner's `freemapper:also` (trees excepted), so a difference in currency stays
 //! visible.
 
+use freemapper_adapter_api::tags;
 use std::collections::{BTreeMap, HashMap};
 
 use crate::build::geometry::{distance_to_segment, object_polygon, xy};
@@ -32,14 +33,17 @@ pub enum Rank {
 /// The rank of an object by its `freemapper:source`; `None` for an object without one or from
 /// a source that takes no part in the duplicates (land use, contours).
 pub fn rank(object: &MapObject) -> Option<Rank> {
-    let source = object.tag("freemapper:source")?;
-    if source == "osm" {
+    let source = object.tag(tags::SOURCE_KEY)?;
+    if source == tags::SOURCE_OSM {
         return Some(Rank::Osm);
     }
     if source.starts_with(LANDSCAPE_SOURCE) {
         return Some(Rank::Landscape);
     }
-    if source == "alkis" || source == "alkis-nutzung" || source.starts_with("alkis-nas/") {
+    if source == tags::SOURCE_ALKIS
+        || source == tags::SOURCE_ALKIS_NUTZUNG
+        || source.starts_with("alkis-nas/")
+    {
         return Some(Rank::Alkis);
     }
     if source.starts_with("trees/") {
@@ -218,22 +222,18 @@ pub fn drop_landscape(
 /// `osm/way/1`, `geoportal-berlin/sb-gelaender/Li_…`: the source of `object` and its id in it.
 pub(crate) fn source_and_id(object: &MapObject) -> String {
     let tag = |key: &str| object.tag(key).unwrap_or_default().to_string();
-    format!(
-        "{}/{}",
-        tag("freemapper:source"),
-        tag("freemapper:source_id")
-    )
+    format!("{}/{}", tag(tags::SOURCE_KEY), tag(tags::SOURCE_ID_KEY))
 }
 
 /// Adds `also` to the `freemapper:also` tag (`; `-separated, no duplicates).
 pub(crate) fn add_also(tags: &mut Vec<(String, String)>, also: &str) {
-    match tags.iter_mut().find(|(k, _)| k == "freemapper:also") {
+    match tags.iter_mut().find(|(k, _)| k == tags::ALSO_KEY) {
         Some((_, v)) if !v.split("; ").any(|x| x == also) => {
             v.push_str("; ");
             v.push_str(also);
         }
         Some(_) => {}
-        None => tags.push(("freemapper:also".to_string(), also.to_string())),
+        None => tags.push((tags::ALSO_KEY.to_string(), also.to_string())),
     }
 }
 
@@ -476,7 +476,7 @@ fn area_may_lose(code: &str, object: &MapObject) -> bool {
         || object
             .tags
             .iter()
-            .any(|(k, v)| k == "freemapper:osm" && tag_holds(v, "man_made=bridge"))
+            .any(|(k, v)| k == tags::OSM_KEY && tag_holds(v, "man_made=bridge"))
 }
 
 /// Whether `object` with the area symbol `code` may win over a duplicate: every 522 and 520, but
@@ -618,11 +618,7 @@ pub fn drop_areas_by_rank(
         also.push((
             slot,
             index,
-            format!(
-                "{}/{}",
-                tag("freemapper:source"),
-                tag("freemapper:source_id")
-            ),
+            format!("{}/{}", tag(tags::SOURCE_KEY), tag(tags::SOURCE_ID_KEY)),
         ));
     }
     let mut candidates = candidates;
@@ -692,15 +688,15 @@ struct PointDedup {
 const POINT_DEDUPS: [PointDedup; 2] = [
     PointDedup {
         winner_code: Some("311"),
-        winner: ("freemapper:source", "alkis-nas/*"),
+        winner: (tags::SOURCE_KEY, "alkis-nas/*"),
         losers: &[
-            ("freemapper:osm", "amenity=fountain", FOUNTAIN_DEDUP),
-            ("freemapper:osm", "man_made=water_well", FOUNTAIN_DEDUP),
+            (tags::OSM_KEY, "amenity=fountain", FOUNTAIN_DEDUP),
+            (tags::OSM_KEY, "man_made=water_well", FOUNTAIN_DEDUP),
         ],
     },
     PointDedup {
         winner_code: Some("526"),
-        winner: ("freemapper:source", "alkis-nas/*"),
+        winner: (tags::SOURCE_KEY, "alkis-nas/*"),
         losers: MEMORIAL_LOSERS,
     },
 ];
@@ -749,14 +745,10 @@ fn point_rules() -> Vec<PointRule> {
 /// of the area, and the OSM node can stand anywhere on it: 5 m is 1.25 mm on paper at 1:4000.
 const MEMORIAL_DEDUP_M: Limit = Limit::Metres(5.0);
 const MEMORIAL_LOSERS: &[(&str, &str, Limit)] = &[
-    ("freemapper:osm", "historic=memorial", MEMORIAL_DEDUP_M),
-    ("freemapper:osm", "historic=monument", MEMORIAL_DEDUP_M),
-    ("freemapper:osm", "historic=wayside_cross", MEMORIAL_DEDUP_M),
-    (
-        "freemapper:osm",
-        "historic=boundary_stone",
-        MEMORIAL_DEDUP_M,
-    ),
+    (tags::OSM_KEY, "historic=memorial", MEMORIAL_DEDUP_M),
+    (tags::OSM_KEY, "historic=monument", MEMORIAL_DEDUP_M),
+    (tags::OSM_KEY, "historic=wayside_cross", MEMORIAL_DEDUP_M),
+    (tags::OSM_KEY, "historic=boundary_stone", MEMORIAL_DEDUP_M), // gitleaks:allow
 ];
 
 /// Whether the tag value `value` holds `wanted`: one of its `; `-separated parts equals it, or
@@ -840,8 +832,8 @@ pub fn drop_points_near_registers(
                 *gone = true;
                 let name = format!(
                     "{}/{}",
-                    object.tag("freemapper:source").unwrap_or_default(),
-                    object.tag("freemapper:source_id").unwrap_or_default()
+                    object.tag(tags::SOURCE_KEY).unwrap_or_default(),
+                    object.tag(tags::SOURCE_ID_KEY).unwrap_or_default()
                 );
                 also.push((winner, name));
             }

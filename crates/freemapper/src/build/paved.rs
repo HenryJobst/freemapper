@@ -11,6 +11,7 @@
 
 use chrono::NaiveDate;
 use freemapper_adapter_api::extras::{LayerKinds, SetDrawing};
+use freemapper_adapter_api::tags;
 use geo::orient::{Direction, Orient as _};
 use geo::{
     Area as _, BooleanOps as _, BoundingRect as _, Distance as _, Euclidean, Intersects as _,
@@ -216,14 +217,14 @@ fn survey_areas(
                 let tags = dated_tags(drawing, layer, feature, fetched);
                 let value =
                     |key: &str| tags.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str());
-                let id = value("freemapper:source_id")
+                let id = value(tags::SOURCE_ID_KEY)
                     .or_else(|| feature["id"].as_str())
                     .unwrap_or_default()
                     .to_string();
-                let surveyed = value("freemapper:currency")
+                let surveyed = value(tags::CURRENCY_KEY)
                     .and_then(|d| d.parse().ok())
                     .unwrap_or(fetched);
-                let guessed = value("freemapper:currency_guessed") == Some("yes");
+                let guessed = value(tags::CURRENCY_GUESSED_KEY) == Some("yes");
                 let carriageway = tags.iter().any(|(k, v)| {
                     drawing
                         .carriageway_tags
@@ -500,13 +501,13 @@ impl GreenCut<'_> {
             (None, None) => return Vec::new(),
         };
         let mut tags = vec![
-            ("freemapper:cut".to_string(), touching[0].source.clone()),
-            ("freemapper:cut_ids".to_string(), ids.join("; ")),
-            ("freemapper:cut_currency".to_string(), currency.to_string()),
+            (tags::CUT_KEY.to_string(), touching[0].source.clone()),
+            (tags::CUT_IDS_KEY.to_string(), ids.join("; ")),
+            (tags::CUT_CURRENCY_KEY.to_string(), currency.to_string()),
         ];
         if guessed {
             tags.push((
-                "freemapper:cut_currency_guessed".to_string(),
+                tags::CUT_CURRENCY_GUESSED_KEY.to_string(),
                 "yes".to_string(),
             ));
         }
