@@ -137,7 +137,7 @@ Aktuelle Version ist [v0.42.0](https://github.com/HenryJobst/freemapper/releases
 
 freemapper ist noch in Entwicklung.
 
-- **Karten:** Schulhof-, Sprint- und Waldkarten. Welche Länder nutzbar oder erst eine Vorschau sind, steht unter
+- **Karten:** Schulhof-, Sprint- und Waldkarten. Welche Länder nutzbar sind, steht unter
   [Unterstützte Länder](#unterstützte-länder), die Daten je Bundesland unter [Regionen](#regionen).
 - **Ausgaben:** Karte für OpenOrienteering Mapper, auf Wunsch PDF, Trainingskarte, OCAD-Ausgangsstand und
   [Hinweise zu Genehmigungen](docs/manual/de.md#12-hinweise-zu-genehmigungen) (keine Rechtsauskunft).

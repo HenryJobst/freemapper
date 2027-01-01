@@ -135,8 +135,8 @@ The current version is [v0.42.0](https://github.com/HenryJobst/freemapper/releas
 
 freemapper is still under development.
 
-- **Maps:** schoolyard, sprint and forest maps. [Supported countries](#supported-countries) says which are usable
-  and which are a preview, [Regions](#regions) which data each German state has.
+- **Maps:** schoolyard, sprint and forest maps. [Supported countries](#supported-countries) says which are usable,
+  [Regions](#regions) which data each German state has.
 - **Output:** a map for OpenOrienteering Mapper, on request a PDF, a training map, an OCAD starting point and
   [permit notes](docs/manual/en.md#12-permit-notes) (not legal advice).
 - **Languages:** German, English, Polish and 18 more that are drafted by machine; corrections are welcome
