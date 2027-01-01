@@ -1839,6 +1839,46 @@ mod tests {
         assert!(!preview_area(&school, 20.0, &cache, today(), false).outside_coverage);
     }
 
+    /// The shipped program has no adapter outside Europe: an area in the window of the NZTM
+    /// frame, beside it or across 180° is outside the supported states.
+    #[test]
+    fn the_built_in_adapters_refuse_new_zealand_and_its_surroundings() {
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(cache_dir.path().to_path_buf());
+        let dir = tempfile::tempdir().unwrap();
+        // Wellington, Invercargill, just before 180°, across it, Fiji, Hobart, Chatham.
+        for (west, east, lat) in [
+            (174.77, 174.775, -41.29),
+            (168.35, 168.355, -46.41),
+            (179.99, 179.995, -38.0),
+            (179.998, -179.998, -38.0),
+            (178.44, 178.445, -18.14),
+            (147.33, 147.335, -42.88),
+            (-176.55, -176.545, -43.9),
+        ] {
+            let north = lat + 0.005;
+            let text = format!(
+                r#"{{"type":"Polygon","coordinates":[[[{west},{lat}],[{east},{lat}],[{east},{north}],[{west},{north}],[{west},{lat}]]]}}"#
+            );
+            let area = crate::area::MapArea::from_geojson(&text).unwrap();
+            let preview = preview_area(&area, 20.0, &cache, today(), false);
+            assert!(preview.outside_coverage, "{west} {lat}");
+            let made = crate::project::init_project(
+                dir.path(),
+                &area,
+                crate::project::MapKind::Schoolyard,
+                None,
+                false,
+                today(),
+                None,
+            );
+            assert!(
+                matches!(made, Err(crate::project::ProjectError::OutsideCoverage)),
+                "{west} {lat}: {made:?}"
+            );
+        }
+    }
+
     #[test]
     fn preview_flags_too_large() {
         let cache_dir = tempfile::tempdir().unwrap();
