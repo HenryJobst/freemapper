@@ -9,6 +9,7 @@
 //! drawn.
 
 use freemapper_adapter_api::tags;
+use freemapper_sources::land_class::{LandClass, land_class};
 use geo::algorithm::buffer::{Buffer as _, BufferStyle, LineJoin};
 use geo::algorithm::validation::Validation as _;
 use geo::orient::Direction;
@@ -38,8 +39,12 @@ const OSM_AREA_CODE: &str = "301";
 /// `man_made=water_well`.
 const OSM_POINT_CODE: &str = "311";
 /// Land uses that are open water, with any `bez`. ALKIS has no depth: all of it is 301, never 302.
-pub const WATER_LAND_USES: [&str; 4] =
-    ["Fließgewässer", "Stehendes Gewässer", "Hafenbecken", "Meer"];
+pub const WATER_LAND_USES: [LandClass; 4] = [
+    LandClass::FlowingWater,
+    LandClass::StandingWater,
+    LandClass::HarbourBasin,
+    LandClass::Sea,
+];
 /// Parts narrower than this mean width (2·area/perimeter) are candidates: the ISSprOM 305 limit
 /// for a crossable watercourse. It replaces `bez`, which BB, SN and ST do not give.
 pub const NARROW_WATER_M: f64 = 2.0;
@@ -62,7 +67,7 @@ const MITRE_MIN_ANGLE: f64 = 0.1;
 const GAP_OVERLAP_M: f64 = 0.01;
 
 pub fn is_water(land: &LandUse) -> bool {
-    WATER_LAND_USES.contains(&land.nutzart.as_str())
+    land_class(land).is_some_and(|class| WATER_LAND_USES.contains(&class))
 }
 
 /// Water objects: map objects where ALKIS is reliable, candidates for the narrow parts.

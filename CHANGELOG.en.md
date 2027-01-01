@@ -24,6 +24,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - Internal: whether a map object is closed and which value a tag has is now answered by the object itself instead of by seven and more copies. No map changes (ADR 0327).
 - Internal: every tag key of the map objects now stands once, in one shared module. No map changes (ADR 0328).
 - Internal: distances and lengths have one shared definition each. The training map now computes all of them so that every system rounds alike (ADR 0329).
+- Internal: the map rules compare land use as fixed classes instead of strings. A data source that spells a class differently, without an umlaut for example, now counts in every rule (ADR 0330).
 - Internal: two tests had the year 2026 written into the expected credit line and failed from the new year on.
 - Internal: tests for the mutants that had survived in three nightly runs (#693, #708, #741).
 

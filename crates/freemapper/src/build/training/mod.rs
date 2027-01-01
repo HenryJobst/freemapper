@@ -45,6 +45,7 @@ mod shift;
 
 use crate::build::geometry::distance_by_sqrt;
 use freemapper_adapter_api::tags;
+use freemapper_sources::land_class::LandClass;
 use std::collections::{BTreeMap, BTreeSet};
 
 use geo::{
@@ -97,7 +98,7 @@ const TREE_CODES: [&str; 2] = ["417", "418"];
 const OPEN_LAND_CODE: &str = "401";
 /// The land use of a park, green space or other recreation ground (`freemapper:nutzart` starts
 /// with it).
-const PARK_NUTZART: &str = "Sport-, Freizeit- und Erholungsfläche";
+const PARK_NUTZART: &str = LandClass::Recreation.name();
 /// An OSM park or public garden (`freemapper:osm` holds one of them).
 const OSM_PARKS: [&str; 2] = ["leisure=park", "leisure=garden"];
 /// A cell of the tree cover with a smaller share of ground under trees is open ground.

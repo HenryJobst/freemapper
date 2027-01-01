@@ -12,6 +12,7 @@
 use chrono::NaiveDate;
 use freemapper_adapter_api::extras::{LayerKinds, SetDrawing};
 use freemapper_adapter_api::tags;
+use freemapper_sources::land_class::{LandClass, land_class};
 use geo::orient::{Direction, Orient as _};
 use geo::{
     Area as _, BooleanOps as _, BoundingRect as _, Distance as _, Euclidean, Intersects as _,
@@ -47,7 +48,7 @@ pub const CARRIAGEWAY_CODE: &str = "501.11";
 pub const HIDDEN_CARRIAGEWAY: &str = "carriageway";
 /// The land uses of the street parcels a carriageway lies in (`freemapper:nutzart` is the name,
 /// or the name and ` / ` and the refinement).
-pub const STREET_NUTZARTEN: [&str; 2] = ["Straßenverkehr", "Platz"];
+pub const STREET_NUTZARTEN: [&str; 2] = [LandClass::Road.name(), LandClass::Square.name()];
 /// ISSprOM 401 open land: the candidate for a surveyed green strip.
 const GREEN_CODE: &str = "401";
 /// Where a green strip and a paved object overlap by less than (1 mm)², or by a strip narrower
@@ -332,13 +333,14 @@ pub fn paved_area_objects(
     // The pieces of `paved` from street parcels ([`STREET_NUTZARTEN`]).
     let mut streets = Vec::new();
     for land in land_use {
-        let street = STREET_NUTZARTEN.contains(&land.nutzart.as_str());
-        let reliable = match (land.nutzart.as_str(), land.bez.as_deref()) {
-            ("Straßenverkehr", Some(VERGE)) => continue,
-            ("Straßenverkehr", _) => true,
-            ("Platz", None) => true,
-            ("Platz", Some(bez)) => PAVED_SQUARES.contains(&bez),
-            ("Weg", _) => false,
+        let class = land_class(land);
+        let street = matches!(class, Some(LandClass::Road | LandClass::Square));
+        let reliable = match (class, land.bez.as_deref()) {
+            (Some(LandClass::Road), Some(VERGE)) => continue,
+            (Some(LandClass::Road), _) => true,
+            (Some(LandClass::Square), None) => true,
+            (Some(LandClass::Square), Some(bez)) => PAVED_SQUARES.contains(&bez),
+            (Some(LandClass::Way), _) => false,
             _ => continue,
         };
         for part in &land.footprint.0 {

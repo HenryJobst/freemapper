@@ -3,6 +3,7 @@
 //! Landform candidates from the landforms of `derive` (ADR 0104).
 
 use freemapper_adapter_api::tags;
+use freemapper_sources::land_class::{LandClass, land_class};
 use geo::{
     BoundingRect, Contains as _, Distance as _, InterpolateLine as _, Length as _, MapCoords as _,
 };
@@ -58,20 +59,19 @@ const DEPRESSION_CLEARANCE_M: f64 = 8.0;
 /// ALKIS land use where a knoll or depression is a heap, a garden mound, a courtyard or a ramp
 /// rather than a form of the ground: built land, allotments and traffic areas. Schools and other
 /// land of `Fläche besonderer funktionaler Prägung` stay open, because schoolyard maps lie there.
-const BUILT_LAND_USE: [&str; 3] = [
-    "Wohnbaufläche",
-    "Fläche gemischter Nutzung",
-    "Industrie- und Gewerbefläche",
+const BUILT_LAND_USE: [LandClass; 3] = [
+    LandClass::Residential,
+    LandClass::Mixed,
+    LandClass::Industry,
 ];
-const TRAFFIC_LAND_USE: [&str; 6] = [
-    "Straßenverkehr",
-    "Weg",
-    "Platz",
-    "Bahnverkehr",
-    "Flugverkehr",
-    "Schiffsverkehr",
+const TRAFFIC_LAND_USE: [LandClass; 6] = [
+    LandClass::Road,
+    LandClass::Way,
+    LandClass::Square,
+    LandClass::Railway,
+    LandClass::AirTraffic,
+    LandClass::Shipping,
 ];
-const ALLOTMENT_LAND_USE: &str = "Kleingarten";
 /// A cliff that runs mostly this close to a traffic area, or to a building, is a retaining wall
 /// more often than a cliff: it is offered as [`RETAINING_WALL_CODE`] (ground metres).
 const CLIFF_TRAFFIC_M: f64 = 3.0;
@@ -197,12 +197,14 @@ pub fn landform_objects(
             .collect()
     };
     let built = land(&|l| {
-        BUILT_LAND_USE.contains(&l.nutzart.as_str())
-            || TRAFFIC_LAND_USE.contains(&l.nutzart.as_str())
-            || l.bez.as_deref() == Some(ALLOTMENT_LAND_USE)
+        land_class(l).is_some_and(|c| BUILT_LAND_USE.contains(&c))
+            || land_class(l).is_some_and(|c| TRAFFIC_LAND_USE.contains(&c))
+            || l.bez.as_deref() == Some(crate::build::out_of_bounds::ALLOTMENT_BEZ)
     });
     let built = Boxed::new(built);
-    let traffic = Boxed::new(land(&|l| TRAFFIC_LAND_USE.contains(&l.nutzart.as_str())));
+    let traffic = Boxed::new(land(&|l| {
+        land_class(l).is_some_and(|c| TRAFFIC_LAND_USE.contains(&c))
+    }));
     let buildings = Boxed::new(footprints);
     let water = Boxed::new(water);
     let drawn_lines = Boxed::new(&drawn_lines);

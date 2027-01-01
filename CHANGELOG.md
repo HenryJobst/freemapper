@@ -24,6 +24,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Intern: Ob ein Kartenobjekt geschlossen ist und welchen Wert ein Tag hat, beantwortet jetzt das Objekt selbst statt sieben und mehr Kopien. Keine Karte ändert sich (ADR 0327).
 - Intern: Jeder Tag-Schlüssel der Kartenobjekte steht jetzt einmal, in einem gemeinsamen Modul. Keine Karte ändert sich (ADR 0328).
 - Intern: Abstände und Längen haben je eine gemeinsame Definition. Die Trainingskarte rechnet dabei überall so, dass alle Betriebssysteme gleich runden (ADR 0329).
+- Intern: Die Regeln für die Karte vergleichen Landnutzung als feste Klassen statt als Zeichenketten. Schreibt eine Datenquelle eine Nutzungsart anders, etwa ohne Umlaut, gilt sie jetzt in allen Regeln (ADR 0330).
 - Intern: Zwei Tests hatten das Jahr 2026 in der Quellenangabe fest eingetragen und schlugen seit dem Jahreswechsel fehl.
 - Intern: Tests für die Mutanten, die in drei nächtlichen Läufen überlebt hatten (#693, #708, #741).
 
