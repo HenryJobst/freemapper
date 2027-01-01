@@ -1,3 +1,3 @@
-# Beispiele außerhalb Deutschlands
+# Examples outside Germany
 
-Die Beispiele stehen jetzt nach Ländern geordnet in der [Beispielübersicht](README.md).
+The examples are now ordered by country in the [examples overview](README.md).

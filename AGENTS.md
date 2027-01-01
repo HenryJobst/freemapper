@@ -1,8 +1,8 @@
 # freemapper for AI agents
 
 This file tells an AI agent how to install freemapper and how to use it for a person who wants an orienteering
-map. It ships in every release archive next to the program. People read the website <https://freemapper.de>, [README.en.md](README.en.md) (English) or
-[README.md](README.md) (German); the [user manual](docs/manual/en.md) has the details.
+map. It ships in every release archive next to the program. People read the website <https://freemapper.de>, [README.md](README.md) (English) or
+[README.de.md](README.de.md) (German); the [user manual](docs/manual/en.md) has the details.
 
 freemapper makes a starter project for an orienteering map from official geodata of a German state or another
 supported country and from OpenStreetMap: a georeferenced OpenOrienteering Mapper map (`.omap`) with buildings, paved areas, paths and other
@@ -629,7 +629,7 @@ The `.omap` and the `freemapper.toml` that freemapper writes are read by the oth
 its own AGENTS.md:
 
 - [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer/blob/main/AGENTS.md): the Android app that fetches a project from
-  `freemapper share` and sends the changes back. A person installs it on the tablet from <https://freemapper.de/en/app/>.
+  `freemapper share` and sends the changes back. A person installs it on the tablet from <https://freemapper.de/app/>.
 - [freemapper-print](https://github.com/HenryJobst/freemapper-print/blob/main/AGENTS.md): print-ready PDFs of the
   map (sheet, margins, scales such as 1:3000 by enlargement).
 - [freemapper-courseplan](https://github.com/HenryJobst/freemapper-courseplan/blob/main/AGENTS.md): course planning
@@ -654,8 +654,8 @@ This section is for coding agents in a clone of the repository, not for using th
 - Source code and technical docs are English; terms follow [`docs/glossary.md`](docs/glossary.md). User docs are in
   German and English. German text says "Bundesland" for a state.
 - Decisions are recorded in [`docs/adr/`](docs/adr/README.md); every change gets a changelog entry in
-  `CHANGELOG.md` and `CHANGELOG.en.md`.
+  `CHANGELOG.md` and `CHANGELOG.de.md`.
 - A change to a symbol set (`assets/symbol-sets`, `omap/symbol_set.rs`) also needs a new export from gratic.app, which only a person with an account can make: follow [`crates/freemapper/src/gratic/sets/README.md`](crates/freemapper/src/gratic/sets/README.md) and ask them for step 3.
 - Shared code comes from [freemapper-core](https://github.com/HenryJobst/freemapper-core), pinned by tag.
 - A new state or region is a region adapter: [`docs/adapters/en.md`](docs/adapters/en.md) is the guide,
-  [`docs/adapters/manifest-v1.en.md`](docs/adapters/manifest-v1.en.md) the reference of the manifest.
+  [`docs/adapters/manifest-v1.md`](docs/adapters/manifest-v1.md) the reference of the manifest.

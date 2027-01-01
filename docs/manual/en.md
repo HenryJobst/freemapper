@@ -1,12 +1,12 @@
 # freemapper – User manual
 
-[Deutsche Version](de.md) · [Glossary](../glossary.md) · [README](../../README.en.md)
+[Deutsche Version](de.md) · [Glossary](../glossary.md) · [README](../../README.md)
 
 This manual is for mappers and coaches who want to make an orienteering map without dealing with
 geodata or the command line. It covers all sixteen German states and
 the other countries; what each offers is in
 [chapter 13](#13-regions-and-border-areas). It reads more easily on the website:
-<https://freemapper.de/en/handbuch/freemapper/>.
+<https://freemapper.de/handbuch/freemapper/>.
 
 ## Contents
 
@@ -810,7 +810,7 @@ or wall corners.
 
 The example projects in the repository show what the result looks like, a sprint and a forest map per state
 and examples from other countries:
-[`examples/`](https://github.com/HenryJobst/freemapper/blob/main/examples/README.en.md). Each has the OOM map, the OCAD starting point, the training map and the check print; the preview images show the training map.
+[`examples/`](https://github.com/HenryJobst/freemapper/blob/main/examples/README.md). Each has the OOM map, the OCAD starting point, the training map and the check print; the preview images show the training map.
 
 ### Forest maps
 
@@ -2344,7 +2344,7 @@ Quirks of the data:
 - For the vegetation (on as candidates, `vegetation=off` switches it off) freemapper downloads of the LiDAR HD point clouds only the part under the map, about 170 to 300 MB per km²,
   and converts each tile once into the UTM zone of the map. A forest map of 4 km² takes about 1 GB; a small map takes more than its share of a tile,
   because the coarse levels of the tile always come with it. IGN sets no season; flights in spring and summer reach less far through the foliage.
-- Permit notes: see [Permit notes in France](#permit-notes-in-france). Example maps show the [old town of Annecy and the Gorges de Franchard](../../examples/README.en.md#france).
+- Permit notes: see [Permit notes in France](#permit-notes-in-france). Example maps show the [old town of Annecy and the Gorges de Franchard](../../examples/README.md#france).
 
 The map area must lie wholly in France; coastal waters count. Credits: “© IGN (Licence Ouverte 2.0)”, with buildings and land use “© IGN, ASP (Licence Ouverte 2.0)”, each with the day the
 data were read, and “© OpenStreetMap contributors, ODbL”. The [source reference](../regions/france-reference.md)
@@ -2414,7 +2414,7 @@ Quirks of the data:
   buildings there in WGS 84, the only system the cadastre service answers in. Both differ from ETRS89 by less than
   about a metre. Geofabrik files the OSM extract of the islands (58 MB) as `canary-islands` under Africa.
 - No point clouds and no permit notes yet: `freemapper permits` refuses an area in Spain.
-- Example maps show the [old town of Segovia and the forest above Cercedilla](../../examples/README.en.md#spain).
+- Example maps show the [old town of Segovia and the forest above Cercedilla](../../examples/README.md#spain).
 
 The map area must lie wholly in Spain. The credits name IGN, OpenStreetMap and each cadastre whose buildings were
 stored. The [source reference](../regions/spain-reference.md) gives the service addresses and licences.
@@ -2455,7 +2455,7 @@ Quirks of the data:
   its edges would be too coarse.
 - There is no surface model, and there are no point clouds or permit notes yet: `freemapper permits` refuses an
   area in Portugal.
-- Example maps show the [upper town of Coimbra and the Serra de Sintra](../../examples/README.en.md#portugal).
+- Example maps show the [upper town of Coimbra and the Serra de Sintra](../../examples/README.md#portugal).
 
 The map area must lie wholly in Portugal. The outline follows the border loosely; an area close to the Spanish
 border touches both countries and is refused. Credits: “Fonte: Direção-Geral do Território (DGT), CC BY 4.0” with the
@@ -2502,7 +2502,7 @@ Points to know:
 - A map in the Lower Saxony or North Rhine-Westphalia at the border asks the cadastre of the Netherlands too, and
   the rasters end at the border (the map says so in a warning).
 - The BGT answers only current objects; freemapper asks for them in degrees, because the service has no UTM 31.
-- Example maps: a sprint map in Utrecht and a forest map in the Kaapse Bossen, see [examples overview](../../examples/README.en.md#netherlands).
+- Example maps: a sprint map in Utrecht and a forest map in the Kaapse Bossen, see [examples overview](../../examples/README.md#netherlands).
 
 The map area must lie wholly in the Netherlands. The outline is the land boundary of the Kadaster, simplified to
 about 25 m. Credits: “Bron: PDOK (Kadaster, Rijkswaterstaat, Beeldmateriaal Nederland)” with the day the data were
@@ -2568,7 +2568,7 @@ Credit: “Kilde: Styrelsen for Dataforsyning og Infrastruktur (SDFI)” with th
 OpenStreetMap contributors, ODbL”. The data fall under the SDFI's “Vilkår for brug af frie geografiske data”
 (version of November 2022): commercial and non-commercial use is allowed, the source must be named, and the use must not
 suggest that the agency approves or recommends it. Example maps show
-[Christianshavn in Copenhagen and the Himmelbjerget](../../examples/README.en.md#denmark). The
+[Christianshavn in Copenhagen and the Himmelbjerget](../../examples/README.md#denmark). The
 [source reference](../regions/denmark-reference.md) names the services (ADR 0270).
 
 ### Belgium
@@ -2685,7 +2685,7 @@ Limits and gaps:
 - The map area must lie wholly in Norway.
 
 Credit: “Kilde: Kartverket (CC BY 4.0)” with the day the data were read, and “© OpenStreetMap contributors, ODbL”. Example
-maps show [Bergen and the Nordmarka at Sognsvann](../../examples/README.en.md#norway). The
+maps show [Bergen and the Nordmarka at Sognsvann](../../examples/README.md#norway). The
 [source reference](../regions/norway-reference.md) names the services (ADR 0274).
 
 ### Finland
@@ -2738,7 +2738,7 @@ Limits and gaps:
 
 Credit: “Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0)” with the day the data were read, and “© OpenStreetMap
 contributors, ODbL”. The NLS has not confirmed the wording. The [source reference](../regions/finland-reference.md)
-names the services (ADR 0276, 0277, 0278, 0279). Examples: [Porvoo](../../examples/finland-porvoo-sprint/) (sprint) and [Nuuksio](../../examples/finland-nuuksio-forest/) (forest), see [examples overview](../../examples/README.en.md#finland).
+names the services (ADR 0276, 0277, 0278, 0279). Examples: [Porvoo](../../examples/finland-porvoo-sprint/) (sprint) and [Nuuksio](../../examples/finland-nuuksio-forest/) (forest), see [examples overview](../../examples/README.md#finland).
 
 ### Estonia
 
@@ -2780,7 +2780,7 @@ are not in these data (ADR 0323).
 Credit: “Republic of Estonia Land and Spatial Development Board” with the data and their date, and in
 `ATTRIBUTION.txt` also the [licence](https://geoportaal.maaruum.ee/opendata-licence); besides “© OpenStreetMap
 contributors, ODbL”. When you pass the map on, pass the licence link on. The
-[source reference](../regions/estonia-reference.md) names the services (ADR 0304, ADR 0312). Examples: [Tartu](../../examples/estonia-tartu-sprint/) (sprint) and [Taevaskoja](../../examples/estonia-taevaskoja-forest/) (forest), see [examples overview](../../examples/README.en.md#estonia).
+[source reference](../regions/estonia-reference.md) names the services (ADR 0304, ADR 0312). Examples: [Tartu](../../examples/estonia-tartu-sprint/) (sprint) and [Taevaskoja](../../examples/estonia-taevaskoja-forest/) (forest), see [examples overview](../../examples/README.md#estonia).
 
 ### Great Britain
 
@@ -2790,7 +2790,7 @@ Wales. In Scotland it comes from the LiDAR surveys of the remote sensing portal:
 of the Scottish Land LiDAR Programme first, else earlier surveys of 0.5 or 1 m. OSTN15 aligns the elevations with
 OpenStreetMap. A map across the border of England and Wales or of England and Scotland reads the LiDAR of both sides. Where the area, or a part of it, has no LiDAR, the 50 m OS Terrain 50 archive
 fills the heights, and a warning names the share. The archive costs about 162 MB on the first download and is kept in the cache. The map
-has no aerial imagery. See the [British examples](../../examples/README.en.md#england)
+has no aerial imagery. See the [British examples](../../examples/README.md#england)
 and [source reference](../regions/great-britain-reference.md).
 
 England uses Geofabrik county extracts. Scotland and Wales use their national extracts. Areas
@@ -2828,7 +2828,7 @@ have no surface model as a grid (most of 2010), so there is no nDSM there.
 
 There is no orthophoto. The permit notes (chapter 12) name the council, the protected sites of the Northern Ireland
 Environment Agency and the monuments of the Department for Communities. The map area must lie wholly in Northern
-Ireland (ADR 0248). Example maps show [Armagh and Belvoir Park Forest](../../examples/README.en.md#northern-ireland);
+Ireland (ADR 0248). Example maps show [Armagh and Belvoir Park Forest](../../examples/README.md#northern-ireland);
 the [source reference](../regions/northern-ireland-reference.md) names the services, licences and known gaps.
 
 #### Permit notes in Northern Ireland
@@ -2944,8 +2944,8 @@ freemapper adapters check ~/my-adapters/elbaue --live --bbox 12.2430,51.8350,12.
 The exit code is 0 when the adapter passes, 1 with findings and 2 when the check could not run.
 
 How to write an adapter is in the [guide for contributors](../adapters/en.md), with a
-[tutorial](../adapters/tutorial.en.md) that builds one step by step and a
-[reference](../adapters/manifest-v1.en.md) of every key of the manifest. The manifests of the built-in states in
+[tutorial](../adapters/tutorial.md) that builds one step by step and a
+[reference](../adapters/manifest-v1.md) of every key of the manifest. The manifests of the built-in states in
 `crates/adapters/de/manifests/` are examples.
 
 ### When a service moves
@@ -3105,7 +3105,7 @@ is edited on mobile devices with the OCAD App instead.
 
 1. Install OpenOrienteering Mapper. The [OOM downloads](https://github.com/OpenOrienteering/mapper/releases/latest) hold files for Android; the one ending in
    `Android-arm64-v8a.apk` fits almost all tablets.
-2. On the tablet, open [freemapper.de/en/app](https://freemapper.de/en/app/), download the APK file of the app
+2. On the tablet, open [freemapper.de/app](https://freemapper.de/app/), download the APK file of the app
    freemapper-transfer and tap it. The first time, Android asks whether the browser may install apps.
 3. Start the app, tap "Choose folder" and open the folder `OOMapper`. If it does not exist yet, create it there.
    Confirm with "Use this folder" and "Allow".
