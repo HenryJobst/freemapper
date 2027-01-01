@@ -12,6 +12,7 @@
 //! lists follow. The project (`project/export.rs`) reads the folder, calls the assembly and
 //! makes the documents from what it returns.
 
+use freemapper_adapter_api::tags;
 use std::ops::Range;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
@@ -181,9 +182,9 @@ pub fn map_area_outline(
             Ok((c.x, c.y))
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let mut tags = vec![("freemapper:source".to_string(), "osm".to_string())];
+    let mut tags = vec![(tags::SOURCE_KEY.to_string(), tags::SOURCE_OSM.to_string())];
     if let Some(id) = source_id {
-        tags.push(("freemapper:source_id".to_string(), id.to_string()));
+        tags.push((tags::SOURCE_ID_KEY.to_string(), id.to_string()));
     }
     Ok(MapObject {
         symbol_id: outline_symbol_id(symbol_set)

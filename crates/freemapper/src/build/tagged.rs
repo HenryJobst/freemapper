@@ -4,6 +4,7 @@
 //! projected CRS) as [`OsmFeature`]s. The tags are the caller's (`berlin:*` for Geoportal Berlin,
 //! `alkis:*` for the state cadastres), so an OSM rule can never match them.
 
+use freemapper_adapter_api::tags;
 use geo::{BoundingRect as _, Centroid as _, InteriorPoint as _};
 use serde_json::Value;
 
@@ -165,7 +166,7 @@ pub(crate) fn tagged_features(
             };
             let mut point_tags = tags.clone();
             if large {
-                point_tags.push(("freemapper:size".to_string(), "large".to_string()));
+                point_tags.push((tags::SIZE_KEY.to_string(), "large".to_string()));
                 point_tags.sort();
             }
             push(tags.clone(), OsmGeometry::Line(ring));

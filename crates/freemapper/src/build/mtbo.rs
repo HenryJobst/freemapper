@@ -2,6 +2,7 @@
 
 //! Conservative translation of OpenStreetMap way tags into ISMTBOM 2022 riding classes.
 
+use freemapper_adapter_api::tags;
 use std::collections::HashMap;
 
 use crate::measure::PaperMm;
@@ -21,7 +22,7 @@ pub(super) const ONE_WAY_CODE: &str = "841";
 const CHEVRON_INSET_MM: PaperMm = PaperMm(3.0);
 
 /// PBF node evidence saved on a way for later export from the stored GeoJSON.
-pub(super) const BARRIER_NODES: &str = "freemapper:mtbo:barrier-nodes";
+pub(super) const BARRIER_NODES: &str = tags::BARRIER_NODES_KEY;
 
 /// Node barriers that could restrict cycling or require slowing down or dismounting.
 pub(crate) fn barrier_needs_survey(tags: &[(String, String)]) -> bool {

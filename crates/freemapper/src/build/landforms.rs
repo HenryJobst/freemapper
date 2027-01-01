@@ -2,6 +2,7 @@
 
 //! Landform candidates from the landforms of `derive` (ADR 0104).
 
+use freemapper_adapter_api::tags;
 use geo::{
     BoundingRect, Contains as _, Distance as _, InterpolateLine as _, Length as _, MapCoords as _,
 };
@@ -373,15 +374,15 @@ pub fn landform_objects(
             MapObjectKind::Path
         };
         let mut tags = vec![
-            ("freemapper:source".to_string(), source.clone()),
+            (tags::SOURCE_KEY.to_string(), source.clone()),
             (
-                "freemapper:height".to_string(),
+                tags::HEIGHT_KEY.to_string(),
                 format!("{:.1}", form.height_m),
             ),
             (LANDFORM_KEY.to_string(), form.kind.name().to_string()),
         ];
         if let Some(currency) = currency {
-            tags.push(("freemapper:currency".to_string(), currency.clone()));
+            tags.push((tags::CURRENCY_KEY.to_string(), currency.clone()));
         }
         let object = MapObject {
             symbol_id,
@@ -459,16 +460,16 @@ fn boulders_and_clusters(
             northing: n,
         })?;
         let mut tags = vec![
-            ("freemapper:source".to_string(), source.to_string()),
-            ("freemapper:height".to_string(), format!("{height:.1}")),
+            (tags::SOURCE_KEY.to_string(), source.to_string()),
+            (tags::HEIGHT_KEY.to_string(), format!("{height:.1}")),
             (
                 LANDFORM_KEY.to_string(),
                 LandformKind::Knoll.name().to_string(),
             ),
-            ("freemapper:boulders".to_string(), members.len().to_string()),
+            (tags::BOULDERS_KEY.to_string(), members.len().to_string()),
         ];
         if let Some(currency) = currency {
-            tags.push(("freemapper:currency".to_string(), currency.to_string()));
+            tags.push((tags::CURRENCY_KEY.to_string(), currency.to_string()));
         }
         out.push(MapObject {
             symbol_id: cluster_id,

@@ -12,6 +12,7 @@ use crate::build::assembly::outline_symbol_id;
 use crate::build::canopy::is_canopy;
 use crate::build::content::{Classifier, Group};
 use crate::omap::{MapObject, SymbolSet};
+use freemapper_adapter_api::tags;
 
 /// One candidate layer, a template map of its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -170,7 +171,7 @@ fn layer_of(o: &MapObject, classifier: &Classifier, symbol_set: &SymbolSet) -> C
 /// line of the outline symbol from OpenStreetMap. A 501.1 of the cadastre, the street survey or
 /// the paved borders has another source.
 fn is_outline(o: &MapObject, outline_id: Option<u32>) -> bool {
-    Some(o.symbol_id) == outline_id && o.has_tag("freemapper:source", "osm")
+    Some(o.symbol_id) == outline_id && o.has_tag(tags::SOURCE_KEY, tags::SOURCE_OSM)
 }
 
 /// The candidates by layer, every layer of [`CandidateLayer::ALL`] in its order, an empty one too.

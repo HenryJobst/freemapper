@@ -6,6 +6,7 @@
 //! `rellage`, `nutzart`, `bez`), so the stored files and the build rules stay the same for both
 //! states.
 
+use freemapper_adapter_api::tags;
 use std::borrow::Cow;
 use std::collections::HashSet;
 
@@ -49,7 +50,7 @@ pub fn is_register(file: &str) -> bool {
 /// Features per page; a 1 km tile in the city centre holds about 1100 buildings.
 const PAGE_COUNT: u32 = 5000;
 /// Property that holds the WFS type of a stored feature (not `layer`: a service may have one).
-pub const TYPE_KEY: &str = "freemapper:layer";
+pub const TYPE_KEY: &str = tags::LAYER_KEY;
 
 /// The date the survey layers get when a `gis_id` has none (the survey ran 2014–2016).
 pub const SURVEY_DATASET_DATE: NaiveDate = NaiveDate::from_ymd_opt(2014, 1, 1).expect("a date");
@@ -352,16 +353,16 @@ const FOUNTAIN_DEDUP: DedupDistance = DedupDistance::Paper {
 /// of the area, and the OSM node can stand anywhere on it: 5 m is 1.25 mm on paper at 1:4000.
 const MEMORIAL_DEDUP: DedupDistance = DedupDistance::Metres(5.0);
 const MEMORIAL_LOSERS: &[(&str, &str, DedupDistance)] = &[
-    ("freemapper:osm", "historic=memorial", MEMORIAL_DEDUP),
-    ("freemapper:osm", "historic=monument", MEMORIAL_DEDUP),
-    ("freemapper:osm", "historic=wayside_cross", MEMORIAL_DEDUP),
-    ("freemapper:osm", "historic=boundary_stone", MEMORIAL_DEDUP),
+    (tags::OSM_KEY, "historic=memorial", MEMORIAL_DEDUP),
+    (tags::OSM_KEY, "historic=monument", MEMORIAL_DEDUP),
+    (tags::OSM_KEY, "historic=wayside_cross", MEMORIAL_DEDUP),
+    (tags::OSM_KEY, "historic=boundary_stone", MEMORIAL_DEDUP), // gitleaks:allow
 ];
 /// A survey mast or flag pole and an OSM one at the same place are one pole, whichever word
 /// each source uses.
 const SURVEY_MAST_LOSERS: &[(&str, &str, DedupDistance)] = &[
-    ("freemapper:osm", "man_made=mast", FURNITURE_DEDUP),
-    ("freemapper:osm", "man_made=flagpole", FURNITURE_DEDUP),
+    (tags::OSM_KEY, "man_made=mast", FURNITURE_DEDUP),
+    (tags::OSM_KEY, "man_made=flagpole", FURNITURE_DEDUP),
 ];
 
 /// In order: the registers beat the survey and OSM, then the survey beats OSM (on a sprint map it
@@ -369,18 +370,18 @@ const SURVEY_MAST_LOSERS: &[(&str, &str, DedupDistance)] = &[
 const POINT_DEDUPS: [PointDedup; 13] = [
     PointDedup {
         winner_code: None,
-        winner: ("freemapper:source", "geoportal-berlin/beleuchtung"),
+        winner: (tags::SOURCE_KEY, "geoportal-berlin/beleuchtung"),
         losers: &[
-            ("freemapper:osm", "highway=street_lamp", OSM_LAMP_DEDUP),
+            (tags::OSM_KEY, "highway=street_lamp", OSM_LAMP_DEDUP),
             ("berlin:layer", "as_mast", FURNITURE_DEDUP),
         ],
     },
     PointDedup {
         winner_code: None,
-        winner: ("freemapper:source", "geoportal-berlin/zierbrunnen"),
+        winner: (tags::SOURCE_KEY, "geoportal-berlin/zierbrunnen"),
         losers: &[
-            ("freemapper:osm", "amenity=fountain", FOUNTAIN_DEDUP),
-            ("freemapper:osm", "man_made=water_well", FOUNTAIN_DEDUP),
+            (tags::OSM_KEY, "amenity=fountain", FOUNTAIN_DEDUP),
+            (tags::OSM_KEY, "man_made=water_well", FOUNTAIN_DEDUP),
             ("berlin:layer", "af_wasserpumpen_brunnen", FOUNTAIN_DEDUP),
             (
                 "berlin:layer",
@@ -391,9 +392,9 @@ const POINT_DEDUPS: [PointDedup; 13] = [
     },
     PointDedup {
         winner_code: None,
-        winner: ("freemapper:source", "geoportal-berlin/trinkwasserbrunnen"),
+        winner: (tags::SOURCE_KEY, "geoportal-berlin/trinkwasserbrunnen"),
         losers: &[
-            ("freemapper:osm", "amenity=drinking_water", FOUNTAIN_DEDUP),
+            (tags::OSM_KEY, "amenity=drinking_water", FOUNTAIN_DEDUP), // gitleaks:allow
             (
                 "berlin:layer",
                 "ac_trinkwasserbrunnen_wasserspender",
@@ -407,44 +408,44 @@ const POINT_DEDUPS: [PointDedup; 13] = [
         winner_code: None,
         winner: ("berlin:layer", "af_wasserpumpen_brunnen"),
         losers: &[
-            ("freemapper:osm", "man_made=water_well", FOUNTAIN_DEDUP),
-            ("freemapper:osm", "amenity=fountain", FOUNTAIN_DEDUP),
+            (tags::OSM_KEY, "man_made=water_well", FOUNTAIN_DEDUP),
+            (tags::OSM_KEY, "amenity=fountain", FOUNTAIN_DEDUP),
         ],
     },
     PointDedup {
         winner_code: None,
         winner: ("berlin:layer", "bv_springbrunnen_zierbrunnen"),
         losers: &[
-            ("freemapper:osm", "amenity=fountain", FOUNTAIN_DEDUP),
-            ("freemapper:osm", "man_made=water_well", FOUNTAIN_DEDUP),
+            (tags::OSM_KEY, "amenity=fountain", FOUNTAIN_DEDUP),
+            (tags::OSM_KEY, "man_made=water_well", FOUNTAIN_DEDUP),
         ],
     },
     PointDedup {
         winner_code: None,
         winner: ("berlin:layer", "ac_trinkwasserbrunnen_wasserspender"),
-        losers: &[("freemapper:osm", "amenity=drinking_water", FOUNTAIN_DEDUP)],
+        losers: &[(tags::OSM_KEY, "amenity=drinking_water", FOUNTAIN_DEDUP)], // gitleaks:allow
     },
     // The cadastre monuments (526) beat the OSM memorials beside them (ADR 0075, 0078).
     PointDedup {
         winner_code: Some("526"),
-        winner: ("freemapper:source", "geoportal-berlin/bauwerke-flaechen"),
+        winner: (tags::SOURCE_KEY, "geoportal-berlin/bauwerke-flaechen"),
         losers: MEMORIAL_LOSERS,
     },
     PointDedup {
         winner_code: None,
         winner: ("berlin:layer", "aq_hydrant"),
-        losers: &[("freemapper:osm", "emergency=fire_hydrant", FURNITURE_DEDUP)],
+        losers: &[(tags::OSM_KEY, "emergency=fire_hydrant", FURNITURE_DEDUP)], // gitleaks:allow
     },
     // A surveyed bollard beats an OSM one (a control site on sprint maps, ADR 0077).
     PointDedup {
         winner_code: None,
         winner: ("berlin:layer", "av_poller"),
-        losers: &[("freemapper:osm", "barrier=bollard", FURNITURE_DEDUP)],
+        losers: &[(tags::OSM_KEY, "barrier=bollard", FURNITURE_DEDUP)],
     },
     PointDedup {
         winner_code: None,
         winner: ("berlin:layer", "bj_sitzbank"),
-        losers: &[("freemapper:osm", "amenity=bench", FURNITURE_DEDUP)],
+        losers: &[(tags::OSM_KEY, "amenity=bench", FURNITURE_DEDUP)],
     },
     PointDedup {
         winner_code: None,
@@ -459,7 +460,7 @@ const POINT_DEDUPS: [PointDedup; 13] = [
     PointDedup {
         winner_code: None,
         winner: ("berlin:layer", "aw_spielgeraet"),
-        losers: &[("freemapper:osm", "playground=*", FURNITURE_DEDUP)],
+        losers: &[(tags::OSM_KEY, "playground=*", FURNITURE_DEDUP)],
     },
 ];
 
@@ -503,9 +504,9 @@ pub fn feature_tags(layer: &str, feature: &Value) -> Vec<(String, String)> {
     // A survey feature carries its own date, and a guessed one says so.
     if properties.is_some_and(|p| p.contains_key("survey_date")) {
         let (date, guessed) = survey_currency(feature);
-        tags.push(("freemapper:currency".to_string(), date.to_string()));
+        tags.push((tags::CURRENCY_KEY.to_string(), date.to_string()));
         if guessed {
-            tags.push(("freemapper:currency_guessed".to_string(), "yes".to_string()));
+            tags.push((tags::CURRENCY_GUESSED_KEY.to_string(), "yes".to_string()));
         }
     }
     let property = |key: &str| properties.and_then(|p| p.get(key)).and_then(Value::as_str);
@@ -513,7 +514,7 @@ pub fn feature_tags(layer: &str, feature: &Value) -> Vec<(String, String)> {
         .iter()
         .find_map(|key| property(key).filter(|v| !v.is_empty()));
     if let Some(id) = source_id {
-        tags.push(("freemapper:source_id".to_string(), id.to_string()));
+        tags.push((tags::SOURCE_ID_KEY.to_string(), id.to_string()));
     }
     let mut alkis: Vec<&str> = Vec::new();
     for key in ["bezbwf", "bezart", "bezbws", "bauart"] {
@@ -524,12 +525,12 @@ pub fn feature_tags(layer: &str, feature: &Value) -> Vec<(String, String)> {
         }
     }
     if !alkis.is_empty() {
-        tags.push(("freemapper:alkis".to_string(), alkis.join("; ")));
+        tags.push((tags::ALKIS_KEY.to_string(), alkis.join("; ")));
     }
     if TREE_REGISTERS.contains(&layer)
         && let Some(tree) = tree_label(properties)
     {
-        tags.push(("freemapper:baum".to_string(), tree));
+        tags.push((tags::BAUM_KEY.to_string(), tree));
     }
     // The crown diameter for the point generalization (`build/points.rs`).
     if TREE_REGISTERS.contains(&layer)
@@ -538,7 +539,7 @@ pub fn feature_tags(layer: &str, feature: &Value) -> Vec<(String, String)> {
             .and_then(Value::as_f64)
             .filter(|c| *c > 0.0)
     {
-        tags.push(("freemapper:crown_m".to_string(), crown.to_string()));
+        tags.push((tags::CROWN_KEY.to_string(), crown.to_string()));
     }
     tags.sort();
     tags
@@ -610,7 +611,7 @@ static DRAWING: SetDrawing = SetDrawing {
         ("ag_werbesaeule", "advertising_column"),
     ],
     fountain_tags: &[
-        ("freemapper:source", "geoportal-berlin/zierbrunnen"),
+        (tags::SOURCE_KEY, "geoportal-berlin/zierbrunnen"),
         ("berlin:layer", "bv_springbrunnen_zierbrunnen"),
     ],
     // The ALKIS bridge decks.

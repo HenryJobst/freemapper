@@ -33,6 +33,7 @@
 
 use chrono::NaiveDate;
 use freemapper_adapter_api::extras::{LayerKinds, SetDrawing};
+use freemapper_adapter_api::tags;
 use geo::{Area as _, BooleanOps as _, Distance as _, Euclidean, MinimumRotatedRect as _};
 use geo_types::{Coord, Polygon};
 use serde_json::Value;
@@ -577,7 +578,7 @@ pub fn stair_objects(
             let (axis, guessed) = walking_axis(axes, input.terrain, &facades);
             let mut tags = provenance_tags(drawing, layer, feature, currency);
             if guessed {
-                tags.push(("freemapper:direction".to_string(), "guessed".to_string()));
+                tags.push((tags::DIRECTION_KEY.to_string(), "guessed".to_string()));
             }
             let start = stairs.objects.len();
             stairs.push(&axis, tags)?;
@@ -610,7 +611,7 @@ pub fn stair_objects(
             };
             let mut tags = nas_stair_tags(feature, currency);
             if guessed {
-                tags.push(("freemapper:direction".to_string(), "guessed".to_string()));
+                tags.push((tags::DIRECTION_KEY.to_string(), "guessed".to_string()));
             }
             let start = stairs.objects.len();
             stairs.push(&axis, tags)?;
@@ -647,7 +648,7 @@ pub fn stair_objects(
             let tags = dated_tags(drawing, layer, feature, currency);
             let id = tags
                 .iter()
-                .find(|(k, _)| k == "freemapper:source_id")
+                .find(|(k, _)| k == tags::SOURCE_ID_KEY)
                 .map_or("", |(_, v)| v.as_str());
             // ALKIS wins; it names the surveyed stair it stands for.
             if let Some((_, drawn)) = alkis
@@ -663,7 +664,7 @@ pub fn stair_objects(
             let (axis, guessed) = walking_axis(axes, input.terrain, &facades);
             let mut tags = tags;
             if guessed {
-                tags.push(("freemapper:direction".to_string(), "guessed".to_string()));
+                tags.push((tags::DIRECTION_KEY.to_string(), "guessed".to_string()));
             }
             stairs.push(&axis, tags)?;
         }
@@ -692,11 +693,11 @@ pub fn stair_objects(
             }
             let (axis, guessed) = walking_axis(axes, input.terrain, &facades);
             let mut tags = vec![
-                ("freemapper:source".to_string(), set.source.clone()),
-                ("freemapper:currency".to_string(), set.currency.to_string()),
+                (tags::SOURCE_KEY.to_string(), set.source.clone()),
+                (tags::CURRENCY_KEY.to_string(), set.currency.to_string()),
             ];
             if guessed {
-                tags.push(("freemapper:direction".to_string(), "guessed".to_string()));
+                tags.push((tags::DIRECTION_KEY.to_string(), "guessed".to_string()));
             }
             let start = stairs.objects.len();
             stairs.push(&axis, tags)?;
@@ -711,12 +712,12 @@ pub fn stair_objects(
 /// object (`state::nas_feature_tags`); `currency` stands in for a missing `beginnt`.
 fn nas_stair_tags(feature: &Value, currency: NaiveDate) -> Vec<(String, String)> {
     let mut tags = vec![(
-        "freemapper:source".to_string(),
+        tags::SOURCE_KEY.to_string(),
         format!("{NAS_SOURCE}/{NAS_STAIR_LAYER}"),
     )];
     let own = nas_feature_tags(feature);
-    if !own.iter().any(|(k, _)| k == "freemapper:currency") {
-        tags.push(("freemapper:currency".to_string(), currency.to_string()));
+    if !own.iter().any(|(k, _)| k == tags::CURRENCY_KEY) {
+        tags.push((tags::CURRENCY_KEY.to_string(), currency.to_string()));
     }
     tags.extend(own);
     tags
@@ -888,7 +889,7 @@ impl StairWriter<'_> {
             let count = (((axis.width + gap_m) / step).floor() as usize).clamp(1, MAX_WIDE_LINES);
             let spacing = step.max(axis.width / MAX_WIDE_LINES as f64);
             let first = -(count as f64 - 1.0) / 2.0 * spacing;
-            tags.push(("freemapper:size".to_string(), "wide".to_string()));
+            tags.push((tags::SIZE_KEY.to_string(), "wide".to_string()));
             (0..count).map(|i| first + i as f64 * spacing).collect()
         } else {
             vec![0.0]

@@ -12,6 +12,7 @@
 //!   paper, goes. A 501.5 candidate (an ALKIS `Weg` parcel) is no map object and cuts nothing.
 //! - A piece shorter than `MIN_LINE_MM` on paper is a stub, with or without a cut, and goes.
 
+use freemapper_adapter_api::tags;
 use geo::{
     BooleanOps as _, BoundingRect as _, Buffer as _, Euclidean, Intersects as _, Length as _,
     unary_union,
@@ -51,7 +52,7 @@ pub fn cut_firm_paths(
         firm.contains(&o.symbol_id)
             && matches!(o.kind, MapObjectKind::Path)
             && o.coords.len() >= 2
-            && o.has_tag("freemapper:source", "osm")
+            && o.has_tag(tags::SOURCE_KEY, tags::SOURCE_OSM)
     };
     if !objects.iter().any(is_firm) {
         return objects;

@@ -2,6 +2,7 @@
 
 //! OSM features → candidate objects for the candidates template map (spec §4.5).
 
+use freemapper_adapter_api::tags;
 use std::collections::HashMap;
 
 use chrono::NaiveDate;
@@ -510,7 +511,7 @@ pub fn osm_objects(
     let mut objects = Vec::new();
     // The cadastre cuts a wall into short segments; the length limit holds for the whole wall.
     let joined;
-    let features = if source == "osm" {
+    let features = if source == tags::SOURCE_OSM {
         features
     } else {
         joined = join_touching_lines(features, rules, target, kind, symbol_set, georef, source);
@@ -655,7 +656,7 @@ pub fn osm_objects(
             // A cadastre or survey line shorter than 1 mm on paper is not worth a candidate (the
             // clipped pieces above are held to the same limit).
             (OsmGeometry::Line(points), Draw::Line)
-                if source != "osm"
+                if source != tags::SOURCE_OSM
                     && Euclidean.length(&geo_types::LineString(
                         points.iter().map(projected).collect(),
                     )) < min_length =>
@@ -703,20 +704,20 @@ pub fn osm_objects(
             _ => continue,
         };
         let own = |key: &str| {
-            (source != "osm")
+            (source != tags::SOURCE_OSM)
                 .then(|| value(&feature.tags, key))
                 .flatten()
                 .map(str::to_string)
         };
         let mut tags = vec![
-            ("freemapper:source".to_string(), source.to_string()),
+            (tags::SOURCE_KEY.to_string(), source.to_string()),
             (
-                "freemapper:source_id".to_string(),
-                own("freemapper:source_id").unwrap_or_else(|| feature.id.clone()),
+                tags::SOURCE_ID_KEY.to_string(),
+                own(tags::SOURCE_ID_KEY).unwrap_or_else(|| feature.id.clone()),
             ),
         ];
-        if source == "osm" {
-            tags.push(("freemapper:osm".to_string(), found.matched));
+        if source == tags::SOURCE_OSM {
+            tags.push((tags::OSM_KEY.to_string(), found.matched));
         }
         if found.code == super::mtbo::UNCERTAIN_PATH {
             tags.push((super::content::CANDIDATE_ONLY_KEY.into(), "yes".into()));
@@ -731,8 +732,8 @@ pub fn osm_objects(
         }
         // A feature with a date of its own (Straßenbefahrung) is as old as that.
         tags.push((
-            "freemapper:currency".to_string(),
-            own("freemapper:currency").unwrap_or_else(|| currency.to_string()),
+            tags::CURRENCY_KEY.to_string(),
+            own(tags::CURRENCY_KEY).unwrap_or_else(|| currency.to_string()),
         ));
         // The layer tag of every set first, then the engine's tags, then the tags a set keeps
         // besides (ADR 0149).
@@ -748,12 +749,12 @@ pub fn osm_objects(
             .chain([
                 "alkis:type",
                 "tree:dataset",
-                "freemapper:also",
-                "freemapper:alkis",
-                "freemapper:size",
-                "freemapper:baum",
-                "freemapper:crown_m",
-                "freemapper:currency_guessed",
+                tags::ALSO_KEY,
+                tags::ALKIS_KEY,
+                tags::SIZE_KEY,
+                tags::BAUM_KEY,
+                tags::CROWN_KEY,
+                tags::CURRENCY_GUESSED_KEY,
             ])
             .chain(set_tags.iter().copied())
         {
@@ -762,7 +763,7 @@ pub fn osm_objects(
             }
         }
         // A control site (ADR 0074) names its kind for the course planner.
-        if source == "osm"
+        if source == tags::SOURCE_OSM
             && matches!(kind, MapKind::Sprint | MapKind::Forest)
             && let Some(site) = if found.code == CONTROL_CODE {
                 control_kind(&feature.tags)
@@ -784,13 +785,13 @@ pub fn osm_objects(
             tags.push((CONTROL_KEY.to_string(), site.to_string()));
         }
         // An OSM tree may give its crown diameter (metres) for the point generalization.
-        if source == "osm"
+        if source == tags::SOURCE_OSM
             && let Some(crown) = value(&feature.tags, "diameter_crown").and_then(number)
         {
-            tags.push(("freemapper:crown_m".to_string(), crown.to_string()));
+            tags.push((tags::CROWN_KEY.to_string(), crown.to_string()));
         }
         // A one-way ride gets its chevrons (ISMTBOM 841, ADR 0259).
-        if source == "osm"
+        if source == tags::SOURCE_OSM
             && let Some(along) = super::mtbo::one_way_ride(&feature.tags, &found.code)
             && let Some(chevron_id) = symbol_set.id_for_code(super::mtbo::ONE_WAY_CODE)
         {
@@ -1153,20 +1154,20 @@ fn chain_tags(features: &[OsmFeature], members: &[usize], source: &str) -> Tags 
     }
     for &j in &members[1..] {
         let other = &features[j];
-        let id = value(&other.tags, "freemapper:source_id").unwrap_or(&other.id);
+        let id = value(&other.tags, tags::SOURCE_ID_KEY).unwrap_or(&other.id);
         crate::build::dedup::add_also(&mut tags, &format!("{source}/{id}"));
     }
     let segments = || members.iter().map(|&j| &features[j].tags);
     let oldest = segments()
-        .filter_map(|t| value(t, "freemapper:currency")?.parse::<NaiveDate>().ok())
+        .filter_map(|t| value(t, tags::CURRENCY_KEY)?.parse::<NaiveDate>().ok())
         .min();
     if let Some(oldest) = oldest {
-        tags.retain(|(k, _)| k != "freemapper:currency");
-        tags.push(("freemapper:currency".to_string(), oldest.to_string()));
+        tags.retain(|(k, _)| k != tags::CURRENCY_KEY);
+        tags.push((tags::CURRENCY_KEY.to_string(), oldest.to_string()));
     }
-    let guessed = segments().any(|t| value(t, "freemapper:currency_guessed") == Some("yes"));
-    if guessed && value(&tags, "freemapper:currency_guessed").is_none() {
-        tags.push(("freemapper:currency_guessed".to_string(), "yes".to_string()));
+    let guessed = segments().any(|t| value(t, tags::CURRENCY_GUESSED_KEY) == Some("yes"));
+    if guessed && value(&tags, tags::CURRENCY_GUESSED_KEY).is_none() {
+        tags.push((tags::CURRENCY_GUESSED_KEY.to_string(), "yes".to_string()));
     }
     tags
 }

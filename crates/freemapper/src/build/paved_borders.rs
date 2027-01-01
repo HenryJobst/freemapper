@@ -11,6 +11,7 @@
 //! border going to the list of its areas; a candidate edge along a map edge is not drawn twice.
 //! A border piece shorter than 1 mm on paper is left out.
 
+use freemapper_adapter_api::tags;
 use geo::{BooleanOps as _, Buffer as _, unary_union};
 use geo_types::{LineString, MultiPolygon, Polygon, Rect};
 
@@ -120,10 +121,10 @@ pub fn border_paved_areas(
                     .collect(),
                 tags: vec![
                     (
-                        "freemapper:source".to_string(),
+                        tags::SOURCE_KEY.to_string(),
                         GENERALIZATION_SOURCE.to_string(),
                     ),
-                    ("freemapper:generalized".to_string(), BORDER.to_string()),
+                    (tags::GENERALIZED_KEY.to_string(), BORDER.to_string()),
                 ],
             })
             .collect();

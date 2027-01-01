@@ -43,6 +43,7 @@ mod openings;
 mod points;
 mod shift;
 
+use freemapper_adapter_api::tags;
 use std::collections::{BTreeMap, BTreeSet};
 
 use geo::{
@@ -105,7 +106,7 @@ pub(crate) const OPEN_BELOW_SHARE: f32 = 0.5;
 /// not cut by the window's edge.
 const COVER_MARGIN_M: f64 = 8.0;
 /// The tag of a piece of open ground: what the step did to it.
-const GENERALIZED_KEY: &str = "freemapper:generalized";
+use freemapper_adapter_api::tags::GENERALIZED_KEY;
 /// The value of [`GENERALIZED_KEY`] on a piece of open ground.
 const TREE_COVER: &str = "tree cover";
 /// ISOM 2017-2 and ISSprOM 2019-2, 532 Stairway: "Minimum length: 3 (graphical) steps". The
@@ -542,8 +543,8 @@ fn is_photo_area(object: &MapObject) -> bool {
 /// OSM park.
 fn is_park(object: &MapObject) -> bool {
     object.tags.iter().any(|(k, v)| {
-        (k == "freemapper:nutzart" && v.starts_with(PARK_NUTZART))
-            || (k == "freemapper:osm" && OSM_PARKS.iter().any(|park| tag_holds(v, park)))
+        (k == tags::NUTZART_KEY && v.starts_with(PARK_NUTZART))
+            || (k == tags::OSM_KEY && OSM_PARKS.iter().any(|park| tag_holds(v, park)))
     })
 }
 
@@ -1144,7 +1145,7 @@ pub(crate) fn too_small(
     // line: a piece is short only when the whole line is, so a stretch of a long fence stays on
     // the base map.
     let cut_key =
-        |o: &MapObject| -> Option<String> { o.tag("freemapper:source_id").map(str::to_string) };
+        |o: &MapObject| -> Option<String> { o.tag(tags::SOURCE_ID_KEY).map(str::to_string) };
     let mut whole: BTreeMap<String, f64> = BTreeMap::new();
     for o in objects.iter().filter(|o| is_line(o)) {
         if let Some(key) = cut_key(o) {

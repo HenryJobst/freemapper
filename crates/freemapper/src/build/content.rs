@@ -10,6 +10,7 @@
 //! survey) on the map, and those of OpenStreetMap for the groups it maps well (walls, fences,
 //! hedges, water): a wall that the cadastre surveyed is as reliable as a building.
 
+use freemapper_adapter_api::tags;
 use std::collections::{HashMap, HashSet};
 
 use geo::Contains as _;
@@ -22,14 +23,14 @@ use crate::omap::{MapObject, SymbolSet};
 
 /// The tag of a landform from the terrain model (knoll, depression, bank, cliff, retaining wall);
 /// its value is the kind. Such objects belong to the group `landforms` whatever their symbol.
-pub const LANDFORM_KEY: &str = "freemapper:landform";
+pub use freemapper_adapter_api::tags::LANDFORM_KEY;
 
 /// The tag of an object that stays a candidate whatever the profile: a layer of a set that brings
 /// its rules keeps it there (ADR 0149); the training map takes it as every candidate.
-pub const CANDIDATE_ONLY_KEY: &str = "freemapper:candidate-only";
+pub use freemapper_adapter_api::tags::CANDIDATE_ONLY_KEY;
 
 /// The tag of an object made from a point cloud; its value is the product (`lgb-als`).
-pub const POINT_CLOUD_KEY: &str = "freemapper:point-cloud";
+pub use freemapper_adapter_api::tags::POINT_CLOUD_KEY;
 
 /// The ALKIS land use whose areas that shall not be entered `balanced` always puts on the map.
 const RAILWAY_LAND_USE: &str = "Bahnverkehr";
@@ -503,9 +504,8 @@ impl Classifier {
             return (rank(o) == Some(Rank::Survey)).then_some(Group::Streets);
         }
         self.group_of.get(&o.symbol_id).copied().or_else(|| {
-            (self.is_tree_area(o.symbol_id)
-                && o.has_tag("freemapper:source", GENERALIZATION_SOURCE))
-            .then_some(Group::Trees)
+            (self.is_tree_area(o.symbol_id) && o.has_tag(tags::SOURCE_KEY, GENERALIZATION_SOURCE))
+                .then_some(Group::Trees)
         })
     }
 
@@ -549,7 +549,7 @@ pub fn route(
                     .then_some(Rank::Osm)
             });
             let railway = group == Some(Group::OutOfBounds)
-                && tag(&object, "freemapper:nutzart")
+                && tag(&object, tags::NUTZART_KEY)
                     .is_some_and(|nutzart| nutzart.starts_with(RAILWAY_LAND_USE));
             let place = group.and_then(|g| settings.place(g, source_rank, railway));
             match place {

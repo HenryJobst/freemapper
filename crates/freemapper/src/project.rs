@@ -5,6 +5,7 @@
 use crate::map_kind::scale_range_text;
 use crate::note::{Arg, Note, note};
 pub use freemapper_adapter_api::error::{TERRAIN_TILES_MD, TileToDownload, TilesToDownload};
+use freemapper_adapter_api::tags;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -3864,8 +3865,8 @@ fn drawn_registers(objects: &[MapObject]) -> Vec<&'static str> {
         let prefix = format!("{source}/");
         objects
             .iter()
-            .any(|o| match tag(o, "freemapper:source").as_deref() {
-                Some(GENERALIZATION_SOURCE) => tag(o, "freemapper:source_id")
+            .any(|o| match tag(o, tags::SOURCE_KEY).as_deref() {
+                Some(GENERALIZATION_SOURCE) => tag(o, tags::SOURCE_ID_KEY)
                     .is_some_and(|ids| ids.split("; ").any(|id| id.starts_with(&prefix))),
                 Some(own) => own == source,
                 None => false,

@@ -9,6 +9,7 @@
 //! the sections along a building outline. A tree standing in a hedge is part of the hedge, and a
 //! tree on a wall or fence line gives way to it.
 
+use freemapper_adapter_api::tags;
 use std::cmp::Ordering;
 use std::collections::HashMap;
 
@@ -64,8 +65,8 @@ type P = (f64, f64);
 fn name(object: &MapObject) -> String {
     format!(
         "{}/{}",
-        object.tag("freemapper:source").unwrap_or_default(),
-        object.tag("freemapper:source_id").unwrap_or_default()
+        object.tag(tags::SOURCE_KEY).unwrap_or_default(),
+        object.tag(tags::SOURCE_ID_KEY).unwrap_or_default()
     )
 }
 
@@ -364,7 +365,7 @@ pub fn resolve_barrier_overlaps(
         }
         if along_building[k] {
             tags.push((
-                "freemapper:generalized".to_string(),
+                tags::GENERALIZED_KEY.to_string(),
                 ALONG_BUILDING.to_string(),
             ));
         }
@@ -482,7 +483,7 @@ fn drop_trees_on_lines(
         names.dedup();
         lists[list][index]
             .tags
-            .push(("freemapper:generalized".to_string(), names.join("; ")));
+            .push((tags::GENERALIZED_KEY.to_string(), names.join("; ")));
     }
     let [osm, cadastre] = lists;
     let keep = |objects: Vec<MapObject>, dropped: &[bool]| -> Vec<MapObject> {

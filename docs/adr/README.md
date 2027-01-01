@@ -76,6 +76,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0321](0321-estonia-an-outdated-built-up-orthophoto-gives-way.md) | Estonia: an outdated built-up orthophoto gives way to the countrywide one | Accepted, extends ADR 0304 | 2026-12-31 |
 | [0322](0322-the-engine-holds-every-fetch-of-an-adapter-to-its-hosts.md) | The engine holds every fetch of an adapter to its hosts | Accepted, extends ADR 0106 | 2026-12-31 |
 | [0324](0324-a-country-adapter-is-a-shell-and-what-is-its-own.md) | A country adapter is a shell and what is its own | Accepted | 2026-12-31 |
+| [0328](0328-tag-keys-in-one-module.md) | The tag keys of map objects live in one module | Accepted | 2027-01-01 |
 | [0327](0327-one-definition-of-a-closed-map-object.md) | One definition of a closed map object | Accepted | 2027-01-01 |
 | [0325](0325-one-driver-for-every-paged-list.md) | One driver for every paged list | Accepted | 2026-12-31 |
 | [0326](0326-trentino-from-the-files-and-the-wms-of-the-province.md) | Trentino from the files and the WMS of the province | Accepted | 2027-01-01 |

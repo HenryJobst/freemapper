@@ -8,6 +8,7 @@
 //! [`HIDDEN_KEY`]` = unreachable`. It stays among the candidates and is left out of the training
 //! map, as the points under a 520 area are.
 
+use freemapper_adapter_api::tags;
 use geo::orient::{Direction, Orient as _};
 use geo::{
     Area as _, BooleanOps as _, BoundingRect as _, Buffer as _, Intersects as _, unary_union,
@@ -34,8 +35,8 @@ const OSM_PASSAGES: [&str; 2] = ["tunnel=building_passage", "covered=*"];
 /// ([`PASSAGE_NAMES`]) or from OSM ([`OSM_PASSAGES`]). Roofs and carports are not.
 pub(crate) fn is_passage(object: &MapObject) -> bool {
     object.tags.iter().any(|(k, v)| {
-        (k == "freemapper:alkis" && PASSAGE_NAMES.iter().any(|name| v.contains(name)))
-            || (k == "freemapper:osm" && OSM_PASSAGES.iter().any(|tag| tag_holds(v, tag)))
+        (k == tags::ALKIS_KEY && PASSAGE_NAMES.iter().any(|name| v.contains(name)))
+            || (k == tags::OSM_KEY && OSM_PASSAGES.iter().any(|tag| tag_holds(v, tag)))
     })
 }
 

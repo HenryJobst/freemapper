@@ -11,6 +11,7 @@
 
 use chrono::NaiveDate;
 use freemapper_adapter_api::extras::SetDrawing;
+use freemapper_adapter_api::tags;
 use geo::{
     Area as _, BooleanOps as _, BoundingRect as _, Distance as _, Euclidean, Intersects as _,
 };
@@ -47,7 +48,7 @@ const INSIDE_BUILDING_SHARE: f64 = 0.9;
 /// gives way to them (`SetDrawing::canopy_yielding`).
 pub(crate) fn is_canopy(o: &MapObject) -> bool {
     o.tags.iter().any(|(k, v)| {
-        (k == "freemapper:alkis" && CANOPY_KINDS.contains(&v.as_str()))
+        (k == tags::ALKIS_KEY && CANOPY_KINDS.contains(&v.as_str()))
             || crate::build::sets::all_drawings()
                 .flat_map(|d| d.canopy_yielding.iter())
                 .any(|(key, value)| k == key && v == value)
@@ -131,13 +132,13 @@ pub fn canopy_objects(
                     for part in parsed.buildings {
                         // The feature's own date is better than the fetch date.
                         let tags = vec![
-                            ("freemapper:source".to_string(), SOURCE.to_string()),
-                            ("freemapper:source_id".to_string(), part.oid),
+                            (tags::SOURCE_KEY.to_string(), SOURCE.to_string()),
+                            (tags::SOURCE_ID_KEY.to_string(), part.oid),
                             (
-                                "freemapper:currency".to_string(),
+                                tags::CURRENCY_KEY.to_string(),
                                 part.updated.unwrap_or(currency).to_string(),
                             ),
-                            ("freemapper:alkis".to_string(), function.to_string()),
+                            (tags::ALKIS_KEY.to_string(), function.to_string()),
                         ];
                         canopies.extend(part.footprint.0.into_iter().map(|p| (p, tags.clone())));
                     }
@@ -253,11 +254,7 @@ pub fn drop_roofs_under_canopies(
             .map(|&(i, _)| i)
             .expect("some share is under a canopy");
         let tag = |key: &str| object.tag(key).unwrap_or_default().to_string();
-        let also = format!(
-            "{}/{}",
-            tag("freemapper:source"),
-            tag("freemapper:source_id")
-        );
+        let also = format!("{}/{}", tag(tags::SOURCE_KEY), tag(tags::SOURCE_ID_KEY));
         add_also(&mut canopies[winner].tags, &also);
     }
     kept

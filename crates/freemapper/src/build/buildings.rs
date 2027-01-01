@@ -2,6 +2,7 @@
 
 //! ALKIS buildings → 521 building objects (spec §4.5).
 
+use freemapper_adapter_api::tags;
 use geo::{Area as _, Distance as _, Euclidean, Simplify as _};
 use geo_types::Polygon;
 
@@ -71,11 +72,11 @@ pub fn building_objects(
             }
             let coords = footprint_coords(part, min_area, tolerance, georef)?;
             let mut tags = vec![
-                ("freemapper:source".to_string(), "alkis".to_string()),
-                ("freemapper:source_id".to_string(), building.oid.clone()),
+                (tags::SOURCE_KEY.to_string(), tags::SOURCE_ALKIS.to_string()),
+                (tags::SOURCE_ID_KEY.to_string(), building.oid.clone()),
             ];
             if let Some(updated) = building.updated {
-                tags.push(("freemapper:currency".to_string(), updated.to_string()));
+                tags.push((tags::CURRENCY_KEY.to_string(), updated.to_string()));
             }
             objects.push(MapObject {
                 symbol_id,

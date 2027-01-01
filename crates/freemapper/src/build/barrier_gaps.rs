@@ -21,6 +21,7 @@ use crate::build::symbol_measures::{
 use crate::map_kind::MapKind;
 use crate::measure::{SymbolMm, SymbolScale};
 use crate::omap::{MapObject, MapObjectKind, SymbolSet};
+use freemapper_adapter_api::tags;
 
 /// The lines and how far their drawing reaches from the centre line on paper at 1:4000 (mm):
 /// to the left and to the right of the way they run. The ticks of the fence and of the retained
@@ -46,7 +47,7 @@ const SEARCH_STEPS: i32 = 10;
 /// How often a point is moved again when the move puts it too close to another line.
 const MAX_MOVES: usize = 4;
 /// The tag of a moved point; its value says why it moved.
-pub(crate) const MOVED_KEY: &str = "freemapper:moved";
+pub(crate) use freemapper_adapter_api::tags::MOVED_KEY;
 /// The `freemapper:moved` value of a point moved off a wall or fence.
 pub const MOVED: &str = "gap to a wall or fence (ISSprOM 3.3)";
 
@@ -190,16 +191,12 @@ pub fn move_points_off_barriers(
         names.dedup();
         let o = &mut lists[l][i];
         let joined = names.join("; ");
-        match o
-            .tags
-            .iter_mut()
-            .find(|(k, _)| k == "freemapper:generalized")
-        {
+        match o.tags.iter_mut().find(|(k, _)| k == tags::GENERALIZED_KEY) {
             Some((_, v)) => {
                 v.push_str("; ");
                 v.push_str(&joined);
             }
-            None => o.tags.push(("freemapper:generalized".to_string(), joined)),
+            None => o.tags.push((tags::GENERALIZED_KEY.to_string(), joined)),
         }
     }
     // Drop the removed points, from the back so the indices stay valid.
@@ -219,11 +216,7 @@ pub fn move_points_off_barriers(
 /// `<source>/<source_id>` of an object.
 fn name(o: &MapObject) -> String {
     let tag = |key: &str| o.tag(key).unwrap_or_default();
-    format!(
-        "{}/{}",
-        tag("freemapper:source"),
-        tag("freemapper:source_id")
-    )
+    format!("{}/{}", tag(tags::SOURCE_KEY), tag(tags::SOURCE_ID_KEY))
 }
 
 /// A segment of a wall or fence and how far its drawing reaches to either side.

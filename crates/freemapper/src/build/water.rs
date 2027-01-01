@@ -8,6 +8,7 @@
 //! such as two states' water at a border in mid-river, are closed up before the bank lines are
 //! drawn.
 
+use freemapper_adapter_api::tags;
 use geo::algorithm::buffer::{Buffer as _, BufferStyle, LineJoin};
 use geo::algorithm::validation::Validation as _;
 use geo::orient::Direction;
@@ -413,12 +414,15 @@ fn provenance<'a>(lands: impl Iterator<Item = &'a LandUse>) -> Vec<(String, Stri
         list.dedup();
     }
     let mut tags = vec![
-        ("freemapper:source".to_string(), "alkis-nutzung".to_string()),
-        ("freemapper:source_id".to_string(), oids.join(";")),
-        ("freemapper:nutzart".to_string(), nutzarten.join(";")),
+        (
+            tags::SOURCE_KEY.to_string(),
+            tags::SOURCE_ALKIS_NUTZUNG.to_string(),
+        ),
+        (tags::SOURCE_ID_KEY.to_string(), oids.join(";")),
+        (tags::NUTZART_KEY.to_string(), nutzarten.join(";")),
     ];
     if let Some(updated) = currency {
-        tags.push(("freemapper:currency".to_string(), updated.to_string()));
+        tags.push((tags::CURRENCY_KEY.to_string(), updated.to_string()));
     }
     tags
 }
@@ -629,7 +633,7 @@ pub fn drop_fountains_in_osm_basins(
                 && from_osm(o)
                 && o.coords.len() >= 4
                 && o.tags.iter().any(|(k, v)| {
-                    k == "freemapper:osm" && crate::build::dedup::tag_holds(v, "amenity=fountain")
+                    k == tags::OSM_KEY && crate::build::dedup::tag_holds(v, "amenity=fountain")
                 })
         })
         .filter_map(|(i, o)| Some((i, projected_area(o, georef)?)))
@@ -665,11 +669,7 @@ pub fn drop_fountains_in_osm_basins(
             let tag = |key: &str| object.tag(key).unwrap_or_default();
             named.push((
                 basin,
-                format!(
-                    "{}/{}",
-                    tag("freemapper:source"),
-                    tag("freemapper:source_id")
-                ),
+                format!("{}/{}", tag(tags::SOURCE_KEY), tag(tags::SOURCE_ID_KEY)),
             ));
             false
         })
@@ -685,7 +685,7 @@ pub fn drop_fountains_in_osm_basins(
 /// (`atkis-dlm/…`, ADR 0135): like an OSM fountain it stands in the basin the ALKIS water draws.
 fn cadastre_fountain(object: &MapObject) -> bool {
     object.tags.iter().any(|(k, v)| {
-        (k == "freemapper:source" && (v.starts_with("alkis-nas/") || v.starts_with("atkis-dlm/")))
+        (k == tags::SOURCE_KEY && (v.starts_with("alkis-nas/") || v.starts_with("atkis-dlm/")))
             || crate::build::sets::all_drawings()
                 .flat_map(|d| d.fountain_tags.iter())
                 .any(|(key, value)| k == key && v == value)
@@ -693,7 +693,7 @@ fn cadastre_fountain(object: &MapObject) -> bool {
 }
 
 fn from_osm(object: &MapObject) -> bool {
-    object.has_tag("freemapper:source", "osm")
+    object.has_tag(tags::SOURCE_KEY, tags::SOURCE_OSM)
 }
 
 /// The area of an area object in the map's CRS, with its holes: an OSM multipolygon relation is

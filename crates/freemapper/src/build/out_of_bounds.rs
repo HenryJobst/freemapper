@@ -2,6 +2,7 @@
 
 //! Private land (ALKIS land use) → 520 out-of-bounds candidates (spec §4.5).
 
+use freemapper_adapter_api::tags;
 use geo::{Area as _, BooleanOps as _, Length as _};
 use geo_types::Polygon;
 
@@ -196,12 +197,15 @@ pub(crate) fn clipped_pieces(
 /// The provenance tags of an object from the land use `land`.
 pub(crate) fn land_tags(land: &LandUse) -> Vec<(String, String)> {
     let mut tags = vec![
-        ("freemapper:source".to_string(), "alkis-nutzung".to_string()),
-        ("freemapper:source_id".to_string(), land.oid.clone()),
-        ("freemapper:nutzart".to_string(), nutzart_label(land)),
+        (
+            tags::SOURCE_KEY.to_string(),
+            tags::SOURCE_ALKIS_NUTZUNG.to_string(),
+        ),
+        (tags::SOURCE_ID_KEY.to_string(), land.oid.clone()),
+        (tags::NUTZART_KEY.to_string(), nutzart_label(land)),
     ];
     if let Some(updated) = land.updated {
-        tags.push(("freemapper:currency".to_string(), updated.to_string()));
+        tags.push((tags::CURRENCY_KEY.to_string(), updated.to_string()));
     }
     tags
 }

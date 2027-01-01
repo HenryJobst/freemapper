@@ -11,6 +11,7 @@
 //! the keys hold whatever the steps between drop, split or replace; `train` must call [`forget`]
 //! before it returns, so that the tag never reaches a map file.
 
+use freemapper_adapter_api::tags;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use geo_types::Coord;
@@ -47,7 +48,7 @@ const WAY_CLASSES: [Class; 4] = [Class::Road, Class::Path, Class::Railway, Class
 const CELL_MM: PaperMm = PaperMm(5.0);
 
 /// The temporary tag that carries the [`Key`] of a line object while the training level runs.
-pub(super) const JUNCTION_TAG: &str = "freemapper:junction";
+pub(super) const JUNCTION_TAG: &str = tags::JUNCTION_KEY;
 
 /// The key of a line object: its index when the junctions were recorded, carried in the tag
 /// [`JUNCTION_TAG`]. A step that splits or replaces a line keeps the tags on the pieces (the cut
@@ -865,8 +866,8 @@ struct Loose {
 /// id.
 fn source_id(object: &MapObject) -> Option<String> {
     let get = |key: &str| object.tag(key);
-    let id = get("freemapper:source_id")?;
-    Some(match get("freemapper:source") {
+    let id = get(tags::SOURCE_ID_KEY)?;
+    Some(match get(tags::SOURCE_KEY) {
         Some(source) => format!("{source}/{id}"),
         None => id.to_string(),
     })
@@ -874,7 +875,7 @@ fn source_id(object: &MapObject) -> Option<String> {
 
 /// The tag that holds the [`Key`] of a line object while another recording of the junctions
 /// uses [`JUNCTION_TAG`] ([`set_aside`], [`bring_back`]).
-pub(super) const ASIDE_TAG: &str = "freemapper:junction-aside";
+pub(super) const ASIDE_TAG: &str = tags::JUNCTION_ASIDE_KEY;
 
 /// Removes the tag [`JUNCTION_TAG`] (and a key set aside) from every object.
 pub(super) fn forget(objects: &mut [MapObject]) {

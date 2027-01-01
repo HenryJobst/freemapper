@@ -47,7 +47,7 @@ use crate::render::symbols::RenderSymbols;
 /// Give way stops after this many rounds, as the training level's.
 const MAX_ROUNDS: usize = 20;
 /// The tag whose value is the source of an object; lines join only within one.
-const SOURCE_KEY: &str = "freemapper:source";
+use freemapper_adapter_api::tags::SOURCE_KEY;
 /// The beginning of the `freemapper:generalized` value of a line or stretch that gave way; the
 /// classes it lay on follow.
 pub const HIDDEN_BY: &str = "hidden by ";
