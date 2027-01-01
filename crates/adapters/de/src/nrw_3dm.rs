@@ -18,9 +18,10 @@ use freemapper_adapter_api::pointcloud::{
 };
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_manifest::PointCloud;
+use freemapper_sources::cache_tiles;
 
 use crate::crs::BoundingBox;
-use crate::fetch::{FetchError, FetchMode};
+use crate::fetch::{FetchError, FetchMode, get_with_retries};
 use crate::las_files::{
     cached_las, download_las, las_path, newest_las, not_published,
     parse_utm32_tile_name as parse_tile_name, utm32_tile_name as tile_name,
@@ -176,11 +177,9 @@ impl PointCloudBackend for Nrw3dmBackend {
             HashMap::new()
         } else {
             (env.progress)(note!("progress-downloading", url = &self.index_url));
-            match env
-                .fetcher
-                .get(&self.index_url)
-                .and_then(|bytes| parse_index(&bytes, &self.index_url))
-            {
+            match get_with_retries(env.fetcher, &self.index_url, |bytes| {
+                parse_index(bytes, &self.index_url)
+            }) {
                 Ok(index) => index,
                 Err(FetchError::Cancelled) => return Err(FetchError::Cancelled.into()),
                 Err(e) => {
@@ -222,7 +221,7 @@ impl PointCloudBackend for Nrw3dmBackend {
             };
             let url = self.tile_url(&entry.name);
             let path = las_path(&dir, &tile_name(tile), entry.published);
-            if path.exists() {
+            if cache_tiles::cached_tile(&path).is_some() {
                 (env.progress)(note!("progress-point-cloud-cached", tile = tile_name(tile)));
                 fetched.push(found(url, (entry.published, path)));
                 continue;
@@ -376,7 +375,7 @@ mod tests {
     }
 
     fn fetch(
-        fetcher: &MapFetcher,
+        fetcher: &dyn freemapper_adapter_api::fetch::Fetcher,
         cache: &CacheDir,
         mode: FetchMode,
     ) -> (Vec<PointCloudTile>, Vec<String>) {
@@ -623,5 +622,16 @@ mod tests {
         let tiles = parse_index(&HttpFetcher::new().get(INDEX_URL).unwrap(), INDEX_URL).unwrap();
         assert!(tiles.len() > 30_000, "{}", tiles.len());
         assert!(tiles.contains_key(&parse_tile_name(TILE).unwrap()));
+    }
+
+    #[test]
+    fn an_index_that_fails_once_is_asked_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(dir.path().to_path_buf());
+        let inner = MapFetcher::default();
+        serve(&inner, laz(50), "2023-07-19T07:30:49");
+        let fetcher = crate::las_files::testing::FailsOnce::new(&inner, INDEX_URL);
+        let (tiles, notes) = fetch(&fetcher, &cache, FetchMode::Online);
+        assert_eq!(tiles.len(), 1, "{notes:?}");
     }
 }

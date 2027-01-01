@@ -23,6 +23,7 @@ use freemapper_adapter_api::pointcloud::{
 };
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_manifest::PointCloud;
+use freemapper_sources::cache_tiles;
 
 use crate::boundaries::{BAYERN, tile_centre_in};
 use crate::crs::BoundingBox;
@@ -160,7 +161,7 @@ impl PointCloudBackend for LdbvLasBackend {
                         Err(e) => match older
                             .last()
                             .cloned()
-                            .or_else(|| path.exists().then(|| path.clone()))
+                            .or_else(|| cache_tiles::cached_tile(&path))
                         {
                             Some(copy) => {
                                 (env.progress)(note!(

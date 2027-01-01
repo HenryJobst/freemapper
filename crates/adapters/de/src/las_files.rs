@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use chrono::NaiveDate;
 use freemapper_adapter_api::env::AdapterEnv;
+use freemapper_sources::cache_tiles;
 use sha2::{Digest as _, Sha256};
 
 use crate::fetch::FetchError;
@@ -54,7 +55,7 @@ pub(crate) fn cached_las(dir: &Path, tile: &str) -> Vec<(NaiveDate, PathBuf)> {
                 .strip_suffix(".laz")?
                 .parse()
                 .ok()?;
-            Some((date, entry.path()))
+            Some((date, cache_tiles::cached_tile(&entry.path())?))
         })
         .collect();
     files.sort_by_key(|(date, _)| std::cmp::Reverse(*date));
@@ -323,6 +324,48 @@ pub(crate) fn not_published(
 #[cfg(test)]
 pub(crate) mod testing {
     use chrono::NaiveDate;
+    use freemapper_adapter_api::error::FetchError;
+    use freemapper_adapter_api::fetch::Fetcher;
+    use freemapper_adapter_api::testing::MapFetcher;
+
+    /// `inner`, but the first request for `url` fails with a server error.
+    pub(crate) struct FailsOnce<'a> {
+        inner: &'a MapFetcher,
+        url: &'a str,
+        left: std::cell::Cell<bool>,
+    }
+
+    impl<'a> FailsOnce<'a> {
+        pub(crate) fn new(inner: &'a MapFetcher, url: &'a str) -> Self {
+            Self {
+                inner,
+                url,
+                left: std::cell::Cell::new(true),
+            }
+        }
+    }
+
+    impl Fetcher for FailsOnce<'_> {
+        fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+            if url == self.url && self.left.replace(false) {
+                return Err(FetchError::Http {
+                    url: url.to_string(),
+                    message: "http status: 503".to_string(),
+                });
+            }
+            self.inner.get(url)
+        }
+
+        fn download_to(
+            &self,
+            url: &str,
+            path: &std::path::Path,
+            max_bytes: u64,
+            progress: &mut dyn FnMut(freemapper_adapter_api::note::Note),
+        ) -> Result<(), FetchError> {
+            self.inner.download_to(url, path, max_bytes, progress)
+        }
+    }
 
     /// The GPS time of noon on `day`, as a file with adjusted standard GPS time stores it.
     pub(crate) fn gps_noon(day: NaiveDate) -> f64 {
@@ -382,6 +425,13 @@ pub(crate) mod testing {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_folder_with_the_name_of_a_tile_is_no_cached_tile() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join("32356-5644_2023-07-19.laz")).unwrap();
+        assert!(super::cached_las(dir.path(), "32356-5644").is_empty());
+    }
+
     use chrono::NaiveDate;
     use freemapper_adapter_api::cache::CacheDir;
     use freemapper_adapter_api::registry::Registry;

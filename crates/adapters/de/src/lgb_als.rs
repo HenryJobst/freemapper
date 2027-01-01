@@ -4,6 +4,7 @@
 //! with the LAZ file, its currency in a CSV like that of the DGM (ADR 0105).
 
 use freemapper_adapter_api::fetch::get_with_retries;
+use freemapper_sources::cache_tiles;
 use std::fs::File;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
@@ -157,7 +158,7 @@ impl PointCloudBackend for LgbAlsBackend {
                 continue;
             };
             let path = las_path(&dir, &tile.name(), currency.published);
-            if path.exists() {
+            if cache_tiles::cached_tile(&path).is_some() {
                 (env.progress)(note!("progress-point-cloud-cached", tile = tile.name()));
                 fetched.push(found((currency.published, path)));
                 continue;
