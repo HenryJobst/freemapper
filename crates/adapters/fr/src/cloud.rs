@@ -8,7 +8,7 @@
 //! map are downloaded, with byte ranges (ADR 0238).
 
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs::File;
 use std::io::{Read, Seek};
 use std::path::{Path, PathBuf};
@@ -18,13 +18,13 @@ use freemapper_adapter_api::cache::CacheDir;
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
-use freemapper_adapter_api::fetch::FetchMode;
-use freemapper_adapter_api::note::Arg;
+use freemapper_adapter_api::fetch::{FetchMode, get_with_retries};
 use freemapper_adapter_api::pointcloud::{
     PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
 };
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon, ProjectedPoint};
+use freemapper_sources::cache_tiles;
 use serde_json::Value;
 
 use crate::cadastre::WFS_URL;
@@ -314,7 +314,7 @@ fn listed(
         url: url.clone(),
         message,
     };
-    let body = env.fetcher.get(&url)?;
+    let body = get_with_retries(env.fetcher, &url, |body| Ok(body.to_vec()))?;
     let value: Value = serde_json::from_slice(&body)
         .map_err(|e| refused(format!("no GeoJSON in the answer ({e})")))?;
     let features = value
@@ -526,7 +526,7 @@ impl IgnClouds {
     ) -> Result<(), FetchError> {
         let dir = path.parent().unwrap_or(Path::new("."));
         std::fs::create_dir_all(dir).map_err(|e| FetchError::Io(dir.to_path_buf(), e))?;
-        let part = path.with_extension("laz.part");
+        let part = cache_tiles::part_name(path);
         let failed = RefCell::new(None);
         let result = Remote::open(env.fetcher, url, MAX_TILE_BYTES, self.block, &failed)
             .and_then(|tile| {
@@ -566,7 +566,9 @@ impl PointCloudBackend for IgnClouds {
         if env.mode == FetchMode::Offline {
             return Ok(cached_tiles(&dir, &lambert));
         }
-        let mut fetched = Vec::new();
+        let mut tiles = Vec::new();
+        // The part of its tile each file is made of.
+        let mut windows = HashMap::new();
         for (cell, tile) in listed(env, around, &cells_under(&lambert))? {
             let Some(window) = Window::of(cell, &lambert) else {
                 continue;
@@ -575,50 +577,32 @@ impl PointCloudBackend for IgnClouds {
             let kept = files(&dir).into_iter().find(|f| {
                 f.cell == cell && f.edition == tile.edition && f.window.contains(&window)
             });
-            let held = kept.is_some();
             let name = kept.map_or_else(|| window.name(cell, &tile.edition), |f| f.name);
-            let path = file_of(&dir, &name);
-            let record = PointCloudRecord {
-                tile: name.clone(),
-                url: tile.url.clone(),
-                published: tile.acquired,
-            };
-            if held {
-                (env.progress)(freemapper_adapter_api::note!(
-                    "progress-point-cloud-cached",
-                    tile = &name
-                ));
-                fetched.push(PointCloudTile { record, path });
-                continue;
-            }
-            (env.progress)(freemapper_adapter_api::note!(
-                "progress-downloading",
-                url = &tile.url
-            ));
-            (env.progress)(freemapper_adapter_api::note!(
-                "progress-model-read",
-                model = freemapper_adapter_api::note::model(&format!(
-                    "IGN point cloud {name} (to UTM)"
-                ))
-            ));
-            match self.make(env, &tile.url, &path, &window.bounds(cell)) {
-                Ok(()) => fetched.push(PointCloudTile { record, path }),
-                Err(FetchError::Cancelled) => return Err(FetchError::Cancelled.into()),
-                // The vegetation is only a candidate: a tile that fails is left out.
-                Err(e) => (env.progress)(freemapper_adapter_api::note!(
-                    "warning-point-cloud-unavailable-skipped",
-                    tile = &name,
-                    reason = Arg::error(e)
-                )),
-            }
+            windows.insert(name.clone(), window.bounds(cell));
+            tiles.push(cache_tiles::Listed::new(name, &tile.url, tile.acquired));
         }
-        Ok(fetched)
+        cache_tiles::fetch_tiles(
+            env,
+            &dir,
+            &tiles,
+            |dir, tile| file_of(dir, &tile.id),
+            |env, tile, path| {
+                (env.progress)(freemapper_adapter_api::note!(
+                    "progress-model-read",
+                    model = freemapper_adapter_api::note::model(&format!(
+                        "IGN point cloud {} (to UTM)",
+                        tile.id
+                    ))
+                ));
+                Ok(self.make(env, &tile.url, path, &windows[&tile.id])?)
+            },
+        )
     }
 
     fn cached(&self, cache: &CacheDir, record: &PointCloudRecord) -> Option<PathBuf> {
         is_name(&record.tile)
             .then(|| file_of(&self.dir(cache, self.crs), &record.tile))
-            .filter(|path| path.exists())
+            .and_then(|path| cache_tiles::cached_tile(&path))
     }
 
     /// Computed from the box in EPSG:25833, so that it holds for a map in any zone.
@@ -910,7 +894,7 @@ mod tests {
     }
 
     fn fetch_with(
-        fetcher: &MapFetcher,
+        fetcher: &dyn Fetcher,
         mode: FetchMode,
         cache: &Path,
     ) -> (Result<Vec<PointCloudTile>, AdapterError>, Vec<String>) {
@@ -1391,5 +1375,65 @@ mod tests {
             std::fs::write(file_of(dir, name), b"kept").unwrap();
             assert_eq!(chosen(), best.into_iter().collect::<Vec<_>>(), "{name}");
         }
+    }
+
+    #[test]
+    fn what_another_run_left_at_a_part_name_does_not_stop_a_download() {
+        let scratch = tempfile::tempdir().unwrap();
+        let dir = scratch.path().join("ign/pointcloud/25831");
+        std::fs::create_dir_all(dir.join(format!("{}.laz.part", NAME))).unwrap();
+        let (result, notes) = fetch_with(&usual(), FetchMode::Online, scratch.path());
+        assert_eq!(result.unwrap().len(), 1, "{notes:?}");
+    }
+
+    #[test]
+    fn a_folder_at_the_place_of_a_tile_is_not_a_cached_tile() {
+        let scratch = tempfile::tempdir().unwrap();
+        let dir = scratch.path().join("ign/pointcloud/25831");
+        std::fs::create_dir_all(dir.join(format!("{}.laz", NAME))).unwrap();
+        let record = freemapper_adapter_api::pointcloud::PointCloudRecord {
+            tile: NAME.to_string(),
+            url: String::new(),
+            published: None,
+        };
+        let cache = freemapper_adapter_api::cache::CacheDir::new(scratch.path().to_path_buf());
+        assert!(IgnClouds::new(Crs::Utm31).cached(&cache, &record).is_none());
+    }
+
+    #[test]
+    fn a_tile_index_that_fails_once_is_asked_again() {
+        struct Once<'a>(&'a MapFetcher, std::cell::Cell<bool>);
+        impl Fetcher for Once<'_> {
+            fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+                if self.1.replace(false) {
+                    return Err(FetchError::Http {
+                        url: url.to_string(),
+                        message: "http status: 503".to_string(),
+                    });
+                }
+                self.0.get(url)
+            }
+            fn get_range(
+                &self,
+                url: &str,
+                range: freemapper_adapter_api::fetch::ByteRange,
+            ) -> Result<Vec<u8>, FetchError> {
+                self.0.get_range(url, range)
+            }
+            fn download_to(
+                &self,
+                url: &str,
+                path: &std::path::Path,
+                max_bytes: u64,
+                progress: &mut dyn FnMut(Note),
+            ) -> Result<(), FetchError> {
+                self.0.download_to(url, path, max_bytes, progress)
+            }
+        }
+        let scratch = tempfile::tempdir().unwrap();
+        let inner = usual();
+        let fetcher = Once(&inner, std::cell::Cell::new(true));
+        let (result, notes) = fetch_with(&fetcher, FetchMode::Online, scratch.path());
+        assert_eq!(result.unwrap().len(), 1, "{notes:?}");
     }
 }

@@ -22,6 +22,7 @@ use freemapper_adapter_api::pointcloud::{
 };
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::{BoundingBox, Crs};
+use freemapper_sources::cache_tiles::{self, Listed};
 use freemapper_sources::laz_move;
 use freemapper_sources::stac;
 
@@ -154,9 +155,9 @@ fn make(env: &mut AdapterEnv<'_>, url: &str, id: &str, path: &Path) -> Result<()
     std::fs::create_dir_all(dir).map_err(|e| FetchError::Io(dir.to_path_buf(), e))?;
     // The flights since 2024 come as COPC (LAZ), the older ones as LAS in a zip.
     let zipped = url.ends_with(".zip");
-    let zip = dir.join(format!("{id}.zip.part"));
-    let las_file = dir.join(format!("{id}.las.part"));
-    let laz = dir.join(format!("{id}.laz.part"));
+    let zip = cache_tiles::part_name(&dir.join(format!("{id}.zip")));
+    let las_file = cache_tiles::part_name(&dir.join(format!("{id}.las")));
+    let laz = cache_tiles::part_name(path);
     let corrupt = |message: String| FetchError::CorruptArchive {
         url: url.to_string(),
         message,
@@ -215,7 +216,7 @@ impl PointCloudBackend for SwisstopoClouds {
             degrees(&lv95),
             100,
         )?);
-        let mut fetched = Vec::new();
+        let mut tiles = Vec::new();
         for item in &items {
             let id = item.id.as_str();
             let Some(asset) = [".copc.laz", ".las.zip"].iter().find_map(|kind| {
@@ -237,45 +238,29 @@ impl PointCloudBackend for SwisstopoClouds {
             if !is_name(id) {
                 continue;
             }
-            let path = file_of(&dir, id);
-            let record = PointCloudRecord {
-                tile: id.to_string(),
+            tiles.push(Listed {
+                id: id.to_string(),
+                label: cell(item).to_string(),
                 url: asset.href.clone(),
                 published: item
                     .datetime
                     .as_deref()
                     .and_then(|day| NaiveDate::parse_from_str(day.get(..10)?, "%Y-%m-%d").ok()),
-            };
-            if path.exists() {
-                (env.progress)(freemapper_adapter_api::note!(
-                    "progress-point-cloud-cached",
-                    tile = id
-                ));
-                fetched.push(PointCloudTile { record, path });
-                continue;
-            }
-            (env.progress)(freemapper_adapter_api::note!(
-                "progress-downloading",
-                url = &asset.href
-            ));
-            match make(env, &asset.href, id, &path) {
-                Ok(()) => fetched.push(PointCloudTile { record, path }),
-                Err(FetchError::Cancelled) => return Err(FetchError::Cancelled.into()),
-                // The vegetation is only a candidate: a tile that fails is left out.
-                Err(e) => (env.progress)(freemapper_adapter_api::note!(
-                    "warning-point-cloud-unavailable-skipped",
-                    tile = cell(item),
-                    reason = Arg::error(e)
-                )),
-            }
+            });
         }
-        Ok(fetched)
+        cache_tiles::fetch_tiles(
+            env,
+            &dir,
+            &tiles,
+            |dir, tile| file_of(dir, &tile.id),
+            |env, tile, path| Ok(make(env, &tile.url, &tile.id, path)?),
+        )
     }
 
     fn cached(&self, cache: &CacheDir, record: &PointCloudRecord) -> Option<PathBuf> {
         is_name(&record.tile)
             .then(|| file_of(&self.dir(cache), &record.tile))
-            .filter(|path| path.exists())
+            .and_then(|path| cache_tiles::cached_tile(&path))
     }
 
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
@@ -975,5 +960,28 @@ mod tests {
             })
             .is_empty()
         );
+    }
+
+    #[test]
+    fn what_another_run_left_at_a_part_name_does_not_stop_a_download() {
+        let scratch = tempfile::tempdir().unwrap();
+        let dir = scratch.path().join("swisstopo/pointcloud");
+        std::fs::create_dir_all(dir.join(format!("{}.laz.part", ID))).unwrap();
+        let (result, notes) = fetch_with(&served(true), FetchMode::Online, scratch.path(), &area());
+        assert_eq!(result.unwrap().len(), 1, "{notes:?}");
+    }
+
+    #[test]
+    fn a_folder_at_the_place_of_a_tile_is_not_a_cached_tile() {
+        let scratch = tempfile::tempdir().unwrap();
+        let dir = scratch.path().join("swisstopo/pointcloud");
+        std::fs::create_dir_all(dir.join(format!("{}.laz", ID))).unwrap();
+        let record = freemapper_adapter_api::pointcloud::PointCloudRecord {
+            tile: ID.to_string(),
+            url: String::new(),
+            published: None,
+        };
+        let cache = freemapper_adapter_api::cache::CacheDir::new(scratch.path().to_path_buf());
+        assert!(SwisstopoClouds::new().cached(&cache, &record).is_none());
     }
 }
