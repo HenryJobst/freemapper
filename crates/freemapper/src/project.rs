@@ -529,7 +529,7 @@ impl ProjectFile {
             })
             .map_err(|e| ProjectError::Toml(e.to_string()))?;
         // A code no map has (a file written by hand) must not become zone 33 in `crs()`.
-        if Crs::from_epsg(project.crs).is_none() {
+        if Crs::from_epsg(project.crs).and_then(Crs::utm_zone).is_none() {
             return Err(ProjectError::Toml(format!(
                 "crs = {} is not the EPSG code of a map; a map has ETRS89 / UTM, 25828 to 25836. \
                  Remove the line and fetch again",
@@ -1782,7 +1782,7 @@ fn fetch_project_parts(
     if crs != project.crs() {
         progress(note!(
             "warning-other-zone",
-            zone = crs.utm_zone().to_string(),
+            zone = crs.utm_zone().unwrap_or_default().to_string(),
             epsg = crs.epsg().to_string()
         ));
         project.crs = crs.epsg();
@@ -8828,6 +8828,24 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         // A code of a map reads, also another zone than the one of the area: `fetch` corrects it.
         std::fs::write(&file, text.replace("crs = 25833", "crs = 25832")).unwrap();
         assert_eq!(ProjectFile::load(dir.path()).unwrap().crs(), Crs::Utm32);
+    }
+
+    /// freemapper-core knows NZTM2000 (EPSG:2193); a map in it needs a check frame that does not
+    /// exist yet, so a code written by hand is refused like any other.
+    #[test]
+    fn a_hand_written_nztm_code_is_not_a_map_yet() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let file = dir.path().join(PROJECT_FILE_NAME);
+        let text = std::fs::read_to_string(&file).unwrap();
+        std::fs::write(&file, text.replace("crs = 25833", "crs = 2193")).unwrap();
+        let Err(ProjectError::Toml(message)) = ProjectFile::load(dir.path()) else {
+            panic!("EPSG:2193 was read as the CRS of a map");
+        };
+        assert!(
+            message.contains("crs = 2193") && message.contains("25828 to 25836"),
+            "{message}"
+        );
     }
 
     /// A preview that fails leaves the record of what the map was written for, so the warning of

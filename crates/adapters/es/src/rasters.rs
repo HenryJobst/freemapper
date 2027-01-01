@@ -300,7 +300,7 @@ pub fn read_terrain(
             url: WCS_URL.to_string(),
             message: format!(
                 "the map area has no position in zone {}",
-                native(crs).0.utm_zone()
+                native(crs).0.utm_zone().unwrap_or_default()
             ),
         })?;
         let url = terrain_url(&wanted, crs);
