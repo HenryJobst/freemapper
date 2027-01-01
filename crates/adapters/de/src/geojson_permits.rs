@@ -17,10 +17,10 @@ use serde_json::value::RawValue;
 
 use crate::crs::Crs;
 use crate::fetch::{CacheDir, FetchError, Fetcher, get_limited_with_retries};
-use crate::shape_permits::current_file;
 use crate::wfs_permits::{
     Reading, finding, in_wgs84, kept, kept_all, projected_box, reading, stored, wording,
 };
+use freemapper_sources::shape_zip::current_file;
 
 /// The largest file read; the list of 2026 has 52 MB.
 const MAX_FILE: u64 = 150 * 1024 * 1024;

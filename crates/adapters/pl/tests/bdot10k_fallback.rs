@@ -3,6 +3,7 @@
 //! The fallback of the cadastre of Poland to BDOT10k (ADR 0178), through the adapter as the
 //! engine calls it: EGiB comes first, BDOT10k fills only where EGiB gives nothing.
 
+use freemapper_adapter_api::geometry::RegionBox;
 use std::io::Write;
 
 use chrono::NaiveDate;
@@ -27,12 +28,12 @@ fn area() -> FetchArea {
     let at = |lat: f64, lon: f64| Crs::Utm33.forward(LatLon { lat, lon });
     let c = at(52.3515, 14.56);
     FetchArea::new(
-        BoundingBox {
+        RegionBox::in_region_crs(BoundingBox {
             min_e: c.easting - 250.0,
             min_n: c.northing - 250.0,
             max_e: c.easting + 250.0,
             max_n: c.northing + 250.0,
-        },
+        }),
         Crs::Utm33,
     )
 }

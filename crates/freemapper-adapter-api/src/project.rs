@@ -3,9 +3,10 @@
 //! The project as a raster fetch sees it: the records it fills, the folder it writes into and
 //! the checkpoint that saves the project file.
 
+use crate::geometry::RegionBox;
 use std::path::Path;
 
-use freemapper_georef::crs::{BoundingBox, Crs};
+use freemapper_georef::crs::Crs;
 
 use crate::error::AdapterError;
 use crate::records::{NdsmRecord, TileRecord, WcsRecord, WmsRecord};
@@ -33,7 +34,7 @@ pub trait RasterProject {
     fn dir(&self) -> &Path;
 
     /// The map area plus buffer in EPSG:25833, where the boundaries of the regions are.
-    fn region_bbox(&self) -> BoundingBox;
+    fn region_bbox(&self) -> RegionBox;
 
     /// The CRS of the map.
     fn crs(&self) -> Crs;
@@ -65,7 +66,7 @@ mod tests {
             unimplemented!()
         }
 
-        fn region_bbox(&self) -> BoundingBox {
+        fn region_bbox(&self) -> RegionBox {
             unimplemented!()
         }
 

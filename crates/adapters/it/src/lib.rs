@@ -13,6 +13,7 @@ pub mod rasters;
 #[cfg(test)]
 mod testing;
 pub mod tn_cloud;
+pub mod tn_permits;
 pub mod tn_rasters;
 pub mod trentino;
 

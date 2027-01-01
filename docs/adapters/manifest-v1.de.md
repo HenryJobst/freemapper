@@ -2,7 +2,7 @@
 
 Referenz für `manifest.toml`, die Datei, die einen Regionsadapter beschreibt. Die [Anleitung](de.md) erklärt,
 wie man eines schreibt, das [Tutorial](tutorial.de.md) baut eines Schritt für Schritt. Englisch:
-[manifest-v1.en.md](manifest-v1.en.md).
+[manifest-v1.md](manifest-v1.md).
 
 Ordner-Adapter liest freemapper ab Version 0.14.0.
 

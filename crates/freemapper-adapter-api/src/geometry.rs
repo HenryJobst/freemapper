@@ -13,6 +13,43 @@ use geo_types::{MultiPolygon, Point, Polygon, Rect, coord};
 use crate::adapter::RegionAdapter;
 use crate::registry::Registry;
 
+/// The grid of the region boundaries and of every [`RegionBox`].
+pub const REGION_CRS: crs::Crs = crs::Crs::Utm33;
+
+/// A box in [`REGION_CRS`], the grid that decides the regions. A box in the CRS of a map is a
+/// plain [`BoundingBox`], so the two cannot be mistaken for each other:
+///
+/// ```compile_fail
+/// use freemapper_adapter_api::geometry::{REGION_CRS, RegionBox, point_box};
+/// fn regions(_: &RegionBox) {}
+/// regions(&point_box(0.0, 0.0));
+/// ```
+///
+/// ```
+/// use freemapper_adapter_api::geometry::{RegionBox, point_box};
+/// fn regions(_: &RegionBox) {}
+/// regions(&RegionBox::in_region_crs(point_box(0.0, 0.0)));
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RegionBox(BoundingBox);
+
+impl RegionBox {
+    /// Takes a box whose numbers already are in [`REGION_CRS`].
+    pub fn in_region_crs(bbox: BoundingBox) -> Self {
+        Self(bbox)
+    }
+
+    /// The numbers, for arithmetic and requests in [`REGION_CRS`].
+    pub fn get(&self) -> BoundingBox {
+        self.0
+    }
+
+    /// The box grown by `metres` on every side.
+    pub fn buffered(&self, metres: f64) -> Self {
+        Self(self.0.buffered(metres))
+    }
+}
+
 /// The outline of a region: its boundary in EPSG:25833 and the box around it. Every adapter has
 /// one; a crate of adapters can ask the questions below of an outline it holds itself.
 pub trait Outline {
@@ -40,12 +77,12 @@ pub const MARGIN_M: f64 = 100.0;
 /// Whether `bbox` can meet the boundary of `adapter` at all: the two boxes overlap. Asked
 /// before the boundary itself, which has tens of thousands of points; it never changes an
 /// answer, since what lies outside the box of a boundary cannot touch it.
-pub fn near_bounds<O: Outline + ?Sized>(adapter: &O, bbox: &BoundingBox) -> bool {
+pub fn near_bounds<O: Outline + ?Sized>(adapter: &O, bbox: &RegionBox) -> bool {
     let bounds = adapter.bounds();
-    bounds.min_e <= bbox.max_e
-        && bbox.min_e <= bounds.max_e
-        && bounds.min_n <= bbox.max_n
-        && bbox.min_n <= bounds.max_n
+    bounds.min_e <= bbox.get().max_e
+        && bbox.get().min_e <= bounds.max_e
+        && bounds.min_n <= bbox.get().max_n
+        && bbox.get().min_n <= bounds.max_n
 }
 
 /// A box that is one point.
@@ -59,10 +96,7 @@ pub fn point_box(easting: f64, northing: f64) -> BoundingBox {
 }
 
 /// The adapters of `registry` whose ALKIS data covers `bbox` (EPSG:25833), in registry order.
-pub fn regions_for_in<'a>(
-    registry: &'a Registry,
-    bbox: &BoundingBox,
-) -> Vec<&'a dyn RegionAdapter> {
+pub fn regions_for_in<'a>(registry: &'a Registry, bbox: &RegionBox) -> Vec<&'a dyn RegionAdapter> {
     registry
         .adapters()
         .filter(|adapter| touches_region_in(*adapter, bbox))
@@ -71,20 +105,22 @@ pub fn regions_for_in<'a>(
 
 /// Whether `boundary` (EPSG:25833) lies within [`MARGIN_M`] of `bbox`: the rule by which an area
 /// needs a region, and an OSM extract.
-pub fn within_margin(boundary: &MultiPolygon<f64>, bbox: &BoundingBox) -> bool {
-    boundary.intersects(&rectangle(&bbox.buffered(MARGIN_M)))
+pub fn within_margin(boundary: &MultiPolygon<f64>, bbox: &RegionBox) -> bool {
+    boundary.intersects(&rectangle(&bbox.get().buffered(MARGIN_M)))
 }
 
 /// Whether the boundary of `adapter` lies within [`MARGIN_M`] of `bbox` (EPSG:25833):
 /// [`regions_for_in`] for one adapter.
-pub fn touches_region_in<O: Outline + ?Sized>(adapter: &O, bbox: &BoundingBox) -> bool {
+pub fn touches_region_in<O: Outline + ?Sized>(adapter: &O, bbox: &RegionBox) -> bool {
     near_bounds(adapter, &bbox.buffered(MARGIN_M)) && within_margin(adapter.boundary(), bbox)
 }
 
 /// Whether the point (EPSG:25833) lies inside the boundary of `adapter` itself (no margin).
 pub fn contains_point_in<O: Outline + ?Sized>(adapter: &O, easting: f64, northing: f64) -> bool {
-    near_bounds(adapter, &point_box(easting, northing))
-        && adapter.boundary().contains(&Point::new(easting, northing))
+    near_bounds(
+        adapter,
+        &RegionBox::in_region_crs(point_box(easting, northing)),
+    ) && adapter.boundary().contains(&Point::new(easting, northing))
 }
 
 /// Whether the centre of the 1 km zone-32 tile (EPSG:25832) lies in or near the region of
@@ -96,7 +132,12 @@ pub fn tile_centre_near<O: Outline + ?Sized>(adapter: &O, tile: TileId) -> bool 
     };
     crs::Crs::Utm33
         .reproject(crs::Crs::Utm32, centre)
-        .is_some_and(|p| touches_region_in(adapter, &point_box(p.easting, p.northing)))
+        .is_some_and(|p| {
+            touches_region_in(
+                adapter,
+                &RegionBox::in_region_crs(point_box(p.easting, p.northing)),
+            )
+        })
 }
 
 /// Whether the 1 km zone-32 tile (EPSG:25832) touches the region of `adapter` at all: every
@@ -130,7 +171,7 @@ pub fn tile_touches_in<O: Outline + ?Sized>(adapter: &O, tile: TileId) -> bool {
             max_n: b.max_n.max(p.northing),
         },
     );
-    if !near_bounds(adapter, &around) {
+    if !near_bounds(adapter, &RegionBox::in_region_crs(around)) {
         return false;
     }
     let ring: Vec<_> = corners
@@ -145,11 +186,11 @@ pub fn tile_touches_in<O: Outline + ?Sized>(adapter: &O, tile: TileId) -> bool {
 /// centre.
 pub fn raster_region_in<'a>(
     registry: &'a Registry,
-    bbox: &BoundingBox,
+    bbox: &RegionBox,
 ) -> Option<&'a dyn RegionAdapter> {
     let (e, n) = (
-        (bbox.min_e + bbox.max_e) / 2.0,
-        (bbox.min_n + bbox.max_n) / 2.0,
+        (bbox.get().min_e + bbox.get().max_e) / 2.0,
+        (bbox.get().min_n + bbox.get().max_n) / 2.0,
     );
     if !e.is_finite() || !n.is_finite() {
         return None;
@@ -160,7 +201,7 @@ pub fn raster_region_in<'a>(
         // The boundaries are simplified separately, so a few metres along a border belong to no
         // region: take a region within the margin.
         .or_else(|| {
-            regions_for_in(registry, &point_box(e, n))
+            regions_for_in(registry, &RegionBox::in_region_crs(point_box(e, n)))
                 .into_iter()
                 .next()
         })
@@ -168,10 +209,10 @@ pub fn raster_region_in<'a>(
 
 /// The CRS of a map of `bbox` (EPSG:25833): that its raster region asks for at the centre of the
 /// area ([`RegionAdapter::crs_for`]), zone 33 for an area no region holds.
-pub fn map_crs_in(registry: &Registry, bbox: &BoundingBox) -> crs::Crs {
+pub fn map_crs_in(registry: &Registry, bbox: &RegionBox) -> crs::Crs {
     let centre = crs::ProjectedPoint {
-        easting: (bbox.min_e + bbox.max_e) / 2.0,
-        northing: (bbox.min_n + bbox.max_n) / 2.0,
+        easting: (bbox.get().min_e + bbox.get().max_e) / 2.0,
+        northing: (bbox.get().min_n + bbox.get().max_n) / 2.0,
     };
     let (Some(adapter), Some(position)) = (
         raster_region_in(registry, bbox),
@@ -186,7 +227,7 @@ pub fn map_crs_in(registry: &Registry, bbox: &BoundingBox) -> crs::Crs {
 /// `provider`; providers publish only those.
 pub fn provider_tiles_in(
     registry: &Registry,
-    bbox: &BoundingBox,
+    bbox: &RegionBox,
     provider: &str,
     km: u32,
 ) -> Vec<TileId> {
@@ -200,16 +241,17 @@ pub fn provider_tiles_in(
 /// The tiles of a `km` grid over `bbox` that touch one of `outlines`.
 pub fn tiles_touching<O: Outline + ?Sized>(
     outlines: &[&O],
-    bbox: &BoundingBox,
+    bbox: &RegionBox,
     km: u32,
 ) -> Vec<TileId> {
-    tiles::tiles_covering_grid(bbox, km)
+    tiles::tiles_covering_grid(&bbox.get(), km)
         .into_iter()
         .filter(|tile| {
             let bounds = tile.bounds_km(km);
             let rect = rectangle(&bounds);
             outlines.iter().any(|outline| {
-                near_bounds(*outline, &bounds) && outline.boundary().intersects(&rect)
+                near_bounds(*outline, &RegionBox::in_region_crs(bounds))
+                    && outline.boundary().intersects(&rect)
             })
         })
         .collect()
@@ -225,7 +267,7 @@ const COVERAGE_STEP_M: f64 = 25.0;
 /// Whether part of `bbox` (EPSG:25833) lies outside every region of `registry`: a point of it
 /// more than `UNCOVERED_M` from all their boundaries, e.g. in Thuringia or another state that
 /// is no region yet, abroad or at sea.
-pub fn reaches_beyond_coverage_in(registry: &Registry, bbox: &BoundingBox) -> bool {
+pub fn reaches_beyond_coverage_in(registry: &Registry, bbox: &RegionBox) -> bool {
     uncovered_point_in(registry, bbox, |_| true)
 }
 
@@ -234,6 +276,7 @@ pub fn reaches_beyond_coverage_in(registry: &Registry, bbox: &BoundingBox) -> bo
 /// does not cover (up to 570 m beside a map of 3900 m in Porto).
 pub fn ground_reaches_beyond_coverage_in(registry: &Registry, ground: &Polygon<f64>) -> bool {
     bounds_of(ground)
+        .map(RegionBox::in_region_crs)
         .is_some_and(|bbox| uncovered_point_in(registry, &bbox, |point| ground.intersects(point)))
 }
 
@@ -252,13 +295,13 @@ fn bounds_of(ground: &Polygon<f64>) -> Option<BoundingBox> {
 /// every region of `registry`.
 fn uncovered_point_in(
     registry: &Registry,
-    bbox: &BoundingBox,
+    bbox: &RegionBox,
     counts: impl Fn(&Point<f64>) -> bool,
 ) -> bool {
     use geo::{BooleanOps as _, Distance as _, Euclidean};
     // Every boundary part within UNCOVERED_M of a point of `bbox` lies in this rectangle.
     let grown = bbox.buffered(UNCOVERED_M);
-    let near = rectangle(&grown);
+    let near = rectangle(&grown.get());
     let parts: Vec<MultiPolygon<f64>> = registry
         .adapters()
         .filter(|adapter| near_bounds(*adapter, &grown) && adapter.boundary().intersects(&near))
@@ -268,8 +311,8 @@ fn uncovered_point_in(
         let n = ((max - min) / COVERAGE_STEP_M).ceil().max(1.0) as u32;
         (0..=n).map(move |i| (min + f64::from(i) * COVERAGE_STEP_M).min(max))
     };
-    steps(bbox.min_e, bbox.max_e).any(|e| {
-        steps(bbox.min_n, bbox.max_n).any(|n| {
+    steps(bbox.get().min_e, bbox.get().max_e).any(|e| {
+        steps(bbox.get().min_n, bbox.get().max_n).any(|n| {
             let point = Point::new(e, n);
             counts(&point)
                 && !parts.iter().any(|part| part.contains(&point))
@@ -281,13 +324,15 @@ fn uncovered_point_in(
 }
 
 /// Whether `bbox` itself (without the fetch margin) overlaps the boundary of `adapter`.
-pub fn overlaps_in<O: Outline + ?Sized>(adapter: &O, bbox: &BoundingBox) -> bool {
-    near_bounds(adapter, bbox) && adapter.boundary().intersects(&rectangle(bbox))
+pub fn overlaps_in<O: Outline + ?Sized>(adapter: &O, bbox: &RegionBox) -> bool {
+    near_bounds(adapter, bbox) && adapter.boundary().intersects(&rectangle(&bbox.get()))
 }
 
 /// [`overlaps_in`] for the ground of a map (EPSG:25833) that is no box there.
 pub fn ground_overlaps_in<O: Outline + ?Sized>(adapter: &O, ground: &Polygon<f64>) -> bool {
-    bounds_of(ground).is_some_and(|bbox| near_bounds(adapter, &bbox))
+    bounds_of(ground)
+        .map(RegionBox::in_region_crs)
+        .is_some_and(|bbox| near_bounds(adapter, &bbox))
         && adapter.boundary().intersects(ground)
 }
 
@@ -302,6 +347,7 @@ pub fn rectangle(bbox: &BoundingBox) -> Polygon<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::geometry::RegionBox;
 
     // The map of a region whose maps take the zone of their centre: one zone for the whole area,
     // also where the area straddles the zone border (18° E).
@@ -360,7 +406,7 @@ mod tests {
         for bbox in [around, bounds_of(&moved).unwrap()] {
             assert_eq!(
                 ground_reaches_beyond_coverage_in(&registry, &rectangle(&bbox)),
-                reaches_beyond_coverage_in(&registry, &bbox),
+                reaches_beyond_coverage_in(&registry, &RegionBox::in_region_crs(bbox)),
                 "{bbox:?}"
             );
         }
@@ -379,7 +425,7 @@ mod tests {
         let around = bounds_of(&ground).unwrap();
         assert!(!ground_overlaps_in(adapter, &ground));
         let wider = around.buffered(400.0);
-        assert!(overlaps_in(adapter, &wider));
+        assert!(overlaps_in(adapter, &RegionBox::in_region_crs(wider)));
         // A map that does lie on it is found, and a rectangle answers as its box does.
         let on_it = turned_square(600_000.0 + 300.0 - reach, 5_700_000.0, 4000.0, 15.0);
         assert!(ground_overlaps_in(adapter, &on_it));
@@ -408,11 +454,17 @@ mod tests {
     fn map_crs_takes_the_zone_of_the_centre() {
         let registry = poland_like();
         assert_eq!(
-            map_crs_in(&registry, &area_around(52.0, 17.9, 0.02)),
+            map_crs_in(
+                &registry,
+                &RegionBox::in_region_crs(area_around(52.0, 17.9, 0.02))
+            ),
             crs::Crs::Utm33
         );
         assert_eq!(
-            map_crs_in(&registry, &area_around(52.0, 18.1, 0.02)),
+            map_crs_in(
+                &registry,
+                &RegionBox::in_region_crs(area_around(52.0, 18.1, 0.02))
+            ),
             crs::Crs::Utm34
         );
     }
@@ -422,11 +474,17 @@ mod tests {
         let registry = poland_like();
         // Its edges lie at 17.8° and 18.3° E, its centre at 18.05° E.
         assert_eq!(
-            map_crs_in(&registry, &area_around(52.0, 18.05, 0.25)),
+            map_crs_in(
+                &registry,
+                &RegionBox::in_region_crs(area_around(52.0, 18.05, 0.25))
+            ),
             crs::Crs::Utm34
         );
         assert_eq!(
-            map_crs_in(&registry, &area_around(52.0, 17.95, 0.25)),
+            map_crs_in(
+                &registry,
+                &RegionBox::in_region_crs(area_around(52.0, 17.95, 0.25))
+            ),
             crs::Crs::Utm33
         );
     }
@@ -435,7 +493,10 @@ mod tests {
     fn outside_every_region_map_crs_is_zone_33() {
         let registry = poland_like();
         assert_eq!(
-            map_crs_in(&registry, &area_around(48.0, 10.0, 0.02)),
+            map_crs_in(
+                &registry,
+                &RegionBox::in_region_crs(area_around(48.0, 10.0, 0.02))
+            ),
             crs::Crs::Utm33
         );
     }

@@ -33,6 +33,7 @@ mod permits_test_support;
 pub mod raster;
 pub mod raster_fetch;
 pub mod replay;
+pub mod shape_zip;
 pub mod shapefile;
 pub mod shell;
 pub mod stac;

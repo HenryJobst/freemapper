@@ -5,6 +5,7 @@
 use crate::map_kind::scale_range_text;
 use crate::note::{Arg, Note, note};
 pub use freemapper_adapter_api::error::{TERRAIN_TILES_MD, TileToDownload, TilesToDownload};
+use freemapper_adapter_api::geometry::RegionBox;
 use freemapper_adapter_api::tags;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -674,9 +675,11 @@ impl ProjectFile {
     }
 
     /// Map area plus buffer in EPSG:25833, where the region boundaries are.
-    pub fn region_bbox(&self) -> Result<BoundingBox, ProjectError> {
+    pub fn region_bbox(&self) -> Result<RegionBox, ProjectError> {
         let area = self.area()?;
-        Ok(area.projected_bbox().buffered(self.buffer_m))
+        Ok(RegionBox::in_region_crs(
+            area.projected_bbox().buffered(self.buffer_m),
+        ))
     }
 
     /// The area the buildings and the land use are fetched for: the box that decides the regions
@@ -845,7 +848,8 @@ pub fn init_project_for_sport(
         return Err(ProjectError::AlreadyExists(path));
     }
     area.validate()?;
-    let region_bbox = area.projected_bbox().buffered(map_kind.default_buffer_m());
+    let region_bbox =
+        RegionBox::in_region_crs(area.projected_bbox().buffered(map_kind.default_buffer_m()));
     check_map_area(area, map_kind.default_buffer_m())?;
     let crs = map_crs(&region_bbox);
     let provider = raster_provider(&region_bbox);
@@ -1282,7 +1286,7 @@ pub fn set_open_sources_only(dir: &Path, only: bool) -> Result<ProjectFile, Proj
 
 /// Whether the project leaves out the buildings of its region, because their source carries a
 /// restriction on publication.
-fn leaves_out_buildings(project: &ProjectFile, region_bbox: &BoundingBox) -> bool {
+fn leaves_out_buildings(project: &ProjectFile, region_bbox: &RegionBox) -> bool {
     project.open_sources_only
         && raster_region_in(registry(), region_bbox)
             .is_some_and(|adapter| adapter.buildings_restricted())
@@ -1313,7 +1317,7 @@ fn holds_point_cloud_vegetation(dir: &Path) -> bool {
             .any(|path| path.exists() && holds(&path))
 }
 
-fn restricted_data_in(region_bbox: &BoundingBox, has_vegetation: impl Fn() -> bool) -> bool {
+fn restricted_data_in(region_bbox: &RegionBox, has_vegetation: impl Fn() -> bool) -> bool {
     raster_region_in(registry(), region_bbox).is_some_and(|adapter| {
         adapter.buildings_restricted() || (adapter.point_cloud_restricted() && has_vegetation())
     })
@@ -1327,7 +1331,7 @@ fn takes_osm_buildings(project: &ProjectFile, area: &FetchArea, fell_back: bool)
 
 /// Whether the project asks for point clouds it may have: it wants the vegetation, and a
 /// project of open sources only gets none where they are restricted.
-pub(crate) fn wants_point_clouds(project: &ProjectFile, region_bbox: &BoundingBox) -> bool {
+pub(crate) fn wants_point_clouds(project: &ProjectFile, region_bbox: &RegionBox) -> bool {
     project.wants_vegetation()
         && !(project.open_sources_only
             && raster_region_in(registry(), region_bbox)
@@ -1336,14 +1340,14 @@ pub(crate) fn wants_point_clouds(project: &ProjectFile, region_bbox: &BoundingBo
 
 /// Whether a map of `region_bbox` (EPSG:25833) is made from OSM alone: its region supplies
 /// the OSM extracts and nothing else ([`Coverage::OsmOnly`]), so no raster is fetched or derived.
-pub(crate) fn osm_only(region_bbox: &BoundingBox) -> bool {
+pub(crate) fn osm_only(region_bbox: &RegionBox) -> bool {
     raster_region_in(registry(), region_bbox)
         .is_some_and(|adapter| adapter.info().coverage == Coverage::OsmOnly)
 }
 
 /// Whether the region of a map of `region_bbox` has no cadastre (ALKIS): the buildings and the
 /// land use come from OSM alone. That holds for [`Coverage::OsmOnly`] and [`Coverage::Rasters`].
-pub(crate) fn no_cadastre(region_bbox: &BoundingBox) -> bool {
+pub(crate) fn no_cadastre(region_bbox: &RegionBox) -> bool {
     raster_region_in(registry(), region_bbox)
         .is_some_and(|adapter| adapter.info().coverage != Coverage::Full)
 }
@@ -1368,7 +1372,7 @@ pub(crate) fn buildings_from_service_without_cadastre(area: &FetchArea) -> bool 
 
 /// Whether the region of a map of `region_bbox` keeps the OSM buildings when the service of its
 /// buildings does not answer ([`RegionAdapter::buildings_fall_back_to_osm`]).
-pub(crate) fn buildings_fall_back_to_osm(region_bbox: &BoundingBox) -> bool {
+pub(crate) fn buildings_fall_back_to_osm(region_bbox: &RegionBox) -> bool {
     raster_region_in(registry(), region_bbox)
         .is_some_and(|adapter| adapter.buildings_fall_back_to_osm())
 }
@@ -1483,7 +1487,7 @@ fn store_osm_buildings(
 
 /// Whether the region of a map of `region_bbox` lies outside Germany: what only German sources
 /// can give (the permit notes) is not available there.
-pub(crate) fn outside_germany(region_bbox: &BoundingBox) -> bool {
+pub(crate) fn outside_germany(region_bbox: &RegionBox) -> bool {
     raster_region_in(registry(), region_bbox)
         .is_some_and(|adapter| adapter.info().country != Country::De)
 }
@@ -1491,14 +1495,14 @@ pub(crate) fn outside_germany(region_bbox: &BoundingBox) -> bool {
 /// The name of the cadastre of the region of a map of `region_bbox`: ALKIS for the German
 /// states, EGiB for Poland, RÚIAN for Czechia, Lantmäteriet for Sweden, swisstopo for Switzerland, BEV for Austria, INSPIRE for Spain, the DGT for Portugal, ETAK for Estonia. The progress lines and warnings of the cadastre
 /// downloads name it.
-pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
+pub(crate) fn cadastre_name(region_bbox: &RegionBox) -> &'static str {
     raster_region_in(registry(), region_bbox)
         .map_or(Country::De, |adapter| adapter.info().country)
         .cadastre_name()
 }
 
 /// The CRS of a map of `region_bbox` (EPSG:25833): that of its raster region.
-pub(crate) fn map_crs(region_bbox: &BoundingBox) -> Crs {
+pub(crate) fn map_crs(region_bbox: &RegionBox) -> Crs {
     freemapper_adapter_api::geometry::map_crs_in(registry(), region_bbox)
 }
 
@@ -1513,7 +1517,7 @@ fn default_crs() -> u32 {
 /// The size is not judged here either, for the same reason (a square of 3900 m measures 5320 m
 /// in the zone-33 box in Las Palmas): [`check_size`] takes the box in the map's CRS.
 pub(crate) fn check_area(
-    bbox: &BoundingBox,
+    bbox: &RegionBox,
     ground: &geo_types::Polygon<f64>,
 ) -> Result<(), ProjectError> {
     let Some(region) = raster_region_in(registry(), bbox) else {
@@ -1537,10 +1541,10 @@ pub(crate) fn check_area(
 /// [`check_area`] for a map area and its buffer: the box around it in zone 33 and the ground of
 /// the map, which is its box in the zone the map is drawn in.
 pub(crate) fn check_map_area(area: &MapArea, buffer_m: f64) -> Result<(), ProjectError> {
-    let region_bbox = area.projected_bbox().buffered(buffer_m);
+    let region_bbox = RegionBox::in_region_crs(area.projected_bbox().buffered(buffer_m));
     let crs = map_crs(&region_bbox);
     let ground = map_ground(&area.projected_bbox_in(crs).buffered(buffer_m), crs)
-        .unwrap_or_else(|| rectangle(&region_bbox));
+        .unwrap_or_else(|| rectangle(&region_bbox.get()));
     check_area(&region_bbox, &ground)
 }
 
@@ -1581,7 +1585,7 @@ pub(crate) fn map_ground(map_bbox: &BoundingBox, crs: Crs) -> Option<geo_types::
 /// Whether a map in a region with a cadastre has part of its area on the ground of a region of
 /// another country: the rasters of its own region end at the border. `ground` is what the map
 /// covers ([`map_ground`]); the box around it names its home.
-fn beside_another_country(region_bbox: &BoundingBox, ground: &geo_types::Polygon<f64>) -> bool {
+fn beside_another_country(region_bbox: &RegionBox, ground: &geo_types::Polygon<f64>) -> bool {
     !no_cadastre(region_bbox)
         && raster_region_in(registry(), region_bbox).is_some_and(|home| {
             registry().adapters().any(|adapter| {
@@ -1650,7 +1654,7 @@ struct ProjectDir<'a> {
     dir: &'a Path,
     project: &'a mut ProjectFile,
     /// The map area plus buffer in EPSG:25833.
-    region_bbox: BoundingBox,
+    region_bbox: RegionBox,
 }
 
 impl RasterProject for ProjectDir<'_> {
@@ -1679,7 +1683,7 @@ impl RasterProject for ProjectDir<'_> {
         self.dir
     }
 
-    fn region_bbox(&self) -> BoundingBox {
+    fn region_bbox(&self) -> RegionBox {
         self.region_bbox
     }
 
@@ -1797,7 +1801,7 @@ fn fetch_project_parts(
     check_size(&bbox)?;
     // Part of the area on the ground of a region with OSM only has no terrain model or cadastre
     // either: a map centred next to Poland says so, as one that reaches beyond every region does.
-    let ground = map_ground(&bbox, crs).unwrap_or_else(|| rectangle(&region_bbox));
+    let ground = map_ground(&bbox, crs).unwrap_or_else(|| rectangle(&region_bbox.get()));
     if beside_another_country(&region_bbox, &ground)
         || ground_reaches_beyond_coverage_in(registry(), &ground)
     {
@@ -2013,7 +2017,7 @@ pub(crate) fn mark_stored(
                         && records.iter().all(|(key, record)| {
                             region_bbox
                                 .as_ref()
-                                .is_some_and(|region| record.covers(region))
+                                .is_some_and(|region| record.covers(&region.get()))
                                 && extras::is_stored(dir, &family, key)
                         })
                 });
@@ -2069,7 +2073,7 @@ fn check_space(
     dir: &Path,
     cache: &Cache,
     project: &ProjectFile,
-    region_bbox: &BoundingBox,
+    region_bbox: &RegionBox,
     bbox: &BoundingBox,
     progress: &mut dyn FnMut(Note),
 ) -> Result<Option<SpacePlan>, ProjectError> {
@@ -2115,7 +2119,7 @@ fn check_space(
 /// not ask for the vegetation, and where the tiles are in another CRS than the map.
 fn point_cloud_backend(
     project: &ProjectFile,
-    region_bbox: &BoundingBox,
+    region_bbox: &RegionBox,
 ) -> Option<&'static dyn PointCloudBackend> {
     point_cloud_source(project, region_bbox).map(|(_, backend)| backend)
 }
@@ -2124,7 +2128,7 @@ fn point_cloud_backend(
 /// ([`PointCloudInfo::left_out`]); none without point clouds.
 ///
 /// [`PointCloudInfo::left_out`]: freemapper_adapter_api::pointcloud::PointCloudInfo::left_out
-fn left_out_classes(project: &ProjectFile, region_bbox: &BoundingBox) -> &'static [u8] {
+fn left_out_classes(project: &ProjectFile, region_bbox: &RegionBox) -> &'static [u8] {
     point_cloud_backend(project, region_bbox)
         .map_or(&[], |backend| backend.info().left_out.as_slice())
 }
@@ -2132,7 +2136,7 @@ fn left_out_classes(project: &ProjectFile, region_bbox: &BoundingBox) -> &'stati
 /// [`point_cloud_backend`] with the adapter it belongs to, whose hosts its requests are held to.
 fn point_cloud_source(
     project: &ProjectFile,
-    region_bbox: &BoundingBox,
+    region_bbox: &RegionBox,
 ) -> Option<(&'static dyn RegionAdapter, &'static dyn PointCloudBackend)> {
     let region = raster_region_in(registry(), region_bbox)?;
     let backend = region
@@ -2230,7 +2234,7 @@ fn fetch_photo_model_into(
 /// [`point_cloud_backend`] gives a backend. A tile no longer cached is left out with a warning.
 fn point_cloud_files(
     project: &ProjectFile,
-    region_bbox: &BoundingBox,
+    region_bbox: &RegionBox,
     cache: &Cache,
     progress: &mut dyn FnMut(Note),
 ) -> Vec<(String, PathBuf)> {
@@ -2267,7 +2271,7 @@ fn fetch_rasters_into(
     mode: FetchMode,
     skip_surface: bool,
     project: &mut ProjectFile,
-    region_bbox: BoundingBox,
+    region_bbox: RegionBox,
     bbox: &BoundingBox,
     progress: &mut dyn FnMut(Note),
 ) -> Result<(), ProjectError> {
@@ -2303,7 +2307,7 @@ fn fetch_rasters_into(
 }
 
 /// The raster backend of a map of `region_bbox`: that of the region its centre lies in.
-fn raster_backend(region_bbox: &BoundingBox) -> Result<&'static dyn RasterBackend, ProjectError> {
+fn raster_backend(region_bbox: &RegionBox) -> Result<&'static dyn RasterBackend, ProjectError> {
     raster_region_in(registry(), region_bbox)
         .and_then(|adapter| adapter.rasters())
         .ok_or(ProjectError::OutsideCoverage)
@@ -2324,7 +2328,7 @@ fn fetch_k5_into(
     mode: FetchMode,
     skip: bool,
     project: &mut ProjectFile,
-    region_bbox: &BoundingBox,
+    region_bbox: &RegionBox,
     bbox: &BoundingBox,
     progress: &mut dyn FnMut(Note),
 ) {
@@ -2922,7 +2926,9 @@ pub(crate) fn stored_set_layers(
         let family = extras::of_set(set);
         let mut layers = Vec::new();
         for layer in set.layers(project.map_kind.contract()) {
-            if let Some(stored) = extras::stored(&family, dir, records, &region_bbox, layer.key)? {
+            if let Some(stored) =
+                extras::stored(&family, dir, records, &region_bbox.get(), layer.key)?
+            {
                 layers.push(crate::build::assembly::Layer {
                     name: layer.key.to_string(),
                     features: stored.features,
@@ -4130,6 +4136,7 @@ mod host_tests;
 
 #[cfg(test)]
 mod tests {
+    use freemapper_adapter_api::geometry::RegionBox;
     fn square(w: f64, h: f64) -> BoundingBox {
         BoundingBox {
             min_e: 0.0,
@@ -4200,7 +4207,7 @@ mod tests {
             max_n: 6_180_000.0,
         };
         let area = FetchArea {
-            region_bbox: region,
+            region_bbox: RegionBox::in_region_crs(region),
             crs: Crs::Utm33,
             bbox: BoundingBox {
                 min_e: 385_000.4,
@@ -4350,7 +4357,7 @@ mod tests {
     fn fetch_berlin_layers_into(
         dir: &Path,
         fetcher: &dyn Fetcher,
-        region_bbox: &BoundingBox,
+        region_bbox: &RegionBox,
         kind: MapKind,
         mode: FetchMode,
         skip: bool,
@@ -4864,7 +4871,7 @@ mod tests {
         );
         let region = project.region_bbox().unwrap();
         assert!(
-            ((region.min_e + region.max_e) / 2.0 - 289_795.0).abs() < 1.0,
+            ((region.get().min_e + region.get().max_e) / 2.0 - 289_795.0).abs() < 1.0,
             "{region:?}"
         );
         let text = std::fs::read_to_string(dir.path().join(PROJECT_FILE_NAME)).unwrap();
@@ -6457,7 +6464,10 @@ mod tests {
         school_project(dir.path());
         let project = ProjectFile::load(dir.path()).unwrap();
         assert_eq!(project.crs(), crate::crs::Crs::Utm33);
-        assert_eq!(project.bbox().unwrap(), project.region_bbox().unwrap());
+        assert_eq!(
+            project.bbox().unwrap(),
+            project.region_bbox().unwrap().get()
+        );
     }
 
     #[test]
@@ -12037,7 +12047,7 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         let (dir, _cache_dir, cache) =
             nrw_project_of(&fetcher, &utm32_area_at(c.easting, c.northing, 100.0));
         let (project, messages) = fetch(dir.path(), &fetcher, &cache);
-        assert!(project.region_bbox().unwrap().max_e < 0.0);
+        assert!(project.region_bbox().unwrap().get().max_e < 0.0);
         assert_eq!(project.crs(), crate::crs::Crs::Utm32);
         assert_eq!(project.provider, Some(providers::GEOBASIS_NRW));
         assert!(project.orthophoto.is_some() && project.terrain.is_some());
@@ -12534,7 +12544,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         use freemapper_adapters_de::geobremen;
         let area = utm32_area_at(485_500.0, 5_876_500.0, 300.0);
         assert_eq!(
-            raster_region(&area.projected_bbox()),
+            raster_region(&RegionBox::in_region_crs(area.projected_bbox())),
             Some(regions::NIEDERSACHSEN)
         );
         let fetcher = MapFetcher::default();
@@ -12583,7 +12593,9 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         // lies 150 m inside Niedersachsen.
         let (e, n) = (354_145.0, 5_835_409.0);
         assert_eq!(
-            raster_region(&utm32_area_at(e, n, 300.0).projected_bbox()),
+            raster_region(&RegionBox::in_region_crs(
+                utm32_area_at(e, n, 300.0).projected_bbox()
+            )),
             Some(regions::NIEDERSACHSEN)
         );
         let fetcher = MapFetcher::default();
@@ -12751,8 +12763,8 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .find(|&(e, n)| {
                 let area = utm32_area_at(e, n, 300.0);
                 let bbox = area.projected_bbox();
-                raster_region(&bbox) == Some(regions::NIEDERSACHSEN)
-                    && regions_for(&bbox).contains(&regions::HAMBURG)
+                raster_region(&RegionBox::in_region_crs(bbox)) == Some(regions::NIEDERSACHSEN)
+                    && regions_for(&RegionBox::in_region_crs(bbox)).contains(&regions::HAMBURG)
             })
             .expect("a border area south of Harburg");
         let fetcher = MapFetcher::default();
@@ -12907,7 +12919,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let (dir, _cache_dir, cache) = koblenz_school(&fetcher);
         let (project, messages) = fetch(dir.path(), &fetcher, &cache);
         // Koblenz lies west of the 25833 false easting: the region box is negative.
-        assert!(project.region_bbox().unwrap().max_e < 0.0);
+        assert!(project.region_bbox().unwrap().get().max_e < 0.0);
         assert_eq!(project.crs(), crate::crs::Crs::Utm32);
         assert_eq!(project.provider, Some(providers::LVERM_GEO_RP));
         assert!(project.tiles.is_empty() && project.ndsm_tiles.is_empty());
@@ -13110,8 +13122,8 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .map(|step| (447_500.0 - f64::from(step) * 50.0, 5_540_500.0))
             .find(|&(e, n)| {
                 let bbox = utm32_area_at(e, n, 300.0).projected_bbox();
-                raster_region(&bbox) == Some(regions::RHEINLAND_PFALZ)
-                    && regions_for(&bbox).contains(&regions::HESSEN)
+                raster_region(&RegionBox::in_region_crs(bbox)) == Some(regions::RHEINLAND_PFALZ)
+                    && regions_for(&RegionBox::in_region_crs(bbox)).contains(&regions::HESSEN)
             })
             .expect("a border area at Mainz");
         let fetcher = MapFetcher::default();
@@ -13239,7 +13251,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             max_n: cn,
         };
         assert_eq!(
-            crate::sources::osm::extracts_for(&centre, &mut |_| {}),
+            crate::sources::osm::extracts_for(&RegionBox::in_region_crs(centre), &mut |_| {}),
             std::slice::from_ref(&koeln)
         );
         assert_eq!(
@@ -13550,7 +13562,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .unwrap()
             .region_bbox()
             .unwrap();
-        serve_berlin_layers(&fetcher, &region_bbox);
+        serve_berlin_layers(&fetcher, &region_bbox.get());
         fetch(dir.path(), &fetcher, &cache);
         // One wall line inside the map area replaces the layer's contents.
         let wall = serde_json::json!({"type": "FeatureCollection", "features": [{
@@ -13583,7 +13595,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .unwrap()
             .region_bbox()
             .unwrap();
-        serve_berlin_layers(&fetcher, &region_bbox);
+        serve_berlin_layers(&fetcher, &region_bbox.get());
         fetch(dir.path(), &fetcher, &cache);
         let line = |id: &str, n: f64, props: serde_json::Value| {
             serde_json::json!({
@@ -13663,7 +13675,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let fetcher = MapFetcher::default();
         let (dir, _cache_dir, cache) = berlin_school(&fetcher);
         let project = ProjectFile::load(dir.path()).unwrap();
-        serve_berlin_layers(&fetcher, &project.region_bbox().unwrap());
+        serve_berlin_layers(&fetcher, &project.region_bbox().unwrap().get());
         serve_k5(&fetcher, &project);
         let (project, messages) = fetch(dir.path(), &fetcher, &cache);
         assert!(
@@ -13728,7 +13740,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let fetcher = MapFetcher::default();
         let (dir, _cache_dir, cache) = berlin_school(&fetcher);
         let project = ProjectFile::load(dir.path()).unwrap();
-        serve_berlin_layers(&fetcher, &project.region_bbox().unwrap());
+        serve_berlin_layers(&fetcher, &project.region_bbox().unwrap().get());
         let (project, _) = fetch(dir.path(), &fetcher, &cache);
         let all = ["beleuchtung", "zierbrunnen", "trinkwasserbrunnen"];
         let lines = attribution_lines(&project, &all);
@@ -13782,7 +13794,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let fetcher = MapFetcher::default();
         let (dir, _cache_dir, cache) = berlin_school(&fetcher);
         let project = ProjectFile::load(dir.path()).unwrap();
-        serve_berlin_layers(&fetcher, &project.region_bbox().unwrap());
+        serve_berlin_layers(&fetcher, &project.region_bbox().unwrap().get());
         fetch(dir.path(), &fetcher, &cache);
         // Stored register files: lamps and drinking fountains without a point, one ornamental
         // fountain in the map area.
@@ -13843,7 +13855,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let fetcher = MapFetcher::default();
         let (dir, _cache_dir, cache) = berlin_school(&fetcher);
         let project = ProjectFile::load(dir.path()).unwrap();
-        serve_berlin_layers(&fetcher, &project.region_bbox().unwrap());
+        serve_berlin_layers(&fetcher, &project.region_bbox().unwrap().get());
         fetch(dir.path(), &fetcher, &cache);
         let dates = |dir: &Path| -> Vec<Option<NaiveDate>> {
             let stored = read_stored_buildings(dir).unwrap().unwrap();
@@ -13881,7 +13893,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let fetcher = MapFetcher::default();
         let (dir, _cache_dir, cache) = berlin_school(&fetcher);
         let project = ProjectFile::load(dir.path()).unwrap();
-        serve_berlin_layers(&fetcher, &project.region_bbox().unwrap());
+        serve_berlin_layers(&fetcher, &project.region_bbox().unwrap().get());
         // The K5 service fails: the fetch goes on, the template is left out.
         let grid = GridSpec::covering(
             &project.bbox().unwrap(),
@@ -13972,7 +13984,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .unwrap()
             .region_bbox()
             .unwrap();
-        serve_berlin_layers(&fetcher, &region_bbox);
+        serve_berlin_layers(&fetcher, &region_bbox.get());
         fetch(dir.path(), &fetcher, &cache);
         let area = |id: &str, kind: &str, (e, n): (f64, f64), (w, h): (f64, f64)| {
             serde_json::json!({
@@ -14111,7 +14123,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .unwrap()
             .region_bbox()
             .unwrap();
-        serve_berlin_layers(&fetcher, &region_bbox);
+        serve_berlin_layers(&fetcher, &region_bbox.get());
         fetch(dir.path(), &fetcher, &cache);
         // Three step edges of one flight (one of them twice) and nothing else in the layer.
         let edge = |id: &str, n: f64| {
@@ -14160,7 +14172,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .unwrap()
             .region_bbox()
             .unwrap();
-        serve_berlin_layers(&fetcher, &region_bbox);
+        serve_berlin_layers(&fetcher, &region_bbox.get());
         fetch(dir.path(), &fetcher, &cache);
         let (e, n) = (392_760.0, 5_820_835.0);
         let layer = serde_json::json!({"type": "FeatureCollection", "features": [{
@@ -14306,7 +14318,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .unwrap()
             .region_bbox()
             .unwrap();
-        serve_berlin_layers(&fetcher, &region_bbox);
+        serve_berlin_layers(&fetcher, &region_bbox.get());
         fetch(dir.path(), &fetcher, &cache);
         let roof = serde_json::json!({"type": "FeatureCollection", "features": [{
             "type": "Feature", "id": "bauwerkeflaechen.DEBE00ROOF",
@@ -14387,7 +14399,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .unwrap()
             .region_bbox()
             .unwrap();
-        serve_berlin_layers(&fetcher, &region_bbox);
+        serve_berlin_layers(&fetcher, &region_bbox.get());
         let (project, _) = fetch(dir.path(), &fetcher, &cache);
         assert!(!project.extra_sets.records("berlin").is_empty());
         let calls = fetcher.calls.get();
@@ -14420,7 +14432,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .unwrap()
             .region_bbox()
             .unwrap();
-        serve_berlin_layers(&fetcher, &region_bbox);
+        serve_berlin_layers(&fetcher, &region_bbox.get());
         let (project, messages) = fetch(dir.path(), &fetcher, &cache);
 
         // Schoolyard map: the plus-1 layers (relief is for sprint maps), the survey layers of
@@ -14520,7 +14532,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .unwrap()
             .region_bbox()
             .unwrap();
-        serve_berlin_layers(&fetcher, &region_bbox);
+        serve_berlin_layers(&fetcher, &region_bbox.get());
         let lines = &freemapper_adapters_de::berlin::EXTRA_LAYERS[1];
         fetcher
             .failing
@@ -14528,7 +14540,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .push(freemapper_adapters_de::berlin::wfs_url(
                 lines.service,
                 lines.types[0].name,
-                &region_bbox,
+                &region_bbox.get(),
             ));
         let (project, messages) = fetch(dir.path(), &fetcher, &cache);
         assert!(
@@ -14705,7 +14717,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let kept = fetch_berlin_layers_into(
             dir.path(),
             &fetcher,
-            &away,
+            &RegionBox::in_region_crs(away),
             MapKind::Sprint,
             FetchMode::Offline,
             false,
@@ -14717,7 +14729,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let kept = fetch_berlin_layers_into(
             dir.path(),
             &fetcher,
-            &away,
+            &RegionBox::in_region_crs(away),
             MapKind::Sprint,
             FetchMode::Online,
             false,
@@ -14830,7 +14842,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .unwrap()
             .region_bbox()
             .unwrap();
-        serve_berlin_layers(&fetcher, &region_bbox);
+        serve_berlin_layers(&fetcher, &region_bbox.get());
         // `../../evil` leads to the project folder itself, three steps up out of it.
         let inside = dir.path().join("evil.geojson");
         std::fs::write(&inside, b"{}").unwrap();
@@ -14915,7 +14927,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .unwrap()
             .region_bbox()
             .unwrap();
-        serve_berlin_layers(&fetcher, &region_bbox);
+        serve_berlin_layers(&fetcher, &region_bbox.get());
         fetch(dir.path(), &fetcher, &cache);
         let berlin = "Berlin ALKIS structures, tree cadastre, street survey and point layers";
         assert!(item(dir.path(), &cache, berlin).cached);
@@ -14997,12 +15009,12 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     #[test]
     fn online_fetch_in_poland_asks_the_cadastre_of_gugik() {
         let area = FetchArea::new(
-            BoundingBox {
+            RegionBox::in_region_crs(BoundingBox {
                 min_e: 806_500.0,
                 min_n: 5_737_500.0,
                 max_e: 807_500.0,
                 max_n: 5_738_500.0,
-            },
+            }),
             Crs::Utm34,
         );
         assert!(!no_cadastre(&area.region_bbox) && outside_germany(&area.region_bbox));
@@ -15073,7 +15085,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     #[test]
     fn online_fetch_in_tirol_asks_the_roofs_of_the_state_and_in_salzburg_the_bev() {
         let run = |region: BoundingBox, crs: Crs, answer: String| {
-            let area = FetchArea::new(region, crs);
+            let area = FetchArea::new(RegionBox::in_region_crs(region), crs);
             let fetcher = MapFetcher::default();
             fetcher.insert_prefix(
                 "https://dservices3.arcgis.com/",
@@ -15144,16 +15156,16 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     fn the_cadastre_lines_name_the_cadastre_of_the_region() {
         let berlin = lon_lat_box(13.370, 52.510, 13.380, 52.516);
         let lodz = lon_lat_box(19.450, 51.760, 19.460, 51.766);
-        assert_eq!(cadastre_name(&berlin), "ALKIS");
-        assert_eq!(cadastre_name(&lodz), "EGiB");
+        assert_eq!(cadastre_name(&RegionBox::in_region_crs(berlin)), "ALKIS");
+        assert_eq!(cadastre_name(&RegionBox::in_region_crs(lodz)), "EGiB");
         let prague = lon_lat_box(14.419, 50.086, 14.4245, 50.089);
-        assert_eq!(cadastre_name(&prague), "RÚIAN");
+        assert_eq!(cadastre_name(&RegionBox::in_region_crs(prague)), "RÚIAN");
         let utrecht = lon_lat_box(5.119, 52.089, 5.124, 52.092);
-        assert_eq!(cadastre_name(&utrecht), "BAG/BGT");
+        assert_eq!(cadastre_name(&RegionBox::in_region_crs(utrecht)), "BAG/BGT");
         let line = |bbox: &BoundingBox| {
             note!(
                 "progress-alkis-buildings",
-                cadastre = cadastre_name(bbox),
+                cadastre = cadastre_name(&RegionBox::in_region_crs(*bbox)),
                 count = 3
             )
             .to_string()
@@ -15170,18 +15182,21 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             // (area, the cadastre named in the lines)
             (
                 FetchArea::new(
-                    BoundingBox {
+                    RegionBox::in_region_crs(BoundingBox {
                         min_e: 806_500.0,
                         min_n: 5_737_500.0,
                         max_e: 807_500.0,
                         max_n: 5_738_500.0,
-                    },
+                    }),
                     Crs::Utm34,
                 ),
                 "EGiB",
             ),
             (
-                FetchArea::new(lon_lat_box(13.370, 52.510, 13.380, 52.516), Crs::Utm33),
+                FetchArea::new(
+                    RegionBox::in_region_crs(lon_lat_box(13.370, 52.510, 13.380, 52.516)),
+                    Crs::Utm33,
+                ),
                 "ALKIS",
             ),
         ];
@@ -15286,11 +15301,11 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     /// Austria falls back to the OSM buildings; a German state does not.
     #[test]
     fn only_austria_falls_back_to_osm_buildings() {
-        assert!(buildings_fall_back_to_osm(&lon_lat_box(
-            13.0500, 47.7990, 13.0600, 47.8040
+        assert!(buildings_fall_back_to_osm(&RegionBox::in_region_crs(
+            lon_lat_box(13.0500, 47.7990, 13.0600, 47.8040)
         )));
-        assert!(!buildings_fall_back_to_osm(&lon_lat_box(
-            13.370, 52.510, 13.380, 52.516
+        assert!(!buildings_fall_back_to_osm(&RegionBox::in_region_crs(
+            lon_lat_box(13.370, 52.510, 13.380, 52.516)
         )));
     }
 
@@ -15299,7 +15314,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     #[test]
     fn a_service_of_buildings_that_does_not_answer_falls_back_to_osm_in_austria_only() {
         let run = |region: BoundingBox, crs: Crs, mode: FetchMode| {
-            let area = FetchArea::new(region, crs);
+            let area = FetchArea::new(RegionBox::in_region_crs(region), crs);
             // Nothing is served: every request fails.
             let fetcher = MapFetcher::default();
             let cache_dir = tempfile::tempdir().unwrap();
@@ -15355,7 +15370,10 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     /// Official buildings stored for the same area are better than those of OSM.
     #[test]
     fn stored_official_buildings_outlast_a_service_that_does_not_answer() {
-        let area = FetchArea::new(lon_lat_box(13.0500, 47.7990, 13.0600, 47.8040), Crs::Utm33);
+        let area = FetchArea::new(
+            RegionBox::in_region_crs(lon_lat_box(13.0500, 47.7990, 13.0600, 47.8040)),
+            Crs::Utm33,
+        );
         let run = |regions: Vec<AdapterId>, grown: f64| {
             let record = AlkisRecord {
                 datasets: Vec::new(),
@@ -15405,7 +15423,10 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
 
     /// The area of the two tests below, at Salzburg.
     fn salzburg() -> FetchArea {
-        FetchArea::new(lon_lat_box(13.0500, 47.7990, 13.0600, 47.8040), Crs::Utm33)
+        FetchArea::new(
+            RegionBox::in_region_crs(lon_lat_box(13.0500, 47.7990, 13.0600, 47.8040)),
+            Crs::Utm33,
+        )
     }
 
     /// Fetches one house of the BEV, whose id carries no prefix of its region, into `dir`.
@@ -15502,7 +15523,10 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     /// A service that answers is no reason to ask OSM for the buildings.
     #[test]
     fn a_service_of_buildings_that_answers_does_not_make_osm_stand_in() {
-        let area = FetchArea::new(lon_lat_box(13.0500, 47.7990, 13.0600, 47.8040), Crs::Utm33);
+        let area = FetchArea::new(
+            RegionBox::in_region_crs(lon_lat_box(13.0500, 47.7990, 13.0600, 47.8040)),
+            Crs::Utm33,
+        );
         let fetcher = MapFetcher::default();
         fetcher.insert_prefix(
             "https://data.bev.gv.at/",
@@ -15528,7 +15552,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
 
     /// [`check_area`] for a box in zone 33 that is the ground of its map.
     fn check_box(bbox: &BoundingBox) -> Result<(), ProjectError> {
-        check_area(bbox, &rectangle(bbox))
+        check_area(&RegionBox::in_region_crs(*bbox), &rectangle(bbox))
     }
 
     fn lon_lat_box(west: f64, south: f64, east: f64, north: f64) -> BoundingBox {
@@ -15543,12 +15567,12 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     pub(super) fn square_in_its_zone(lat: f64, lon: f64, side: f64) -> MapArea {
         use freemapper_georef::crs::{Crs, LatLon, ProjectedPoint};
         let at = Crs::Utm33.forward(LatLon { lat, lon });
-        let crs = map_crs(&BoundingBox {
+        let crs = map_crs(&RegionBox::in_region_crs(BoundingBox {
             min_e: at.easting - 100.0,
             min_n: at.northing - 100.0,
             max_e: at.easting + 100.0,
             max_n: at.northing + 100.0,
-        });
+        }));
         let centre = crs.forward(LatLon { lat, lon });
         let half = side / 2.0;
         let corner = |de: f64, dn: f64| {
@@ -15589,7 +15613,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             let buffer = MapKind::Sprint.default_buffer_m();
             let region_bbox = area.projected_bbox().buffered(buffer);
             let map_bbox = area
-                .projected_bbox_in(map_crs(&region_bbox))
+                .projected_bbox_in(map_crs(&RegionBox::in_region_crs(region_bbox)))
                 .buffered(buffer);
             assert!(
                 (map_bbox.width() - 3900.0).abs() < 1.0 && (map_bbox.height() - 3900.0).abs() < 1.0,
@@ -15649,11 +15673,11 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let buffer = MapKind::Sprint.default_buffer_m();
         let area = square_in_its_zone(38.868, -7.100, 3800.0);
         let region_bbox = area.projected_bbox().buffered(buffer);
-        let crs = map_crs(&region_bbox);
+        let crs = map_crs(&RegionBox::in_region_crs(region_bbox));
         let ground = map_ground(&area.projected_bbox_in(crs).buffered(buffer), crs).unwrap();
         let gap = Euclidean.distance(&ground, spain.boundary());
         assert!((250.0..400.0).contains(&gap), "{gap}");
-        assert!(overlaps_in(spain, &region_bbox));
+        assert!(overlaps_in(spain, &RegionBox::in_region_crs(region_bbox)));
         check_map_area(&area, buffer).unwrap_or_else(|e| panic!("{e}"));
 
         let across = square_in_its_zone(38.868, -7.093, 3800.0);
@@ -15678,7 +15702,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         assert_eq!(same.exterior().0.len(), 4 * GROUND_STEPS as usize + 1);
 
         let area = square_in_its_zone(41.15, -8.61, 3900.0);
-        let crs = map_crs(&area.projected_bbox());
+        let crs = map_crs(&RegionBox::in_region_crs(area.projected_bbox()));
         assert_eq!(crs, Crs::Utm29);
         let ground = map_ground(&area.projected_bbox_in(crs), crs).unwrap();
         // The box around it in zone 33 is the one the regions are judged by; the ground fills
@@ -15714,11 +15738,14 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
                 max_n: at.northing + 300.0,
             };
             check_box(&bbox).unwrap_or_else(|e| panic!("{name}: {e}"));
-            let region = raster_region_in(registry(), &bbox).unwrap();
+            let region = raster_region_in(registry(), &RegionBox::in_region_crs(bbox)).unwrap();
             assert_eq!(region.info().id.as_str(), adapter, "{name}");
             let others: Vec<&str> = registry()
                 .adapters()
-                .filter(|a| a.info().country != region.info().country && overlaps_in(*a, &bbox))
+                .filter(|a| {
+                    a.info().country != region.info().country
+                        && overlaps_in(*a, &RegionBox::in_region_crs(bbox))
+                })
                 .map(|a| a.info().id.as_str())
                 .collect();
             assert!(others.is_empty(), "{name}: {others:?}");
@@ -15797,7 +15824,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
 
     /// [`beside_another_country`] for a box in zone 33 that is the ground of its map.
     fn box_beside_another_country(bbox: &BoundingBox) -> bool {
-        beside_another_country(bbox, &rectangle(bbox))
+        beside_another_country(&RegionBox::in_region_crs(*bbox), &rectangle(bbox))
     }
 
     /// A map centred in Germany with a strip of Poland is beside a region of another country; one
@@ -15829,28 +15856,37 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let placed = |lon: f64| {
             let area = square_in_its_zone(51.050, lon, 3800.0);
             let region_bbox = area.projected_bbox().buffered(buffer);
-            let crs = map_crs(&region_bbox);
+            let crs = map_crs(&RegionBox::in_region_crs(region_bbox));
             let ground = map_ground(&area.projected_bbox_in(crs).buffered(buffer), crs).unwrap();
             (region_bbox, ground)
         };
         let (region_bbox, ground) = placed(6.010);
         let gap = Euclidean.distance(&ground, netherlands.boundary());
         assert!((120.0..250.0).contains(&gap), "{gap}");
-        assert!(overlaps_in(netherlands, &region_bbox));
-        assert!(!beside_another_country(&region_bbox, &ground));
+        assert!(overlaps_in(
+            netherlands,
+            &RegionBox::in_region_crs(region_bbox)
+        ));
+        assert!(!beside_another_country(
+            &RegionBox::in_region_crs(region_bbox),
+            &ground
+        ));
         let (region_bbox, ground) = placed(6.004);
-        assert!(beside_another_country(&region_bbox, &ground));
+        assert!(beside_another_country(
+            &RegionBox::in_region_crs(region_bbox),
+            &ground
+        ));
     }
 
     /// The Sanssouci area (Potsdam) as a fetch area, where the tree fixture stands.
     fn sanssouci_area() -> FetchArea {
         FetchArea::new(
-            BoundingBox {
+            RegionBox::in_region_crs(BoundingBox {
                 min_e: 366_200.0,
                 min_n: 5_807_100.0,
                 max_e: 367_100.0,
                 max_n: 5_807_700.0,
-            },
+            }),
             Crs::Utm33,
         )
     }
@@ -15939,12 +15975,12 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
 
         // The area leaves Potsdam: nothing is asked and the file goes.
         let strausberg = FetchArea::new(
-            BoundingBox {
+            RegionBox::in_region_crs(BoundingBox {
                 min_e: 421_000.0,
                 min_n: 5_821_000.0,
                 max_e: 422_500.0,
                 max_n: 5_822_000.0,
-            },
+            }),
             Crs::Utm33,
         );
         let none = fetch_tree_layers_into(
@@ -16258,7 +16294,10 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             max_e: 393_500.0,
             max_n: 5_821_000.0,
         };
-        for area in [strausberg, FetchArea::new(mitte, Crs::Utm33)] {
+        for area in [
+            strausberg,
+            FetchArea::new(RegionBox::in_region_crs(mitte), Crs::Utm33),
+        ] {
             fetch_nas_layers_into(
                 dir.path(),
                 &fetcher,
@@ -16300,7 +16339,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let kept = fetch_berlin_layers_into(
             dir.path(),
             &MapFetcher::default(),
-            &away,
+            &RegionBox::in_region_crs(away),
             MapKind::Sprint,
             FetchMode::Online,
             false,
@@ -16398,7 +16437,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         std::os::unix::fs::symlink(outside.path(), dir.path().join(BERLIN_LAYERS_DIR)).unwrap();
 
         // No layer is written through the link.
-        serve_berlin_layers(&fetcher, &region_bbox);
+        serve_berlin_layers(&fetcher, &region_bbox.get());
         let (project, messages) = fetch(dir.path(), &fetcher, &cache);
         let written: Vec<_> = std::fs::read_dir(outside.path())
             .unwrap()
@@ -16424,7 +16463,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         fetch_berlin_layers_into(
             dir.path(),
             &fetcher,
-            &away,
+            &RegionBox::in_region_crs(away),
             MapKind::Sprint,
             FetchMode::Online,
             false,
@@ -17286,17 +17325,41 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let sweden = lon_lat_box(18.06, 59.32, 18.08, 59.33);
         let flanders = lon_lat_box(3.72, 51.05, 3.73, 51.06);
         let germany = project.region_bbox().unwrap();
-        assert!(!leaves_out_buildings(&project, &sweden));
-        assert!(wants_point_clouds(&project, &flanders));
+        assert!(!leaves_out_buildings(
+            &project,
+            &RegionBox::in_region_crs(sweden)
+        ));
+        assert!(wants_point_clouds(
+            &project,
+            &RegionBox::in_region_crs(flanders)
+        ));
         project.open_sources_only = true;
-        assert!(leaves_out_buildings(&project, &sweden));
+        assert!(leaves_out_buildings(
+            &project,
+            &RegionBox::in_region_crs(sweden)
+        ));
         assert!(!leaves_out_buildings(&project, &germany));
-        assert!(!wants_point_clouds(&project, &flanders));
-        assert!(wants_point_clouds(&project, &sweden));
+        assert!(!wants_point_clouds(
+            &project,
+            &RegionBox::in_region_crs(flanders)
+        ));
+        assert!(wants_point_clouds(
+            &project,
+            &RegionBox::in_region_crs(sweden)
+        ));
         // What a map can hold does not depend on the switch: the map may be older.
-        assert!(restricted_data_in(&sweden, || false));
-        assert!(restricted_data_in(&flanders, || true));
-        assert!(!restricted_data_in(&flanders, || false));
+        assert!(restricted_data_in(
+            &RegionBox::in_region_crs(sweden),
+            || false
+        ));
+        assert!(restricted_data_in(
+            &RegionBox::in_region_crs(flanders),
+            || true
+        ));
+        assert!(!restricted_data_in(
+            &RegionBox::in_region_crs(flanders),
+            || false
+        ));
         assert!(!restricted_data_in(&germany, || true));
         // What a raster backend is told.
         for only in [true, false] {
@@ -17304,7 +17367,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             let in_dir = ProjectDir {
                 dir: dir.path(),
                 project: &mut project,
-                region_bbox: sweden,
+                region_bbox: RegionBox::in_region_crs(sweden),
             };
             assert_eq!(RasterProject::open_sources_only(&in_dir), only);
         }
@@ -17336,7 +17399,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let sweden = lon_lat_box(18.06, 59.32, 18.08, 59.33);
         let (germany, sweden) = (
             FetchArea::new(germany, Crs::Utm33),
-            FetchArea::new(sweden, Crs::Utm33),
+            FetchArea::new(RegionBox::in_region_crs(sweden), Crs::Utm33),
         );
         assert!(!takes_osm_buildings(&project, &germany, false));
         assert!(takes_osm_buildings(&project, &germany, true));
@@ -17351,13 +17414,19 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let cache = Cache::new(dir.path().join("cache"));
         let flanders = lon_lat_box(3.72, 51.04, 3.73, 51.05);
         let today = "2026-11-07".parse().unwrap();
-        let mut estimate =
-            crate::layers::estimate_area(&flanders, &flanders, &cache, today, false, true);
+        let mut estimate = crate::layers::estimate_area(
+            &RegionBox::in_region_crs(flanders),
+            &flanders,
+            &cache,
+            today,
+            false,
+            true,
+        );
         // The adapter names them only when the person asked for them.
         let mut clouds = estimate.items[0].clone();
         clouds.part = Part::PointCloud;
         estimate.items.push(clouds);
-        crate::layers::leave_out_restricted(&mut estimate, &flanders);
+        crate::layers::leave_out_restricted(&mut estimate, &RegionBox::in_region_crs(flanders));
         let left = estimate.items.iter().any(|i| i.part == Part::PointCloud);
         assert!(!left, "{:?}", estimate.items);
     }
@@ -17368,9 +17437,15 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let cache = Cache::new(dir.path().join("cache"));
         let sweden = lon_lat_box(18.06, 59.32, 18.08, 59.33);
         let today = "2026-11-07".parse().unwrap();
-        let mut estimate =
-            crate::layers::estimate_area(&sweden, &sweden, &cache, today, false, true);
-        let name = cadastre_name(&sweden);
+        let mut estimate = crate::layers::estimate_area(
+            &RegionBox::in_region_crs(sweden),
+            &sweden,
+            &cache,
+            today,
+            false,
+            true,
+        );
+        let name = cadastre_name(&RegionBox::in_region_crs(sweden));
         let both = format!("{name} buildings and land use");
         let land_use = format!("{name} land use");
         let has = |estimate: &crate::layers::DownloadEstimate, what: &str| {
@@ -17383,7 +17458,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .filter(|i| i.what != both && !matches!(i.part, Part::Orthophoto))
             .map(|i| i.what.clone())
             .collect();
-        crate::layers::leave_out_restricted(&mut estimate, &sweden);
+        crate::layers::leave_out_restricted(&mut estimate, &RegionBox::in_region_crs(sweden));
         assert!(has(&estimate, &land_use), "{:?}", estimate.items);
         assert!(!has(&estimate, &both));
         for what in others {
@@ -17927,7 +18002,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         project.map_kind = MapKind::Sprint;
         project.scale_denominator = 4000;
         project.save(dir.path()).unwrap();
-        serve_berlin_layers(&fetcher, &project.region_bbox().unwrap());
+        serve_berlin_layers(&fetcher, &project.region_bbox().unwrap().get());
         let (project, _) = fetch(dir.path(), &fetcher, &cache);
         assert!(
             project

@@ -191,6 +191,7 @@ mod tests {
     use freemapper_adapter_api::cache::CacheDir;
     use freemapper_adapter_api::credit::{AlkisUse, UsedSources};
     use freemapper_adapter_api::env::AdapterEnv;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::pointcloud::PointCloudRecord;
     use freemapper_adapter_api::records::AdapterId;
     use freemapper_adapter_api::records::WcsRecord;
@@ -310,7 +311,7 @@ mod tests {
             max_n: 5_773_220.0,
         };
         let area = EstimateArea {
-            bbox_25833: bbox,
+            region_bbox: RegionBox::in_region_crs(bbox),
             map_bbox: bbox,
             today: chrono::NaiveDate::from_ymd_opt(2026, 12, 20).unwrap(),
         };
@@ -509,7 +510,7 @@ mod tests {
         // The estimate of the adapter is that of its rasters.
         let items = nl.estimate(
             &EstimateArea {
-                bbox_25833: bbox,
+                region_bbox: RegionBox::in_region_crs(bbox),
                 map_bbox: bbox,
                 today: chrono::NaiveDate::from_ymd_opt(2026, 12, 20).unwrap(),
             },

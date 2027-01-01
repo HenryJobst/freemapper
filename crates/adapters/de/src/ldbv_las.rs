@@ -218,6 +218,7 @@ impl PointCloudBackend for LdbvLasBackend {
 
 #[cfg(test)]
 mod tests {
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::registry::Registry;
 
     use super::*;
@@ -657,7 +658,7 @@ mod tests {
         serve(&fetcher, TILE, laz("2021-12-20", true), Some("2023-03-10"));
         fetch(&fetcher, &cache, FetchMode::Online, &inside(TILE));
         let area = EstimateArea {
-            bbox_25833: BOTH,
+            region_bbox: RegionBox::in_region_crs(BOTH),
             map_bbox: BOTH,
             today: day("2026-11-14"),
         };

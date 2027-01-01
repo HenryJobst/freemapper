@@ -157,6 +157,7 @@ pub fn register(registry: &mut Registry) -> Result<(), DuplicateAdapter> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::records::AdapterId;
     use geo::Contains;
     use geo_types::Point;
@@ -284,7 +285,7 @@ mod tests {
         let cache = CacheDir::new(dir.path().join("cache"));
         let bbox = crate::rasters::tests::area();
         let area = EstimateArea {
-            bbox_25833: bbox,
+            region_bbox: RegionBox::in_region_crs(bbox),
             map_bbox: bbox,
             today: chrono::NaiveDate::from_ymd_opt(2026, 12, 26).unwrap(),
         };

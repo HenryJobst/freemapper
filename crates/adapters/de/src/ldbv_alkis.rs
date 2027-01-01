@@ -5,6 +5,7 @@
 //! from the Shapefile of each Kreis. [`LdbvAlkis`] downloads the files the map area touches,
 //! cuts the area out and hands on the simplified schema.
 
+use freemapper_adapter_api::geometry::RegionBox;
 use std::collections::HashSet;
 use std::io::Read;
 use std::path::Path;
@@ -101,17 +102,17 @@ impl KreisIndex {
     }
 
     /// The keys of the Kreise within [`KREIS_MARGIN_M`] of `region_bbox` (EPSG:25833), sorted.
-    pub fn near(&self, region_bbox: &BoundingBox) -> Vec<String> {
+    pub fn near(&self, region_bbox: &RegionBox) -> Vec<String> {
         let wide = region_bbox.buffered(KREIS_MARGIN_M);
-        let area = rectangle(&wide);
+        let area = rectangle(&wide.get());
         let mut keys: Vec<String> = self
             .kreise
             .iter()
             .filter(|(_, outline, bounds)| {
-                bounds.min_e <= wide.max_e
-                    && wide.min_e <= bounds.max_e
-                    && bounds.min_n <= wide.max_n
-                    && wide.min_n <= bounds.max_n
+                bounds.min_e <= wide.get().max_e
+                    && wide.get().min_e <= bounds.max_e
+                    && bounds.min_n <= wide.get().max_n
+                    && wide.get().min_n <= bounds.max_n
                     && outline.intersects(&area)
             })
             .map(|(ags, _, _)| ags.clone())
@@ -186,9 +187,12 @@ fn in_bavaria(tile: (u32, u32)) -> bool {
         easting: f64::from(tile.0 + 1) * 1000.0,
         northing: f64::from(tile.1 + 1) * 1000.0,
     };
-    Crs::Utm33
-        .reproject(Crs::Utm32, centre)
-        .is_some_and(|p| touches(BAYERN, &point_box(p.easting, p.northing)))
+    Crs::Utm33.reproject(Crs::Utm32, centre).is_some_and(|p| {
+        touches(
+            BAYERN,
+            &RegionBox::in_region_crs(point_box(p.easting, p.northing)),
+        )
+    })
 }
 
 /// The GeoJSON geometry of polygons: a `Polygon` for one, a `MultiPolygon` for several.
@@ -527,6 +531,7 @@ impl AlkisSource for LdbvAlkis {
 #[cfg(test)]
 mod tests {
     use chrono::NaiveDate;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::registry::Registry;
     use freemapper_sources::citygml::read_buildings;
     use freemapper_sources::shapefile::test_support::{Entry, shape_files};
@@ -623,7 +628,7 @@ mod tests {
         }
         let mut bbox = bbox.unwrap().buffered(10.0);
         bbox.min_e -= west;
-        FetchArea::new(bbox, Crs::Utm32)
+        FetchArea::new(RegionBox::in_region_crs(bbox), Crs::Utm32)
     }
 
     /// Puts the tiles of `area` on the server, last changed on `changed`: `body` for the tile
@@ -663,12 +668,12 @@ mod tests {
     /// the edge they share.
     fn kreis_area(gap: f64) -> FetchArea {
         FetchArea::new(
-            BoundingBox {
+            RegionBox::in_region_crs(BoundingBox {
                 min_e: 290_000.0 - gap - 200.0,
                 min_n: 5_434_000.0,
                 max_e: 290_000.0 - gap,
                 max_n: 5_434_200.0,
-            },
+            }),
             Crs::Utm32,
         )
     }
@@ -888,12 +893,12 @@ mod tests {
             )
             .unwrap();
         let area = FetchArea::new(
-            BoundingBox {
+            RegionBox::in_region_crs(BoundingBox {
                 min_e: p.easting - 1.0,
                 min_n: p.northing - 1.0,
                 max_e: p.easting + 1.0,
                 max_n: p.northing + 1.0,
-            },
+            }),
             Crs::Utm32,
         );
         let fetcher = MapFetcher::default();
@@ -1073,12 +1078,12 @@ mod tests {
         assert!(notes[0].contains("726_5434"), "{:?}", notes[0]);
         // Stuttgart: beyond the border nothing is said.
         let stuttgart = FetchArea::new(
-            BoundingBox {
+            RegionBox::in_region_crs(BoundingBox {
                 min_e: 72_600.0,
                 min_n: 5_418_800.0,
                 max_e: 72_800.0,
                 max_n: 5_419_000.0,
-            },
+            }),
             Crs::Utm32,
         );
         let (part, notes) = with_env(&gone, dir.path(), FetchMode::Online, |env| {
@@ -1112,7 +1117,7 @@ mod tests {
             max_e: 100_200.0,
             max_n: 5_400_200.0,
         };
-        assert!(kreise.near(&far).is_empty());
+        assert!(kreise.near(&RegionBox::in_region_crs(far)).is_empty());
         assert!(KreisIndex::parse("{}").is_err());
         assert!(
             KreisIndex::parse(r#"{"type":"FeatureCollection","features":[{"type":"Feature","properties":{},"geometry":null}]}"#)
@@ -1130,7 +1135,10 @@ mod tests {
             max_e: 287_900.0,
             max_n: 5_434_100.0,
         };
-        assert_eq!(kreise.near(&regensburg), ["09362"]);
+        assert_eq!(
+            kreise.near(&RegionBox::in_region_crs(regensburg)),
+            ["09362"]
+        );
         // The whole state touches all of them.
         let state = BoundingBox {
             min_e: 60_000.0,
@@ -1138,7 +1146,7 @@ mod tests {
             max_e: 420_000.0,
             max_n: 5_620_000.0,
         };
-        let all = kreise.near(&state);
+        let all = kreise.near(&RegionBox::in_region_crs(state));
         assert_eq!(all.len(), 96);
         assert!(
             all.iter()

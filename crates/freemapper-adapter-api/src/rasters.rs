@@ -3,6 +3,7 @@
 //! The raster sources of a region: orthophoto, terrain model and surface model. A backend
 //! fetches them and tells `derive` where to read them.
 
+use crate::geometry::RegionBox;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -96,7 +97,7 @@ pub struct RasterArea {
     /// The map area plus buffer in the CRS of the map.
     pub bbox: BoundingBox,
     /// The same in EPSG:25833.
-    pub region_bbox: BoundingBox,
+    pub region_bbox: RegionBox,
 }
 
 /// What `derive` hands a backend: the regions and the cache.

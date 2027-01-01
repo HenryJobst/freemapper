@@ -267,8 +267,8 @@ impl RasterBackend for KartverketRasters {
 
     /// The area at the size the service answers: heights at 1 m as Float32.
     fn estimate(&self, area: &EstimateArea, _env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        let b = &area.bbox_25833;
-        let km2 = (b.max_e - b.min_e) * (b.max_n - b.min_n) / 1.0e6;
+        let b = &area.region_bbox;
+        let km2 = (b.get().max_e - b.get().min_e) * (b.get().max_n - b.get().min_n) / 1.0e6;
         let item = |what: &str, part: Part| EstimateItem {
             what: what.to_string(),
             megabytes: km2 * HEIGHT_MB_PER_KM2,
@@ -302,6 +302,7 @@ impl RasterBackend for KartverketRasters {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::project::{RasterProject, RasterRecords};
     use freemapper_adapter_api::records::{NdsmRecord, TileRecord, WcsRecord, WmsRecord};
     use freemapper_adapter_api::testing::MapFetcher;
@@ -491,7 +492,7 @@ pub(crate) mod tests {
         };
         let items = KartverketRasters::new().estimate(
             &EstimateArea {
-                bbox_25833: b,
+                region_bbox: RegionBox::in_region_crs(b),
                 map_bbox: b,
                 today: chrono::NaiveDate::from_ymd_opt(2026, 12, 22).unwrap(),
             },
@@ -599,8 +600,8 @@ pub(crate) mod tests {
         fn dir(&self) -> &Path {
             &self.dir
         }
-        fn region_bbox(&self) -> BoundingBox {
-            area()
+        fn region_bbox(&self) -> RegionBox {
+            RegionBox::in_region_crs(area())
         }
         fn crs(&self) -> Crs {
             Crs::Utm32

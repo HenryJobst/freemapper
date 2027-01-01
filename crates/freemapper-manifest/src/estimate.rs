@@ -13,7 +13,7 @@ use crate::model::{HeightModel, Manifest, Orthophoto};
 /// grows with the area, by the megabytes per km² of `[estimate]` or the usual ones. A table
 /// that names a backend gives no item here; its backend knows what it downloads.
 pub fn declared_items(manifest: &Manifest, area: &EstimateArea) -> Vec<EstimateItem> {
-    let bbox = &area.bbox_25833;
+    let bbox = &area.region_bbox.get();
     let sizes = &manifest.estimate;
     let mut items = Vec::new();
     match &manifest.orthophoto {

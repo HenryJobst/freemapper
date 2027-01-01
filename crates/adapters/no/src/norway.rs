@@ -181,6 +181,7 @@ pub fn register(registry: &mut Registry) -> Result<(), DuplicateAdapter> {
 mod tests {
     use super::*;
     use freemapper_adapter_api::env::AdapterEnv;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::records::AdapterId;
     use freemapper_georef::crs::BoundingBox;
     use geo::Contains;
@@ -334,7 +335,7 @@ mod tests {
             max_n: 1500.0,
         };
         let area = EstimateArea {
-            bbox_25833: b,
+            region_bbox: RegionBox::in_region_crs(b),
             map_bbox: b,
             today: chrono::NaiveDate::from_ymd_opt(2026, 12, 22).unwrap(),
         };

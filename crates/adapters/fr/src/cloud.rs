@@ -623,12 +623,12 @@ impl PointCloudBackend for IgnClouds {
 
     /// Computed from the box in EPSG:25833, so that it holds for a map in any zone.
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        let Some(lambert) = in_lambert(Crs::Utm33, &area.bbox_25833) else {
+        let Some(lambert) = in_lambert(Crs::Utm33, &area.region_bbox.get()) else {
             return Vec::new();
         };
         let centre = Crs::Utm33.inverse(ProjectedPoint {
-            easting: (area.bbox_25833.min_e + area.bbox_25833.max_e) / 2.0,
-            northing: (area.bbox_25833.min_n + area.bbox_25833.max_n) / 2.0,
+            easting: (area.region_bbox.get().min_e + area.region_bbox.get().max_e) / 2.0,
+            northing: (area.region_bbox.get().min_n + area.region_bbox.get().max_n) / 2.0,
         });
         // The part of a tile that the cache already holds is not downloaded again.
         let zone = centre.map(Crs::for_position);
@@ -656,6 +656,7 @@ impl PointCloudBackend for IgnClouds {
 #[cfg(test)]
 mod tests {
     use freemapper_adapter_api::fetch::{ByteRange, Fetcher};
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::note::Note;
     use freemapper_adapter_api::registry::Registry;
     use freemapper_adapter_api::testing::MapFetcher;
@@ -1249,12 +1250,12 @@ mod tests {
         }
         .to_project(Crs::Utm33);
         let estimated = EstimateArea {
-            bbox_25833: BoundingBox {
+            region_bbox: RegionBox::in_region_crs(BoundingBox {
                 min_e: c.easting - 100.0,
                 min_n: c.northing - 100.0,
                 max_e: c.easting + 100.0,
                 max_n: c.northing + 100.0,
-            },
+            }),
             map_bbox: area(),
             today: NaiveDate::from_ymd_opt(2026, 12, 4).unwrap(),
         };

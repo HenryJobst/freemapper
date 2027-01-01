@@ -468,3 +468,15 @@ pub fn tiled_colour_tiff(
     }
     file
 }
+
+/// A zip with the files of `entries`, by name.
+pub fn zip_of(entries: &[(&str, &[u8])]) -> Vec<u8> {
+    use std::io::Write as _;
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    for (name, bytes) in entries {
+        zip.start_file(*name, zip::write::SimpleFileOptions::default())
+            .expect("a file of the zip");
+        zip.write_all(bytes).expect("its content");
+    }
+    zip.finish().expect("the zip").into_inner()
+}

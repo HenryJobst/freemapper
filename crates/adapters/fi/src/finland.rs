@@ -293,6 +293,7 @@ pub fn register(registry: &mut Registry) -> Result<(), DuplicateAdapter> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::records::AdapterId;
     use freemapper_adapter_api::testing::{self, MapFetcher};
     use geo::Contains;
@@ -394,7 +395,7 @@ mod tests {
         let cache = CacheDir::new(scratch.path().join("cache"));
         let fi = Finland::with_key(&[], None);
         let area = EstimateArea {
-            bbox_25833: bbox,
+            region_bbox: RegionBox::in_region_crs(bbox),
             map_bbox: bbox,
             today: chrono::NaiveDate::from_ymd_opt(2026, 12, 22).unwrap(),
         };
@@ -402,7 +403,7 @@ mod tests {
         assert_eq!(fi.estimate(&area, &env).len(), 2);
         let items = fi.rasters().unwrap().estimate(
             &EstimateArea {
-                bbox_25833: bbox,
+                region_bbox: RegionBox::in_region_crs(bbox),
                 map_bbox: bbox,
                 today: chrono::NaiveDate::from_ymd_opt(2026, 12, 22).unwrap(),
             },
@@ -494,12 +495,12 @@ mod tests {
         let regions = Registry::default();
         let cache = CacheDir::new(scratch.path().join("cache"));
         let area = FetchArea::new(
-            BoundingBox {
+            RegionBox::in_region_crs(BoundingBox {
                 min_e: 385_000.0,
                 min_n: 6_672_000.0,
                 max_e: 385_200.0,
                 max_n: 6_672_200.0,
-            },
+            }),
             Crs::Utm35,
         );
         let ask = |fetcher: &MapFetcher, key: Option<&str>, buildings: bool| {
@@ -631,7 +632,7 @@ mod tests {
         );
         let items = clouds.estimate(
             &EstimateArea {
-                bbox_25833: bbox,
+                region_bbox: RegionBox::in_region_crs(bbox),
                 map_bbox: bbox,
                 today: chrono::NaiveDate::from_ymd_opt(2026, 12, 23).unwrap(),
             },

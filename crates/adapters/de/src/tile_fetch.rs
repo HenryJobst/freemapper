@@ -648,7 +648,12 @@ pub fn tile_inputs(
     stored: &StoredRasters<'_>,
     area: &RasterArea,
 ) -> DeriveInputs {
-    let needed = provider_tiles_in(env.regions, &area.bbox, provider, products.dtm.grid_km());
+    let needed = provider_tiles_in(
+        env.regions,
+        &area.region_bbox,
+        provider,
+        products.dtm.grid_km(),
+    );
     let outdated: Vec<TileId> = needed
         .into_iter()
         .filter(|tile| {

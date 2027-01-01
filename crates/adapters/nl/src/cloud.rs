@@ -742,6 +742,7 @@ impl PointCloudBackend for AhnClouds {
 
 #[cfg(test)]
 mod tests {
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::note::Note;
     use freemapper_adapter_api::registry::Registry;
     use freemapper_adapter_api::testing::MapFetcher;
@@ -1077,7 +1078,7 @@ mod tests {
         let (_dir, cache) = scratch();
         let backend = AhnClouds::new();
         let area = EstimateArea {
-            bbox_25833: area(),
+            region_bbox: RegionBox::in_region_crs(area()),
             map_bbox: area(),
             today: chrono::NaiveDate::from_ymd_opt(2026, 12, 20).unwrap(),
         };

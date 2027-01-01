@@ -184,6 +184,7 @@ impl AlkisSource for CosSource {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::testing::MapFetcher;
     use serde_json::json;
 
@@ -335,12 +336,12 @@ mod tests {
             lon: -8.42,
         });
         let area = FetchArea::new(
-            BoundingBox {
+            RegionBox::in_region_crs(BoundingBox {
                 min_e: centre.easting,
                 min_n: centre.northing,
                 max_e: centre.easting + 300.0,
                 max_n: centre.northing + 200.0,
-            },
+            }),
             Crs::Utm29,
         );
         let fetcher = MapFetcher::default();

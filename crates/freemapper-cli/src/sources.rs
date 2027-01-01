@@ -444,7 +444,7 @@ fn schema_of(slots: &[String]) -> Value {
         "description".into(),
         json!(
             "The keys of manifest.toml (format 1) that hold an address of a data source. \
-             Other keys are described in docs/adapters/manifest-v1.en.md."
+             Other keys are described in docs/adapters/manifest-v1.md."
         ),
     );
     schema.insert(

@@ -5,6 +5,7 @@
 //! `tests/golden/adapters/` as it is; `FREEMAPPER_BLESS=1` rewrites them on purpose, see
 //! `tests/golden/adapters/README.md`.
 
+use freemapper_adapter_api::geometry::RegionBox;
 use std::path::{Path, PathBuf};
 
 use freemapper::area::MapArea;
@@ -242,7 +243,12 @@ fn g1_service_constants_are_unchanged() {
     let potsdam = trees::POTSDAM;
     let urls = boxes
         .iter()
-        .flat_map(|b| potsdam.endpoints.iter().map(|e| potsdam.url(e, b)))
+        .flat_map(|b| {
+            potsdam
+                .endpoints
+                .iter()
+                .map(|e| potsdam.url(e, &RegionBox::in_region_crs(*b)))
+        })
         .map(|url| url.unwrap_or_else(|| "(outside)".to_string()))
         .collect();
     add("trees::POTSDAM", format!("{potsdam:?}"), urls);
@@ -445,10 +451,10 @@ fn generated_boxes() -> Vec<GoldenBox> {
             let per_state = project.map_kind == MapKind::Sprint;
             (legacy && per_state).then(|| GoldenBox {
                 name: format!("example:{name}"),
-                min_e: bbox.min_e.floor() as i64,
-                min_n: bbox.min_n.floor() as i64,
-                max_e: bbox.max_e.ceil() as i64,
-                max_n: bbox.max_n.ceil() as i64,
+                min_e: bbox.get().min_e.floor() as i64,
+                min_n: bbox.get().min_n.floor() as i64,
+                max_e: bbox.get().max_e.ceil() as i64,
+                max_n: bbox.get().max_n.ceil() as i64,
             })
         })
         .collect();
@@ -560,7 +566,7 @@ fn geometry_of(golden: &GoldenBox) -> Geometry {
     let mut tiles = Vec::new();
     for provider in providers {
         for km in [1, 2] {
-            let found = provider_tiles(&bbox, &provider, km);
+            let found = provider_tiles(&RegionBox::in_region_crs(bbox), &provider, km);
             if !found.is_empty() {
                 tiles.push(ProviderTiles {
                     provider: id_of(&provider),
@@ -572,7 +578,7 @@ fn geometry_of(golden: &GoldenBox) -> Geometry {
     }
     let zone_32_tiles = zone_32_tiles(&bbox);
     // Only the regions of the box are asked, as the fetch does; `tile_centre_in` is slow.
-    let zone_32 = regions_for(&bbox)
+    let zone_32 = regions_for(&RegionBox::in_region_crs(bbox))
         .into_iter()
         .filter(|region| region.crs() == Crs::Utm32)
         .map(|region| Zone32Tiles {
@@ -593,17 +599,22 @@ fn geometry_of(golden: &GoldenBox) -> Geometry {
         .filter(|tiles| !tiles.touched.is_empty() || !tiles.centre_in.is_empty())
         .collect();
     let mut warnings = Vec::new();
-    let extracts = extracts_for(&bbox, &mut |note| warnings.push(note.to_string()))
-        .into_iter()
-        .map(|source| source.label().to_string())
-        .collect();
+    let extracts = extracts_for(&RegionBox::in_region_crs(bbox), &mut |note| {
+        warnings.push(note.to_string())
+    })
+    .into_iter()
+    .map(|source| source.label().to_string())
+    .collect();
     Geometry {
         name: golden.name.clone(),
-        regions: regions_for(&bbox).into_iter().map(id_of).collect(),
-        raster_region: raster_region(&bbox).map(id_of),
+        regions: regions_for(&RegionBox::in_region_crs(bbox))
+            .into_iter()
+            .map(id_of)
+            .collect(),
+        raster_region: raster_region(&RegionBox::in_region_crs(bbox)).map(id_of),
         provider_tiles: tiles,
         zone_32,
-        beyond_coverage: reaches_beyond_coverage(&bbox),
+        beyond_coverage: reaches_beyond_coverage(&RegionBox::in_region_crs(bbox)),
         extracts,
         warnings,
     }

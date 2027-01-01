@@ -461,6 +461,12 @@ pub enum ProtectedObjectKind {
     /// An Estonian protected area (kaitseala, hoiuala) or protected single object of nature
     /// (kaitstav looduse üksikobjekt, ADR 0323).
     ProtectedAreaEe,
+    /// An Italian Natura 2000 site (ZSC or ZPS, ADR 0334).
+    Natura2000It,
+    /// A natural park of Trentino or the national park of the Stelvio (ADR 0334).
+    ParkTn,
+    /// A provincial nature reserve of Trentino (riserva naturale provinciale, ADR 0334).
+    ReserveTn,
     /// A Belgian Natura 2000 area of one of the three regions (ADR 0285).
     Natura2000Be,
     /// A Belgian nature reserve, a nationally or regionally protected nature area, a national
@@ -1142,6 +1148,20 @@ mod tests {
         for (kind, name) in [
             (ProtectedObjectKind::Natura2000Ee, "natura2000-ee"),
             (ProtectedObjectKind::ProtectedAreaEe, "protected-area-ee"),
+        ] {
+            assert!(kind.needs_nature_authority(), "{kind:?}");
+            assert_eq!(serde_json::to_value(kind).unwrap(), name);
+        }
+    }
+
+    /// The kinds of Trentino have kebab-case names of their own and name the nature authority
+    /// (ADR 0334).
+    #[test]
+    fn the_kinds_of_trentino_name_the_nature_authority_and_are_kebab_case() {
+        for (kind, name) in [
+            (ProtectedObjectKind::Natura2000It, "natura2000-it"),
+            (ProtectedObjectKind::ParkTn, "park-tn"),
+            (ProtectedObjectKind::ReserveTn, "reserve-tn"),
         ] {
             assert!(kind.needs_nature_authority(), "{kind:?}");
             assert_eq!(serde_json::to_value(kind).unwrap(), name);

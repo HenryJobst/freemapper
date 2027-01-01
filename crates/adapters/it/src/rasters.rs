@@ -317,8 +317,8 @@ impl RasterBackend for RerRasters {
     }
 
     fn estimate(&self, area: &EstimateArea, _env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        let b = &area.bbox_25833;
-        let km2 = (b.max_e - b.min_e) * (b.max_n - b.min_n) / 1.0e6;
+        let b = &area.region_bbox;
+        let km2 = (b.get().max_e - b.get().min_e) * (b.get().max_n - b.get().min_n) / 1.0e6;
         let item = |what: &str, megabytes: f64, part: Part| EstimateItem {
             what: what.to_string(),
             megabytes,
@@ -364,6 +364,7 @@ impl RasterBackend for RerRasters {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::testing::MapFetcher;
     use freemapper_sources::float_tiff::encode_float_geotiff;
 
@@ -644,7 +645,7 @@ pub(crate) mod tests {
             max_n: 4_903_000.0,
         };
         let area = EstimateArea {
-            bbox_25833: bbox,
+            region_bbox: RegionBox::in_region_crs(bbox),
             map_bbox: bbox,
             today: chrono::NaiveDate::from_ymd_opt(2026, 12, 26).unwrap(),
         };

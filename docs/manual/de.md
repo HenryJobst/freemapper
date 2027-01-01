@@ -1,11 +1,11 @@
 # freemapper – Handbuch
 
-[English version](en.md) · [Glossar](../glossary.md) · [README](../../README.md)
+[English version](en.md) · [Glossar](../glossary.md) · [README](../../README.de.md)
 
 Dieses Handbuch ist für Kartierer und Übungsleiter gedacht, die eine Orientierungslaufkarte erstellen
 wollen, ohne sich mit Geodaten oder der Kommandozeile zu beschäftigen. Es gilt für alle 16 Bundesländer
 und für die weiteren Länder; was es wo gibt, steht in [Kapitel 13](#13-regionen-und-grenzgebiete). Lesbarer ist es auf
-der Website: <https://freemapper.de/handbuch/freemapper/>.
+der Website: <https://freemapper.de/de/handbuch/freemapper/>.
 
 ## Inhalt
 
@@ -849,7 +849,7 @@ verdecken, etwa Steine, Wegenden oder Mauerecken.
 
 Wie das Ergebnis aussieht, zeigen die Beispielprojekte im Repository, eine Sprint- und eine Waldkarte je Bundesland
 und Beispiele aus anderen Ländern:
-[`examples/`](https://github.com/HenryJobst/freemapper/blob/main/examples/README.md). Dort liegen OOM-Karte, OCAD-Ausgangsstand, Trainingskarte und Prüfausdruck; die Vorschaubilder zeigen die Trainingskarte.
+[`examples/`](https://github.com/HenryJobst/freemapper/blob/main/examples/README.de.md). Dort liegen OOM-Karte, OCAD-Ausgangsstand, Trainingskarte und Prüfausdruck; die Vorschaubilder zeigen die Trainingskarte.
 
 ### Waldkarten
 
@@ -2453,7 +2453,7 @@ Besonderheiten der Daten:
   und rechnet jede Kachel einmal in die UTM-Zone der Karte um. Eine Waldkarte von 4 km² braucht rund 1 GB; kleine Karten brauchen anteilig mehr als ihre Fläche,
   weil die groben Stufen der Kachel immer mitkommen. Das IGN gibt keine Jahreszeit vor; bei Befliegungen im Frühjahr und Sommer dringt der
   Laser schlechter durch das Laub.
-- Genehmigungshinweise: siehe [Genehmigungshinweise in Frankreich](#genehmigungshinweise-in-frankreich). Beispielkarten zeigen die [Vieille ville d'Annecy und die Gorges de Franchard](../../examples/README.md#frankreich).
+- Genehmigungshinweise: siehe [Genehmigungshinweise in Frankreich](#genehmigungshinweise-in-frankreich). Beispielkarten zeigen die [Vieille ville d'Annecy und die Gorges de Franchard](../../examples/README.de.md#frankreich).
 
 Das Kartengebiet muss vollständig in Frankreich liegen; Küstengewässer zählen dazu. Quellenangabe: „© IGN (Licence
 Ouverte 2.0)“, mit Gebäuden und Landnutzung „© IGN, ASP (Licence Ouverte 2.0)“, jeweils mit dem Tag des Abrufs, und „© OpenStreetMap contributors, ODbL“. Die
@@ -2527,7 +2527,7 @@ Besonderheiten der Daten:
   freemapper dort in WGS 84 ab, weil der Katasterdienst nur so antwortet. Beide weichen weniger als etwa einen Meter von
   ETRS89 ab. Der OSM-Auszug der Inseln (58 MB) heißt bei Geofabrik `canary-islands` und liegt unter Afrika.
 - Noch keine Punktwolken und keine Genehmigungshinweise: `freemapper permits` lehnt ein Gebiet in Spanien ab.
-- Beispielkarten zeigen die [Altstadt von Segovia und den Wald über Cercedilla](../../examples/README.md#spanien).
+- Beispielkarten zeigen die [Altstadt von Segovia und den Wald über Cercedilla](../../examples/README.de.md#spanien).
 
 Das Kartengebiet muss vollständig in Spanien liegen. Die Quellenangaben nennen das IGN, OpenStreetMap und jedes
 Kataster, aus dem Gebäude gespeichert wurden. Die [Quellenreferenz](../regions/spain-reference.md) nennt Adressen und
@@ -2571,7 +2571,7 @@ Besonderheiten der Daten:
   lässt freemapper aus, weil eine Fläche von 1 ha mit ihren Rändern zu grob wäre.
 - Es gibt kein Oberflächenmodell und noch keine Punktwolken und Genehmigungshinweise: `freemapper permits` lehnt ein
   Gebiet in Portugal ab.
-- Beispielkarten zeigen die [Oberstadt von Coimbra und die Serra de Sintra](../../examples/README.md#portugal).
+- Beispielkarten zeigen die [Oberstadt von Coimbra und die Serra de Sintra](../../examples/README.de.md#portugal).
 
 Das Kartengebiet muss vollständig in Portugal liegen. Der Umriss folgt der Grenze grob; ein Gebiet nahe der Grenze
 zu Spanien berührt beide Länder und wird abgelehnt. Quellenangabe: „Fonte: Direção-Geral do Território (DGT), CC BY
@@ -2619,7 +2619,7 @@ Grenzen und Lücken:
 - Eine Karte in Niedersachsen oder Nordrhein-Westfalen an der Grenze fragt auch das Kataster der Niederlande, und
   die Raster enden an der Grenze (die Karte sagt das in einer Warnung).
 - Die BGT antwortet nur mit aktuellen Objekten; freemapper fragt in Grad, weil der Dienst kein UTM 31 kennt.
-- Beispielkarten: eine Sprintkarte in Utrecht und eine Waldkarte in den Kaapse Bossen, siehe [Beispielübersicht](../../examples/README.md#niederlande).
+- Beispielkarten: eine Sprintkarte in Utrecht und eine Waldkarte in den Kaapse Bossen, siehe [Beispielübersicht](../../examples/README.de.md#niederlande).
 
 Das Kartengebiet muss vollständig in den Niederlanden liegen. Der Umriss ist die Landesgrenze des Kadasters,
 vereinfacht auf etwa 25 m. Quellenangabe: „Bron: PDOK (Kadaster, Rijkswaterstaat, Beeldmateriaal Nederland)“ mit dem
@@ -2686,7 +2686,7 @@ Quellenangabe: „Kilde: Styrelsen for Dataforsyning og Infrastruktur (SDFI)“ 
 OpenStreetMap contributors, ODbL“. Die Daten stehen unter den „Vilkår for brug af frie geografiske data“ der SDFI
 (Stand November 2022): Sie dürfen kommerziell und nicht kommerziell genutzt werden, die Quelle muss genannt werden, und
 die Nutzung darf nicht so wirken, als billige oder empfehle die Behörde sie. Beispielkarten zeigen
-[Christianshavn in Kopenhagen und den Himmelbjerget](../../examples/README.md#dänemark). Die
+[Christianshavn in Kopenhagen und den Himmelbjerget](../../examples/README.de.md#dänemark). Die
 [Quellenreferenz](../regions/denmark-reference.md) nennt die Dienste (ADR 0270).
 
 ### Belgien
@@ -2763,11 +2763,14 @@ einmal den OpenStreetMap-Auszug Nordost-Italiens (etwa 630 MB). Eine Karte liegt
 - **Gebäude, Straßen, Wege und Landnutzung** aus OpenStreetMap.
 - Gebäude, Rodungen und Wege, die seit 2014/2015 neu sind, fehlen in Höhenmodellen und Luftbild.
 - **Vegetation** aus den Laser-Punktwolken derselben Befliegung (unbelaubt), je km² etwa 40 MB.
-- Noch keine Genehmigungshinweise. Südtirol wird noch nicht unterstützt.
+- **Genehmigungshinweise** nennen Natura-2000-Gebiete, Naturparks, den Nationalpark und Reservate der Provinz,
+  geschützte Bauten und Stätten und die Gemeinden (`siatservices.provincia.tn.it`, `siat.provincia.tn.it`). Die
+  Provinz hat noch nicht alle Bindungen kartiert; örtliche Reservate und die Waldeigentümer fehlen.
+- Südtirol wird noch nicht unterstützt.
 - Das Kartengebiet muss vollständig im Trentino liegen.
 
 Quellenangabe: „© Provincia autonoma di Trento (CC BY 4.0)“ mit dem Tag des Abrufs und „© OpenStreetMap contributors,
-ODbL“. Die [Quellenreferenz](../regions/italy-reference.md) nennt die Dienste (ADR 0326).
+ODbL“. Die [Quellenreferenz](../regions/italy-reference.md) nennt die Dienste (ADR 0326, 0334).
 
 ### Norwegen
 
@@ -2802,7 +2805,7 @@ Grenzen und Lücken:
 - Das Kartengebiet muss vollständig in Norwegen liegen.
 
 Quellenangabe: „Kilde: Kartverket (CC BY 4.0)“ mit dem Tag des Abrufs und „© OpenStreetMap contributors, ODbL“. Beispielkarten
-zeigen [Bergen und die Nordmarka bei Sognsvann](../../examples/README.md#norwegen). Die
+zeigen [Bergen und die Nordmarka bei Sognsvann](../../examples/README.de.md#norwegen). Die
 [Quellenreferenz](../regions/norway-reference.md) nennt die Dienste (ADR 0274).
 
 ### Finnland
@@ -2857,7 +2860,7 @@ Grenzen und Lücken:
 
 Quellenangabe: „Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0)“ mit dem Tag des Abrufs und „© OpenStreetMap
 contributors, ODbL“. Der NLS hat den Wortlaut nicht bestätigt. Die [Quellenreferenz](../regions/finland-reference.md)
-nennt die Dienste (ADR 0276, 0277, 0278, 0279). Beispiele: [Porvoo](../../examples/finland-porvoo-sprint/) (Sprint) und [Nuuksio](../../examples/finland-nuuksio-forest/) (Wald), siehe [Beispielübersicht](../../examples/README.md#finnland).
+nennt die Dienste (ADR 0276, 0277, 0278, 0279). Beispiele: [Porvoo](../../examples/finland-porvoo-sprint/) (Sprint) und [Nuuksio](../../examples/finland-nuuksio-forest/) (Wald), siehe [Beispielübersicht](../../examples/README.de.md#finnland).
 
 ### Estland
 
@@ -2899,7 +2902,7 @@ nicht in diesen Daten (ADR 0323).
 Quellenangabe: „Republic of Estonia Land and Spatial Development Board“ mit den Daten und ihrem Datum, in
 `ATTRIBUTION.txt` zusätzlich die [Lizenz](https://geoportaal.maaruum.ee/opendata-licence); dazu
 „© OpenStreetMap contributors, ODbL“. Geben Sie die Karte weiter, geben Sie den Lizenzlink mit. Die
-[Quellenreferenz](../regions/estonia-reference.md) nennt die Dienste (ADR 0304, ADR 0312). Beispiele: [Tartu](../../examples/estonia-tartu-sprint/) (Sprint) und [Taevaskoja](../../examples/estonia-taevaskoja-forest/) (Wald), siehe [Beispielübersicht](../../examples/README.md#estland).
+[Quellenreferenz](../regions/estonia-reference.md) nennt die Dienste (ADR 0304, ADR 0312). Beispiele: [Tartu](../../examples/estonia-tartu-sprint/) (Sprint) und [Taevaskoja](../../examples/estonia-taevaskoja-forest/) (Wald), siehe [Beispielübersicht](../../examples/README.de.md#estland).
 
 ### Großbritannien
 
@@ -2910,7 +2913,7 @@ Remote Sensing Portal: zuerst die 0,5-m-Kacheln des Scottish Land LiDAR Programm
 Befliegungen mit 0,5 oder 1 m. OSTN15 richtet das Gelände an OpenStreetMap aus. Eine Karte über die Grenze zwischen England und Wales oder zwischen England und Schottland liest das LiDAR beider Seiten. Wo LiDAR
 fehlt, auch in einem Teil der Karte, füllt OS Terrain 50 die Höhen, und eine Warnung nennt den Anteil. Das 50-m-Archiv
 belegt rund 162 MB im Cache und wird einmal geladen. Luftbilder sind nicht eingebunden.
-Siehe die [britischen Beispielkarten](../../examples/README.md#england) und die
+Siehe die [britischen Beispielkarten](../../examples/README.de.md#england) und die
 [Quellenreferenz](../regions/great-britain-reference.md).
 
 England nutzt die Geofabrik-Auszüge der Grafschaften, Schottland und Wales jeweils den
@@ -2949,7 +2952,7 @@ meiste von 2010); dort gibt es kein nDSM.
 
 Es gibt kein Luftbild. Die Genehmigungshinweise (Kapitel 12) nennen den Council, die Schutzgebiete der Northern
 Ireland Environment Agency und die Denkmäler des Department for Communities. Das Kartengebiet muss ganz in Nordirland
-liegen (ADR 0248). Beispielkarten zeigen [Armagh und Belvoir Park Forest](../../examples/README.md#nordirland);
+liegen (ADR 0248). Beispielkarten zeigen [Armagh und Belvoir Park Forest](../../examples/README.de.md#nordirland);
 die [Quellenreferenz](../regions/northern-ireland-reference.md) nennt Dienste, Lizenzen und bekannte Lücken.
 
 #### Genehmigungshinweise in Nordirland
@@ -3238,7 +3241,7 @@ gedacht. Die erzeugte OCAD-Datei bearbeitet man mobil stattdessen mit der OCAD A
 
 1. Installieren Sie OpenOrienteering Mapper. Die [Downloads von OOM](https://github.com/OpenOrienteering/mapper/releases/latest) enthalten Dateien für Android; auf
    fast alle Tablets passt die mit `Android-arm64-v8a.apk` am Ende.
-2. Öffnen Sie auf dem Tablet [freemapper.de/app](https://freemapper.de/app/), laden Sie die APK-Datei der App
+2. Öffnen Sie auf dem Tablet [freemapper.de/de/app](https://freemapper.de/de/app/), laden Sie die APK-Datei der App
    freemapper-transfer und tippen Sie sie an. Beim ersten Mal fragt Android, ob der Browser Apps installieren darf.
 3. Starten Sie die App, tippen Sie auf „Ordner wählen“ und öffnen Sie den Ordner `OOMapper`. Gibt es ihn noch nicht, legen
    Sie ihn dort an. Bestätigen Sie mit „Diesen Ordner verwenden“ und „Zulassen“.

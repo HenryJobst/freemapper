@@ -78,6 +78,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0324](0324-a-country-adapter-is-a-shell-and-what-is-its-own.md) | A country adapter is a shell and what is its own | Accepted | 2026-12-31 |
 | [0330](0330-land-use-classes-as-an-enum.md) | The engine compares land use by class | Accepted | 2027-01-01 |
 | [0331](0331-one-definition-of-a-closed-map-object.md) | One definition of a closed map object | Accepted | 2027-01-01 |
+| [0334](0334-trentino-permit-notes-from-the-province.md) | Trentino permit notes from the data of the province | Accepted, extends ADR 0326 | 2027-01-01 |
 | [0332](0332-symbol-codes-in-one-module.md) | One constant for each symbol code | Accepted | 2027-01-01 |
 | [0329](0329-one-definition-of-the-small-geometry-helpers.md) | One definition of the small geometry helpers, with hypot and with sqrt | Accepted | 2027-01-01 |
 | [0328](0328-tag-keys-in-one-module.md) | The tag keys of map objects live in one module | Accepted | 2027-01-01 |
@@ -378,3 +379,5 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0194](0194-poland-cemeteries-on-bi-parcels-from-bdot10k.md) | Cemeteries on `Bi` parcels from BDOT10k | Accepted, extends ADR 0192 | 2026-11-24 |
 | [0193](0193-poland-every-gmina-in-the-permit-hints.md) | Every gmina of the map area in the Polish permit hints | Accepted, extends ADR 0183 | 2026-11-24 |
 | [0192](0192-poland-recreation-land-bz-and-other-built-up-bi.md) | Recreation land (`Bz`) and other built-up land (`Bi`) in the Polish land use | Accepted, extends ADR 0171 | 2026-11-24 |
+| [0333](0333-english-first.md) | English is the first language of the repositories and the website | Accepted | 2027-01-01 |
+| [0334](0334-region-box-type.md) | The region box has its own type | Accepted | 2027-01-01 |

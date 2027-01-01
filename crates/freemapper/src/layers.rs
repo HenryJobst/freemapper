@@ -4,6 +4,7 @@
 //! MCP server and the CLI).
 
 use crate::note::note;
+use freemapper_adapter_api::geometry::RegionBox;
 use std::path::Path;
 
 use chrono::NaiveDate;
@@ -120,7 +121,7 @@ pub fn manual_raster_downloads(
 
 /// The tiles a map of `bbox` uses, on the grid of its raster region, and the grid size in km.
 /// None for a region whose rasters are fetched per area.
-fn area_tiles(bbox: &BoundingBox) -> (Vec<TileId>, u32) {
+fn area_tiles(bbox: &RegionBox) -> (Vec<TileId>, u32) {
     let provider = raster_region_in(registry(), bbox)
         .and_then(|adapter| adapter.rasters())
         .map(|backend| backend.provider());
@@ -140,7 +141,7 @@ fn area_tiles(bbox: &BoundingBox) -> (Vec<TileId>, u32) {
 /// `bbox` is the map area plus buffer in EPSG:25833, `map_bbox` the same in the map's CRS.
 /// `point_clouds`: the project asks for the vegetation, so its point clouds count.
 pub(crate) fn estimate_area(
-    bbox: &BoundingBox,
+    bbox: &RegionBox,
     map_bbox: &BoundingBox,
     cache: &Cache,
     today: NaiveDate,
@@ -149,7 +150,7 @@ pub(crate) fn estimate_area(
 ) -> DownloadEstimate {
     let (tiles, _) = area_tiles(bbox);
     let area = EstimateArea {
-        bbox_25833: *bbox,
+        region_bbox: *bbox,
         map_bbox: *map_bbox,
         today,
     };
@@ -200,7 +201,7 @@ pub(crate) fn estimate_area(
         for set in adapter.extras() {
             let estimate = &set.info().estimate;
             items.push(per_km2_item(
-                bbox,
+                &bbox.get(),
                 estimate.what,
                 estimate.megabytes_per_km2,
                 Part::ExtraSets,
@@ -209,7 +210,7 @@ pub(crate) fn estimate_area(
         for template in adapter.templates() {
             let estimate = &template.info().estimate;
             items.push(per_km2_item(
-                bbox,
+                &bbox.get(),
                 estimate.what,
                 estimate.megabytes_per_km2,
                 Part::K5,
@@ -221,7 +222,7 @@ pub(crate) fn estimate_area(
     let serves = |model| nas_services.iter().any(|service| service.model == model);
     if serves(NasModel::Alkis) {
         items.push(per_km2_item(
-            bbox,
+            &bbox.get(),
             NAS_LAYERS_ITEM,
             NAS_MB_PER_KM2,
             Part::StateLayers,
@@ -229,7 +230,7 @@ pub(crate) fn estimate_area(
     }
     if serves(NasModel::BasisDlm) {
         items.push(per_km2_item(
-            bbox,
+            &bbox.get(),
             DLM_LAYERS_ITEM,
             DLM_MB_PER_KM2,
             Part::StateLayers,
@@ -237,7 +238,7 @@ pub(crate) fn estimate_area(
     }
     if !crate::sources::trees::tree_datasets_for(bbox).is_empty() {
         items.push(per_km2_item(
-            bbox,
+            &bbox.get(),
             TREE_LAYERS_ITEM,
             TREES_MB_PER_KM2,
             Part::StateLayers,
@@ -258,7 +259,7 @@ pub(crate) fn estimate_area(
 
 /// Takes out of `estimate` what a project of open sources only does not download in the region
 /// of `bbox` (ADR 0292).
-pub(crate) fn leave_out_restricted(estimate: &mut DownloadEstimate, bbox: &BoundingBox) {
+pub(crate) fn leave_out_restricted(estimate: &mut DownloadEstimate, bbox: &RegionBox) {
     let Some(adapter) = raster_region_in(registry(), bbox) else {
         return;
     };
@@ -315,7 +316,7 @@ pub fn preview_area(
     today: NaiveDate,
     open_sources_only: bool,
 ) -> AreaPreview {
-    let bbox = area.projected_bbox().buffered(buffer_m);
+    let bbox = RegionBox::in_region_crs(area.projected_bbox().buffered(buffer_m));
     // The size counts in the map's CRS, where the templates are built.
     let map_bbox = area.projected_bbox_in(map_crs(&bbox)).buffered(buffer_m);
     let check = check_map_area(area, buffer_m).and_then(|()| check_size(&map_bbox));
@@ -596,6 +597,7 @@ fn small_png(image: &image::DynamicImage, max_px: u32) -> Result<Vec<u8>, Projec
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper_adapter_api::geometry::RegionBox;
 
     /// The item of Berlin's K5 template, as its adapter words it.
     const BERLIN_K5_ITEM: &str = "Berlin K5 map (1:5000) template";
@@ -1238,7 +1240,7 @@ mod tests {
         .unwrap();
         let region_bbox = area.projected_bbox().buffered(20.0);
         assert_eq!(
-            raster_region(&region_bbox),
+            raster_region(&RegionBox::in_region_crs(region_bbox)),
             Some(regions::RHEINLAND_PFALZ),
             "the centre lies in RP"
         );
@@ -1881,7 +1883,14 @@ mod tests {
             max_n: 5_821_000.0,
         };
         let km2 = 1.5;
-        let estimate = estimate_area(&mitte, &mitte, &cache, today(), false, false);
+        let estimate = estimate_area(
+            &RegionBox::in_region_crs(mitte),
+            &mitte,
+            &cache,
+            today(),
+            false,
+            false,
+        );
         let find = |what: &str| estimate.items.iter().find(|i| i.what == what).cloned();
         // +12 MB per km² for the vector layers (4 plus-1 layers, 5 street survey and point
         // layers, 3 building heights; the centre), +15 MB per km² for the K5 template (live runs
@@ -1913,7 +1922,14 @@ mod tests {
             max_e: 422_000.0,
             max_n: 5_822_000.0,
         };
-        let estimate = estimate_area(&strausberg, &strausberg, &cache, today(), false, false);
+        let estimate = estimate_area(
+            &RegionBox::in_region_crs(strausberg),
+            &strausberg,
+            &cache,
+            today(),
+            false,
+            false,
+        );
         assert!(
             estimate
                 .items
@@ -1934,7 +1950,14 @@ mod tests {
         .unwrap();
         let region = area.projected_bbox();
         let map = area.projected_bbox_in(crate::crs::Crs::Utm32);
-        let estimate = estimate_area(&region, &map, &cache, today(), false, false);
+        let estimate = estimate_area(
+            &RegionBox::in_region_crs(region),
+            &map,
+            &cache,
+            today(),
+            false,
+            false,
+        );
         assert!(estimate.items.iter().all(|i| i.what != NAS_LAYERS_ITEM));
         let dlm = estimate
             .items
@@ -1954,8 +1977,16 @@ mod tests {
     fn nas_estimate_and_disk_part() {
         let cache_dir = tempfile::tempdir().unwrap();
         let cache = Cache::new(cache_dir.path().to_path_buf());
-        let estimate_of =
-            |bbox: &BoundingBox| estimate_area(bbox, bbox, &cache, today(), false, false);
+        let estimate_of = |bbox: &BoundingBox| {
+            estimate_area(
+                &RegionBox::in_region_crs(*bbox),
+                bbox,
+                &cache,
+                today(),
+                false,
+                false,
+            )
+        };
         let strausberg = BoundingBox {
             min_e: 421_000.0,
             min_n: 5_821_000.0,
@@ -2013,8 +2044,16 @@ mod tests {
     fn trees_estimate() {
         let cache_dir = tempfile::tempdir().unwrap();
         let cache = Cache::new(cache_dir.path().to_path_buf());
-        let estimate_of =
-            |bbox: &BoundingBox| estimate_area(bbox, bbox, &cache, today(), false, false);
+        let estimate_of = |bbox: &BoundingBox| {
+            estimate_area(
+                &RegionBox::in_region_crs(*bbox),
+                bbox,
+                &cache,
+                today(),
+                false,
+                false,
+            )
+        };
         let item = |estimate: &DownloadEstimate| {
             estimate
                 .items

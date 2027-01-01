@@ -402,6 +402,7 @@ pub(crate) mod tests {
     use freemapper_adapter_api::cache::CacheDir;
     use freemapper_adapter_api::error::AdapterError;
     use freemapper_adapter_api::fetch::FetchMode;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::project::{RasterProject, RasterRecords};
     use freemapper_adapter_api::records::{NdsmRecord, TileRecord, WcsRecord, WmsRecord};
     use freemapper_adapter_api::registry::Registry;
@@ -436,8 +437,8 @@ pub(crate) mod tests {
         fn dir(&self) -> &Path {
             &self.dir
         }
-        fn region_bbox(&self) -> BoundingBox {
-            self.bbox
+        fn region_bbox(&self) -> RegionBox {
+            RegionBox::in_region_crs(self.bbox)
         }
         fn crs(&self) -> Crs {
             Crs::Utm29
@@ -740,7 +741,7 @@ pub(crate) mod tests {
         let estimate = |scene: &Scene| {
             DgtRasters::new().estimate(
                 &EstimateArea {
-                    bbox_25833: scene.project.bbox,
+                    region_bbox: RegionBox::in_region_crs(scene.project.bbox),
                     map_bbox: scene.project.bbox,
                     today: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
                 },
@@ -875,7 +876,7 @@ pub(crate) mod tests {
         };
         let items = DgtRasters::new().estimate(
             &EstimateArea {
-                bbox_25833: bbox,
+                region_bbox: RegionBox::in_region_crs(bbox),
                 map_bbox: bbox,
                 today: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
             },

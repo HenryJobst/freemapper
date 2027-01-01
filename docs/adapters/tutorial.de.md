@@ -2,7 +2,7 @@
 
 Sie bauen einen Ordner-Adapter für eine erfundene Region, „Elbaue“, ein Stück Land um Dessau, und haben am
 Ende eine Prüfung, die besteht, und echte Daten von echten Servern. Das dauert etwa zwanzig Minuten. Englisch:
-[tutorial.en.md](tutorial.en.md).
+[tutorial.md](tutorial.md).
 
 Die Region ist erfunden, die Dienste sind es nicht: Es sind die offenen Dienste von Sachsen-Anhalt, damit jede
 Anfrage in diesem Tutorial eine Antwort bekommt. Sachsen-Anhalt ist in freemapper schon eingebaut. Die Prüfung

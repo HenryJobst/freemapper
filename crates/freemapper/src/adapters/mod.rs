@@ -412,6 +412,7 @@ pub(crate) mod test_support {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper_adapter_api::geometry::RegionBox;
 
     /// The shipped text of a state is its own, found by its id; an adapter that code declares or
     /// an id nobody has has none.
@@ -568,10 +569,16 @@ mod tests {
             max_e: 411_200.0,
             max_n: 5_656_700.0,
         };
-        assert_eq!(alkis_nas::nas_services_for(&sanssouci).len(), 1);
-        assert_eq!(trees::tree_datasets_for(&sanssouci).len(), 1);
-        assert!(alkis_nas::nas_services_for(&zwinger).is_empty());
-        assert!(trees::tree_datasets_for(&zwinger).is_empty());
+        assert_eq!(
+            alkis_nas::nas_services_for(&RegionBox::in_region_crs(sanssouci)).len(),
+            1
+        );
+        assert_eq!(
+            trees::tree_datasets_for(&RegionBox::in_region_crs(sanssouci)).len(),
+            1
+        );
+        assert!(alkis_nas::nas_services_for(&RegionBox::in_region_crs(zwinger)).is_empty());
+        assert!(trees::tree_datasets_for(&RegionBox::in_region_crs(zwinger)).is_empty());
         // The market square of Bremen (EPSG:25833): its own service, asked in zone 32.
         let market = BoundingBox {
             min_e: 85_100.0,
@@ -579,11 +586,11 @@ mod tests {
             max_e: 85_600.0,
             max_n: 5_898_900.0,
         };
-        let services = alkis_nas::nas_services_for(&market);
+        let services = alkis_nas::nas_services_for(&RegionBox::in_region_crs(market));
         assert_eq!(services.len(), 1);
         assert_eq!(services[0].name, "GeoBremen ALKIS (NAS)");
         assert_eq!(services[0].crs, crate::crs::Crs::Utm32);
-        assert!(trees::tree_datasets_for(&market).is_empty());
+        assert!(trees::tree_datasets_for(&RegionBox::in_region_crs(market)).is_empty());
     }
 
     /// Each built-in adapter is held to the hosts of its own manifest, not to those of

@@ -361,7 +361,7 @@ fn a_manifest_names_zone_32_or_33_and_no_other() {
     }
     // The reference says the same in both languages.
     for (file, words) in [
-        ("manifest-v1.en.md", "A map is in 25832 or 25833"),
+        ("manifest-v1.md", "A map is in 25832 or 25833"),
         ("manifest-v1.de.md", "Eine Karte liegt in 25832 oder 25833"),
     ] {
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -389,7 +389,7 @@ fn a_feature_type_has_no_space_and_a_field_may_have_one() {
     assert!(hessen.contains("x_field = \"ETRS 89 Rechtswert\""));
     parse(&hessen, Path::new("hessen")).unwrap();
     // The reference names both rules.
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/adapters/manifest-v1.en.md");
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/adapters/manifest-v1.md");
     let reference = std::fs::read_to_string(path).unwrap();
     assert!(
         reference.contains("single spaces inside"),

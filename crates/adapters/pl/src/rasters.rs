@@ -593,7 +593,7 @@ impl RasterBackend for PolskaRasters {
     /// of the size of a sheet that the area touches: an upper bound, never less than one square
     /// of each product.
     fn estimate(&self, area: &EstimateArea, _env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        let Some(pl) = area_in_pl1992(Crs::Utm33, &area.bbox_25833) else {
+        let Some(pl) = area_in_pl1992(Crs::Utm33, &area.region_bbox.get()) else {
             return Vec::new();
         };
         let n = squares_under(&pl);
@@ -626,6 +626,7 @@ mod tests {
     use crate::sheets::SheetSource;
     use chrono::NaiveDate;
     use freemapper_adapter_api::cache::CacheDir;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::project::RasterRecords;
     use freemapper_adapter_api::records::{NdsmRecord, TileRecord};
     use freemapper_adapter_api::registry::Registry;
@@ -789,8 +790,8 @@ mod tests {
             &self.dir
         }
 
-        fn region_bbox(&self) -> BoundingBox {
-            area(10.0)
+        fn region_bbox(&self) -> RegionBox {
+            RegionBox::in_region_crs(area(10.0))
         }
 
         fn crs(&self) -> Crs {
@@ -1218,7 +1219,7 @@ mod tests {
         let map = area(200.0);
         let items = backend.estimate(
             &EstimateArea {
-                bbox_25833: map,
+                region_bbox: RegionBox::in_region_crs(map),
                 map_bbox: map,
                 today: NaiveDate::from_ymd_opt(2026, 11, 20).unwrap(),
             },

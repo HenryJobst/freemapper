@@ -192,6 +192,7 @@ impl Registry {
 
 #[cfg(test)]
 mod tests {
+    use crate::geometry::RegionBox;
     /// A factory that answers every config with `message`: enough to see how the registry
     /// asks it.
     fn failing(message: &'static str) -> RasterFactory {
@@ -458,7 +459,10 @@ mod tests {
             max_e: 1.0,
             max_n: 1.0,
         };
-        let area = crate::alkis::FetchArea::new(anywhere, freemapper_georef::crs::Crs::Utm33);
+        let area = crate::alkis::FetchArea::new(
+            RegionBox::in_region_crs(anywhere),
+            freemapper_georef::crs::Crs::Utm33,
+        );
         assert!(!plain("anywhere").buildings_from_osm_in(&area));
     }
 

@@ -189,6 +189,7 @@ pub fn register(registry: &mut Registry) -> Result<(), DuplicateAdapter> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::records::AdapterId;
     use geo::Contains;
     use geo_types::Point;
@@ -419,7 +420,7 @@ mod tests {
         use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
         let items = portugal.estimate(
             &EstimateArea {
-                bbox_25833: bbox,
+                region_bbox: RegionBox::in_region_crs(bbox),
                 map_bbox: bbox,
                 today: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
             },

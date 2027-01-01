@@ -321,7 +321,7 @@ fn fetch_rasters(
     let cache = env.cache;
     let tiles = raster_tiles(
         env,
-        bbox,
+        &project.region_bbox(),
         TileProvider::GeoSn.id(),
         "GeoSN",
         Product::SaxonyDtm.grid_km(),

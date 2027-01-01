@@ -209,6 +209,7 @@ mod tests {
     use chrono::NaiveDate;
     use freemapper_adapter_api::adapter::RegionAdapter;
     use freemapper_adapter_api::credit::{AlkisUse, UsedSources};
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::registry::Registry;
     use freemapper_georef::crs::{Crs, LatLon};
     use geo::Contains;
@@ -364,7 +365,7 @@ mod tests {
         let cache = freemapper_adapter_api::cache::CacheDir::new(scratch.path().join("cache"));
         let items = adapter.estimate(
             &freemapper_adapter_api::estimate::EstimateArea {
-                bbox_25833: bbox,
+                region_bbox: RegionBox::in_region_crs(bbox),
                 map_bbox: bbox,
                 today: NaiveDate::from_ymd_opt(2026, 11, 27).unwrap(),
             },

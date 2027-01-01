@@ -18,6 +18,7 @@ use freemapper::area::MapArea;
 use freemapper::fetch::{Cache, FetchMode, Fetcher, HttpFetcher};
 use freemapper::project::{MapKind, ProjectFile, fetch_project_sources, init_project};
 use freemapper::sources::osm::{extracts_for, parse_state_date};
+use freemapper::sources::region::RegionBox;
 use freemapper_manifest::ManifestError;
 use freemapper_manifest::check::{Checked, check_folder, covers};
 use freemapper_manifest::loader::Loaded;
@@ -406,7 +407,7 @@ fn rows(
 }
 
 /// Asks Geofabrik for the state of each OSM extract a map of `bbox` (EPSG:25833) reads.
-fn osm_rows(fetcher: &dyn Fetcher, bbox: &freemapper::crs::BoundingBox) -> Vec<Row> {
+fn osm_rows(fetcher: &dyn Fetcher, bbox: &RegionBox) -> Vec<Row> {
     extracts_for(bbox, &mut |_| {})
         .into_iter()
         .map(|extract| {
@@ -481,12 +482,14 @@ fn live(checked: Checked, live_box: &LiveBox, cache: &Cache) -> Result<Live, Can
     }
     // What the fetch stored before it ended, with or without an error.
     let project = ProjectFile::load(&dir).ok();
-    let asked_trees: Vec<String> = freemapper::sources::trees::tree_datasets_for(&bbox)
-        .into_iter()
-        .map(|dataset| dataset.id.to_string())
-        .collect();
+    let asked_trees: Vec<String> =
+        freemapper::sources::trees::tree_datasets_for(&RegionBox::in_region_crs(bbox))
+            .into_iter()
+            .map(|dataset| dataset.id.to_string())
+            .collect();
     live.rows = rows(adapter, project.as_ref(), failure, &asked_trees);
-    live.rows.extend(osm_rows(&fetcher, &bbox));
+    live.rows
+        .extend(osm_rows(&fetcher, &RegionBox::in_region_crs(bbox)));
     Ok(live)
 }
 

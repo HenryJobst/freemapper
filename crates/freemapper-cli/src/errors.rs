@@ -1340,6 +1340,6 @@ mod tests {
         assert!(!lost.contains("freemapper.de"), "{lost}");
         let busy = http("http status: 503").localize(&de());
         assert!(busy.contains("überlastet"), "{busy}");
-        assert!(busy.contains("https://freemapper.de/"), "{busy}");
+        assert!(busy.contains("https://freemapper.de/de/"), "{busy}");
     }
 }

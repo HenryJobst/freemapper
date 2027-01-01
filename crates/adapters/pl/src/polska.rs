@@ -505,6 +505,7 @@ mod tests {
     use chrono::NaiveDate;
     use freemapper_adapter_api::cache::CacheDir;
     use freemapper_adapter_api::fetch::FetchMode;
+    use freemapper_adapter_api::geometry::RegionBox;
     use freemapper_adapter_api::project::{RasterProject, RasterRecords};
     use freemapper_adapter_api::records::{NdsmRecord, TileRecord, WcsRecord, WmsRecord};
     use freemapper_adapter_api::testing::MapFetcher;
@@ -538,8 +539,8 @@ mod tests {
             &self.dir
         }
 
-        fn region_bbox(&self) -> BoundingBox {
-            area()
+        fn region_bbox(&self) -> RegionBox {
+            RegionBox::in_region_crs(area())
         }
 
         fn crs(&self) -> Crs {
@@ -575,7 +576,7 @@ mod tests {
         let cache = CacheDir::new(std::env::temp_dir().join("freemapper-pl-adapter-estimate"));
         let items = rasters.estimate(
             &EstimateArea {
-                bbox_25833: area(),
+                region_bbox: RegionBox::in_region_crs(area()),
                 map_bbox: area(),
                 today: NaiveDate::from_ymd_opt(2026, 11, 21).unwrap(),
             },
