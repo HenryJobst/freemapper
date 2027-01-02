@@ -15,7 +15,7 @@ use freemapper_adapter_api::fetch::{Fetcher, get_limited_with_retries};
 use freemapper_adapter_api::info::Country;
 use freemapper_adapter_api::permits::{
     AdminUnitLevel, FindingKind, PermitFinding, PermitSection, PermitSource, PermitSourceInfo,
-    ProtectedObjectKind, Wording,
+    Wording,
 };
 use freemapper_sources::geojson_page::{geometry_of, property, read_page, slim};
 use geo_types::Rect;
@@ -196,8 +196,8 @@ impl PermitSource for Nature {
 
     fn findings(&self, layer: &str, features: &[Value]) -> Vec<PermitFinding> {
         let kind = match layer {
-            "natura" => ProtectedObjectKind::Natura2000Ee,
-            "reserves" => ProtectedObjectKind::ProtectedAreaEe,
+            "natura" => crate::kinds::NATURA2000_EE,
+            "reserves" => crate::kinds::PROTECTED_AREA_EE,
             _ => return Vec::new(),
         };
         features
@@ -426,8 +426,8 @@ mod tests {
         assert_eq!(fetcher.log.borrow().len(), 6);
         let source = &sources()[0];
         for (layer, features, want) in [
-            ("natura", &layers[0], ProtectedObjectKind::Natura2000Ee),
-            ("reserves", &layers[1], ProtectedObjectKind::ProtectedAreaEe),
+            ("natura", &layers[0], crate::kinds::NATURA2000_EE),
+            ("reserves", &layers[1], crate::kinds::PROTECTED_AREA_EE),
         ] {
             match &source.findings(layer, features)[0].kind {
                 FindingKind::ProtectedObject { kind, name, .. } => {

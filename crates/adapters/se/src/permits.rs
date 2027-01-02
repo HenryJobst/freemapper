@@ -242,18 +242,18 @@ fn collect(
 /// The kind of a protection type of the register; `None` for a type the notes do not know.
 fn kind_of(protection: &str) -> Option<ProtectedObjectKind> {
     Some(match protection {
-        "Nationalpark" => ProtectedObjectKind::NationalParkSe,
+        "Nationalpark" => crate::kinds::NATIONAL_PARK_SE,
         // The old nature care area counts as a nature reserve under the Environmental Code.
-        "Naturreservat" | "Naturvårdsområde" => ProtectedObjectKind::NatureReserveSe,
-        "Kulturreservat" => ProtectedObjectKind::CultureReserveSe,
-        "Naturminne" => ProtectedObjectKind::NatureMonumentSe,
+        "Naturreservat" | "Naturvårdsområde" => crate::kinds::NATURE_RESERVE_SE,
+        "Kulturreservat" => crate::kinds::CULTURE_RESERVE_SE,
+        "Naturminne" => crate::kinds::NATURE_MONUMENT_SE,
         "Övrigt biotopskyddsområde" | "Biotopskyddsområde" => {
-            ProtectedObjectKind::BiotopeProtectionSe
+            crate::kinds::BIOTOPE_PROTECTION_SE
         }
-        "Djur- och växtskyddsområde" => ProtectedObjectKind::AnimalPlantProtectionSe,
-        "Landskapsbildsskyddsområde" => ProtectedObjectKind::LandscapeImageProtectionSe,
-        "Vattenskyddsområde" => ProtectedObjectKind::WaterProtectionAreaSe,
-        "Interimistiskt förbud" => ProtectedObjectKind::InterimBanSe,
+        "Djur- och växtskyddsområde" => crate::kinds::ANIMAL_PLANT_PROTECTION_SE,
+        "Landskapsbildsskyddsområde" => crate::kinds::LANDSCAPE_IMAGE_PROTECTION_SE,
+        "Vattenskyddsområde" => crate::kinds::WATER_PROTECTION_AREA_SE,
+        "Interimistiskt förbud" => crate::kinds::INTERIM_BAN_SE,
         _ => return None,
     })
 }
@@ -577,28 +577,25 @@ mod tests {
     #[test]
     fn every_type_of_the_register_has_a_kind() {
         let expected = BTreeMap::from([
-            ("Nationalpark", ProtectedObjectKind::NationalParkSe),
-            ("Naturreservat", ProtectedObjectKind::NatureReserveSe),
-            ("Naturvårdsområde", ProtectedObjectKind::NatureReserveSe),
-            ("Kulturreservat", ProtectedObjectKind::CultureReserveSe),
-            ("Naturminne", ProtectedObjectKind::NatureMonumentSe),
+            ("Nationalpark", crate::kinds::NATIONAL_PARK_SE),
+            ("Naturreservat", crate::kinds::NATURE_RESERVE_SE),
+            ("Naturvårdsområde", crate::kinds::NATURE_RESERVE_SE),
+            ("Kulturreservat", crate::kinds::CULTURE_RESERVE_SE),
+            ("Naturminne", crate::kinds::NATURE_MONUMENT_SE),
             (
                 "Övrigt biotopskyddsområde",
-                ProtectedObjectKind::BiotopeProtectionSe,
+                crate::kinds::BIOTOPE_PROTECTION_SE,
             ),
             (
                 "Djur- och växtskyddsområde",
-                ProtectedObjectKind::AnimalPlantProtectionSe,
+                crate::kinds::ANIMAL_PLANT_PROTECTION_SE,
             ),
             (
                 "Landskapsbildsskyddsområde",
-                ProtectedObjectKind::LandscapeImageProtectionSe,
+                crate::kinds::LANDSCAPE_IMAGE_PROTECTION_SE,
             ),
-            (
-                "Vattenskyddsområde",
-                ProtectedObjectKind::WaterProtectionAreaSe,
-            ),
-            ("Interimistiskt förbud", ProtectedObjectKind::InterimBanSe),
+            ("Vattenskyddsområde", crate::kinds::WATER_PROTECTION_AREA_SE),
+            ("Interimistiskt förbud", crate::kinds::INTERIM_BAN_SE),
         ]);
         for (protection, kind) in expected {
             assert_eq!(kind_of(protection), Some(kind), "{protection}");
@@ -622,7 +619,7 @@ mod tests {
                 name,
                 citation,
             } => {
-                assert_eq!(*kind, ProtectedObjectKind::NationalParkSe);
+                assert_eq!(*kind, crate::kinds::NATIONAL_PARK_SE);
                 assert_eq!(name.as_deref(), Some("Område 7"));
                 assert!(citation.is_none());
             }

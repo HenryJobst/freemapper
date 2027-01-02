@@ -16,8 +16,7 @@ use freemapper_adapter_api::error::FetchError;
 use freemapper_adapter_api::fetch::{Fetcher, get_limited_with_retries};
 use freemapper_adapter_api::info::Country;
 use freemapper_adapter_api::permits::{
-    FindingKind, PermitFinding, PermitSection, PermitSource, PermitSourceInfo, ProtectedObjectKind,
-    Wording,
+    FindingKind, PermitFinding, PermitSection, PermitSource, PermitSourceInfo, Wording,
 };
 use geo_types::Rect;
 use serde_json::Value;
@@ -240,8 +239,8 @@ impl PermitSource for Nature {
 
     fn findings(&self, layer: &str, features: &[Value]) -> Vec<PermitFinding> {
         let kind = match layer {
-            "natura" => ProtectedObjectKind::Natura2000Fi,
-            "reserves" => ProtectedObjectKind::ProtectedAreaFi,
+            "natura" => crate::kinds::NATURA2000_FI,
+            "reserves" => crate::kinds::PROTECTED_AREA_FI,
             _ => return Vec::new(),
         };
         features
@@ -471,7 +470,7 @@ mod tests {
         assert_eq!(natura.len(), 1);
         match &natura[0].kind {
             FindingKind::ProtectedObject { kind, name, .. } => {
-                assert_eq!(*kind, ProtectedObjectKind::Natura2000Fi);
+                assert_eq!(*kind, crate::kinds::NATURA2000_FI);
                 assert_eq!(name.as_deref(), Some("Vantaanjoki"));
             }
             other => panic!("{other:?}"),
@@ -486,7 +485,7 @@ mod tests {
         assert_eq!(reserves.len(), 1);
         match &reserves[0].kind {
             FindingKind::ProtectedObject { kind, name, .. } => {
-                assert_eq!(*kind, ProtectedObjectKind::ProtectedAreaFi);
+                assert_eq!(*kind, crate::kinds::PROTECTED_AREA_FI);
                 assert_eq!(name.as_deref(), Some("Annjalonin luonnonsuojelualue"));
             }
             other => panic!("{other:?}"),

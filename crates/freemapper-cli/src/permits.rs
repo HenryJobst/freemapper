@@ -861,11 +861,7 @@ fn forest_function_line(lang: &Lang, s: &Share<ForestFunctionEntry>) -> String {
 }
 
 fn object_kind(lang: &Lang, kind: ProtectedObjectKind) -> String {
-    t(
-        lang,
-        "permits-object-kind",
-        &[("kind", arg(serde_name(kind)))],
-    )
+    t(lang, "permits-object-kind", &[("kind", arg(kind.key()))])
 }
 
 fn object_line(lang: &Lang, o: &ProtectedObjectEntry) -> String {
@@ -1588,6 +1584,11 @@ fn used_ids() -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    /// A regional kind by its key, as `permits.json` holds it.
+    fn regional_kind(key: &str) -> ProtectedObjectKind {
+        serde_json::from_value(serde_json::Value::from(key)).unwrap()
+    }
+
     use super::*;
     use freemapper::permits::regional::AdminUnitLevel;
 
@@ -2299,29 +2300,29 @@ mod tests {
     #[test]
     fn every_czech_kind_has_a_label_in_every_language() {
         let terms = [
-            (ProtectedObjectKind::NationalParkCz, "národní park"),
+            (regional_kind("national-park-cz"), "národní park"),
             (
-                ProtectedObjectKind::ProtectedLandscapeAreaCz,
+                regional_kind("protected-landscape-area-cz"),
                 "chráněná krajinná oblast",
             ),
             (
-                ProtectedObjectKind::NationalNatureReserve,
+                regional_kind("national-nature-reserve"),
                 "národní přírodní rezervace",
             ),
             (
-                ProtectedObjectKind::NationalNatureMonument,
+                regional_kind("national-nature-monument"),
                 "národní přírodní památka",
             ),
-            (ProtectedObjectKind::NatureReserveCz, "přírodní rezervace"),
-            (ProtectedObjectKind::NatureMonumentCz, "přírodní památka"),
-            (ProtectedObjectKind::ProtectiveZoneCz, "ochranné pásmo"),
-            (ProtectedObjectKind::NatureZoneCz, "zóna ochrany přírody"),
+            (regional_kind("nature-reserve-cz"), "přírodní rezervace"),
+            (regional_kind("nature-monument-cz"), "přírodní památka"),
+            (regional_kind("protective-zone-cz"), "ochranné pásmo"),
+            (regional_kind("nature-zone-cz"), "zóna ochrany přírody"),
             (
-                ProtectedObjectKind::Natura2000HabitatsCz,
+                regional_kind("natura2000-habitats-cz"),
                 "evropsky významná lokalita",
             ),
-            (ProtectedObjectKind::Natura2000BirdsCz, "ptačí oblast"),
-            (ProtectedObjectKind::MemorialTree, "památný strom"),
+            (regional_kind("natura2000-birds-cz"), "ptačí oblast"),
+            (regional_kind("memorial-tree"), "památný strom"),
         ];
         for code in ALL_LANGUAGES {
             let lang = TEXTS.parse_lang_arg(code).unwrap();
@@ -2348,27 +2349,24 @@ mod tests {
     #[test]
     fn every_swedish_kind_has_a_label_in_every_language() {
         let terms = [
-            (ProtectedObjectKind::NationalParkSe, "nationalpark"),
-            (ProtectedObjectKind::NatureReserveSe, "naturreservat"),
-            (ProtectedObjectKind::CultureReserveSe, "kulturreservat"),
-            (ProtectedObjectKind::NatureMonumentSe, "naturminne"),
+            (regional_kind("national-park-se"), "nationalpark"),
+            (regional_kind("nature-reserve-se"), "naturreservat"),
+            (regional_kind("culture-reserve-se"), "kulturreservat"),
+            (regional_kind("nature-monument-se"), "naturminne"),
+            (regional_kind("biotope-protection-se"), "biotopskyddsområde"),
             (
-                ProtectedObjectKind::BiotopeProtectionSe,
-                "biotopskyddsområde",
-            ),
-            (
-                ProtectedObjectKind::AnimalPlantProtectionSe,
+                regional_kind("animal-plant-protection-se"),
                 "djur- och växtskyddsområde",
             ),
             (
-                ProtectedObjectKind::LandscapeImageProtectionSe,
+                regional_kind("landscape-image-protection-se"),
                 "landskapsbildsskyddsområde",
             ),
             (
-                ProtectedObjectKind::WaterProtectionAreaSe,
+                regional_kind("water-protection-area-se"),
                 "vattenskyddsområde",
             ),
-            (ProtectedObjectKind::InterimBanSe, "interimistiskt förbud"),
+            (regional_kind("interim-ban-se"), "interimistiskt förbud"),
         ];
         for code in ALL_LANGUAGES {
             let lang = TEXTS.parse_lang_arg(code).unwrap();
@@ -2442,13 +2440,13 @@ mod tests {
     #[test]
     fn every_swiss_kind_has_a_label_in_every_language() {
         let terms = [
-            (ProtectedObjectKind::NationalParkCh, "nationalpark"),
-            (ProtectedObjectKind::NatureParkCh, "naturpark"),
-            (ProtectedObjectKind::FederalInventoryCh, "bundesinventar"),
-            (ProtectedObjectKind::GameReserveCh, "jagdbanngebiet"),
-            (ProtectedObjectKind::ForestReserveCh, "waldreservat"),
-            (ProtectedObjectKind::EmeraldSiteCh, "smaragd-gebiet"),
-            (ProtectedObjectKind::WildlifeQuietZoneCh, "wildruhezone"),
+            (regional_kind("national-park-ch"), "nationalpark"),
+            (regional_kind("nature-park-ch"), "naturpark"),
+            (regional_kind("federal-inventory-ch"), "bundesinventar"),
+            (regional_kind("game-reserve-ch"), "jagdbanngebiet"),
+            (regional_kind("forest-reserve-ch"), "waldreservat"),
+            (regional_kind("emerald-site-ch"), "smaragd-gebiet"),
+            (regional_kind("wildlife-quiet-zone-ch"), "wildruhezone"),
         ];
         for code in ALL_LANGUAGES {
             let lang = TEXTS.parse_lang_arg(code).unwrap();
@@ -2534,7 +2532,7 @@ mod tests {
                 !text.contains('$') && !text.contains("{ "),
                 "{code}\n{text}"
             );
-            let label = object_kind(&lang, ProtectedObjectKind::Natura2000Dk);
+            let label = object_kind(&lang, regional_kind("natura2000-dk"));
             assert!(label.contains("Natura 2000"), "{code}: {label}");
             assert_ne!(
                 label,
@@ -2575,8 +2573,8 @@ mod tests {
                 !text.contains('$') && !text.contains("{ "),
                 "{code}\n{text}"
             );
-            let natura = object_kind(&lang, ProtectedObjectKind::Natura2000Fi);
-            let reserve = object_kind(&lang, ProtectedObjectKind::ProtectedAreaFi);
+            let natura = object_kind(&lang, regional_kind("natura2000-fi"));
+            let reserve = object_kind(&lang, regional_kind("protected-area-fi"));
             assert!(natura.contains("Natura 2000"), "{code}: {natura}");
             assert!(
                 reserve.to_lowercase().contains("luonnonsuojelualue"),
@@ -2623,8 +2621,8 @@ mod tests {
                 !text.contains('$') && !text.contains("{ "),
                 "{code}\n{text}"
             );
-            let natura = object_kind(&lang, ProtectedObjectKind::Natura2000Be);
-            let reserve = object_kind(&lang, ProtectedObjectKind::ProtectedAreaBe);
+            let natura = object_kind(&lang, regional_kind("natura2000-be"));
+            let reserve = object_kind(&lang, regional_kind("protected-area-be"));
             assert!(natura.contains("Natura 2000"), "{code}: {natura}");
             assert!(
                 reserve.to_lowercase().contains("natuurreservaat"),
@@ -2675,8 +2673,8 @@ mod tests {
                 !text.contains('$') && !text.contains("{ "),
                 "{code}\n{text}"
             );
-            let natura = object_kind(&lang, ProtectedObjectKind::Natura2000Ee);
-            let reserve = object_kind(&lang, ProtectedObjectKind::ProtectedAreaEe);
+            let natura = object_kind(&lang, regional_kind("natura2000-ee"));
+            let reserve = object_kind(&lang, regional_kind("protected-area-ee"));
             assert!(natura.contains("loodusala"), "{code}: {natura}");
             assert!(
                 reserve.to_lowercase().contains("kaitseala"),
@@ -2723,9 +2721,9 @@ mod tests {
                 "{code}\n{text}"
             );
             let labels = [
-                ProtectedObjectKind::Natura2000It,
-                ProtectedObjectKind::ParkTn,
-                ProtectedObjectKind::ReserveTn,
+                regional_kind("natura2000-it"),
+                regional_kind("park-tn"),
+                regional_kind("reserve-tn"),
             ]
             .map(|kind| object_kind(&lang, kind));
             assert!(labels[0].contains("ZSC"), "{code}: {labels:?}");
@@ -2764,7 +2762,7 @@ mod tests {
                 !text.contains('$') && !text.contains("{ "),
                 "{code}\n{text}"
             );
-            let label = object_kind(&lang, ProtectedObjectKind::ProtectedAreaNo);
+            let label = object_kind(&lang, regional_kind("protected-area-no"));
             assert!(label.contains("verneområde"), "{code}: {label}");
             assert_ne!(
                 label,
@@ -2807,7 +2805,7 @@ mod tests {
                 !text.contains('$') && !text.contains("{ "),
                 "{code}\n{text}"
             );
-            let label = object_kind(&lang, ProtectedObjectKind::Natura2000Nl);
+            let label = object_kind(&lang, regional_kind("natura2000-nl"));
             assert!(label.contains("Natura 2000"), "{code}: {label}");
             assert_ne!(
                 label,
@@ -2848,23 +2846,23 @@ mod tests {
     #[test]
     fn every_austrian_kind_has_a_label_in_every_language() {
         let terms = [
-            (ProtectedObjectKind::NationalParkAt, "nationalpark"),
-            (ProtectedObjectKind::NatureReserveAt, "naturschutzgebiet"),
+            (regional_kind("national-park-at"), "nationalpark"),
+            (regional_kind("nature-reserve-at"), "naturschutzgebiet"),
             (
-                ProtectedObjectKind::EuropeanProtectedAreaAt,
+                regional_kind("european-protected-area-at"),
                 "europaschutzgebiet",
             ),
             (
-                ProtectedObjectKind::LandscapeProtectionAt,
+                regional_kind("landscape-protection-at"),
                 "landschaftsschutzgebiet",
             ),
             (
-                ProtectedObjectKind::ProtectedLandscapePartAt,
+                regional_kind("protected-landscape-part-at"),
                 "landschaftsteil",
             ),
-            (ProtectedObjectKind::NatureParkAt, "naturpark"),
-            (ProtectedObjectKind::BiosphereReserveAt, "biosphärenpark"),
-            (ProtectedObjectKind::OtherProtectedAreaAt, "schutzgebiet"),
+            (regional_kind("nature-park-at"), "naturpark"),
+            (regional_kind("biosphere-reserve-at"), "biosphärenpark"),
+            (regional_kind("other-protected-area-at"), "schutzgebiet"),
         ];
         for code in ALL_LANGUAGES {
             let lang = TEXTS.parse_lang_arg(code).unwrap();
@@ -2914,43 +2912,40 @@ mod tests {
     #[test]
     fn every_french_kind_has_a_label_in_every_language() {
         let terms = [
-            (ProtectedObjectKind::NationalParkFr, "parc national"),
+            (regional_kind("national-park-fr"), "parc national"),
             (
-                ProtectedObjectKind::NationalNatureReserveFr,
+                regional_kind("national-nature-reserve-fr"),
                 "réserve naturelle nationale",
             ),
             (
-                ProtectedObjectKind::RegionalNatureReserveFr,
+                regional_kind("regional-nature-reserve-fr"),
                 "réserve naturelle régionale",
             ),
             (
-                ProtectedObjectKind::Natura2000HabitatsFr,
+                regional_kind("natura2000-habitats-fr"),
                 "zone spéciale de conservation",
             ),
             (
-                ProtectedObjectKind::Natura2000BirdsFr,
+                regional_kind("natura2000-birds-fr"),
                 "zone de protection spéciale",
             ),
-            (ProtectedObjectKind::Znieff1Fr, "znieff"),
-            (ProtectedObjectKind::Znieff2Fr, "znieff"),
+            (regional_kind("znieff1-fr"), "znieff"),
+            (regional_kind("znieff2-fr"), "znieff"),
             (
-                ProtectedObjectKind::BiotopeOrderFr,
+                regional_kind("biotope-order-fr"),
                 "arrêté de protection de biotope",
             ),
             (
-                ProtectedObjectKind::RegionalNatureParkFr,
+                regional_kind("regional-nature-park-fr"),
                 "parc naturel régional",
             ),
             (
-                ProtectedObjectKind::CoastalConservatoryFr,
+                regional_kind("coastal-conservatory-fr"),
                 "conservatoire du littoral",
             ),
-            (
-                ProtectedObjectKind::BiologicalReserveFr,
-                "réserve biologique",
-            ),
-            (ProtectedObjectKind::StateForestFr, "forêt domaniale"),
-            (ProtectedObjectKind::PublicForestFr, "régime forestier"),
+            (regional_kind("biological-reserve-fr"), "réserve biologique"),
+            (regional_kind("state-forest-fr"), "forêt domaniale"),
+            (regional_kind("public-forest-fr"), "régime forestier"),
         ];
         for code in ALL_LANGUAGES {
             let lang = TEXTS.parse_lang_arg(code).unwrap();

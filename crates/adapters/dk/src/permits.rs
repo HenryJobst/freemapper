@@ -16,8 +16,7 @@ use freemapper_adapter_api::error::FetchError;
 use freemapper_adapter_api::fetch::{Fetcher, get_limited_with_retries};
 use freemapper_adapter_api::info::Country;
 use freemapper_adapter_api::permits::{
-    FindingKind, PermitFinding, PermitSection, PermitSource, PermitSourceInfo, ProtectedObjectKind,
-    Wording,
+    FindingKind, PermitFinding, PermitSection, PermitSource, PermitSourceInfo, Wording,
 };
 use geo_types::Rect;
 use serde_json::Value;
@@ -196,7 +195,7 @@ impl PermitSource for Natura {
             .filter_map(|feature| {
                 Some(PermitFinding {
                     kind: FindingKind::ProtectedObject {
-                        kind: ProtectedObjectKind::Natura2000Dk,
+                        kind: crate::kinds::NATURA2000_DK,
                         name: property(feature, "Objektnavn"),
                         citation: None,
                     },
@@ -359,10 +358,10 @@ mod tests {
             assert!(matches!(
                 &found[0].kind,
                 FindingKind::ProtectedObject {
-                    kind: ProtectedObjectKind::Natura2000Dk,
+                    kind,
                     name: Some(name),
                     citation: None,
-                } if name == "Vestamager"
+                } if *kind == crate::kinds::NATURA2000_DK && name == "Vestamager"
             ));
         }
         assert!(source.findings("other", &[kept]).is_empty());

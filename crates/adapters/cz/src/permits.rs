@@ -135,28 +135,28 @@ const AOPK_LAYERS: [AopkLayer; 8] = [
         service: AOPK_NATURA,
         layer: 1,
         fields: "NAZEV,SITECODE",
-        kind: KindBy::Fixed(ProtectedObjectKind::Natura2000HabitatsCz),
+        kind: KindBy::Fixed(crate::kinds::NATURA2000_HABITATS_CZ),
     },
     AopkLayer {
         key: "natura-po",
         service: AOPK_NATURA,
         layer: 0,
         fields: "NAZEV,SITECODE",
-        kind: KindBy::Fixed(ProtectedObjectKind::Natura2000BirdsCz),
+        kind: KindBy::Fixed(crate::kinds::NATURA2000_BIRDS_CZ),
     },
     AopkLayer {
         key: "pamatne-stromy",
         service: AOPK_TREES,
         layer: 1,
         fields: "NAZEV,DRUH",
-        kind: KindBy::Fixed(ProtectedObjectKind::MemorialTree),
+        kind: KindBy::Fixed(crate::kinds::MEMORIAL_TREE),
     },
     AopkLayer {
         key: "pamatne-stromy-skupiny",
         service: AOPK_TREES,
         layer: 3,
         fields: "NAZEV",
-        kind: KindBy::Fixed(ProtectedObjectKind::MemorialTree),
+        kind: KindBy::Fixed(crate::kinds::MEMORIAL_TREE),
     },
 ];
 
@@ -360,32 +360,32 @@ fn object(by: KindBy, feature: &Value) -> Option<(ProtectedObjectKind, Option<St
     Some(match by {
         KindBy::SmallArea => (
             match category.as_deref()? {
-                "NPR" => ProtectedObjectKind::NationalNatureReserve,
-                "NPP" => ProtectedObjectKind::NationalNatureMonument,
-                "PR" => ProtectedObjectKind::NatureReserveCz,
-                "PP" => ProtectedObjectKind::NatureMonumentCz,
+                "NPR" => crate::kinds::NATIONAL_NATURE_RESERVE,
+                "NPP" => crate::kinds::NATIONAL_NATURE_MONUMENT,
+                "PR" => crate::kinds::NATURE_RESERVE_CZ,
+                "PP" => crate::kinds::NATURE_MONUMENT_CZ,
                 _ => return None,
             },
             name,
         ),
         KindBy::LargeArea => (
             match category.as_deref()? {
-                "NP" => ProtectedObjectKind::NationalParkCz,
-                "CHKO" => ProtectedObjectKind::ProtectedLandscapeAreaCz,
-                "OP" => ProtectedObjectKind::ProtectiveZoneCz,
+                "NP" => crate::kinds::NATIONAL_PARK_CZ,
+                "CHKO" => crate::kinds::PROTECTED_LANDSCAPE_AREA_CZ,
+                "OP" => crate::kinds::PROTECTIVE_ZONE_CZ,
                 _ => return None,
             },
             name,
         ),
         KindBy::ProtectiveZone => (
-            ProtectedObjectKind::ProtectiveZoneCz,
+            crate::kinds::PROTECTIVE_ZONE_CZ,
             match (name, property(feature, "KAT_ZCHU")) {
                 (Some(name), Some(category)) => Some(format!("{name} ({category})")),
                 (name, _) => name,
             },
         ),
         KindBy::Zone => (
-            ProtectedObjectKind::NatureZoneCz,
+            crate::kinds::NATURE_ZONE_CZ,
             match (category, name, property(feature, "ZONA")) {
                 (Some(category), Some(name), Some(zone)) => {
                     Some(format!("{category} {name}, zóna {zone}"))
@@ -772,29 +772,25 @@ mod tests {
         let expected = [
             (
                 "maloplosna",
-                ProtectedObjectKind::NationalNatureReserve,
+                crate::kinds::NATIONAL_NATURE_RESERVE,
                 "Adršpašsko-teplické skály",
             ),
             (
                 "ochranna-pasma",
-                ProtectedObjectKind::ProtectiveZoneCz,
+                crate::kinds::PROTECTIVE_ZONE_CZ,
                 "Křížová cesta (PR)",
             ),
             (
                 "velkoplosna",
-                ProtectedObjectKind::ProtectedLandscapeAreaCz,
+                crate::kinds::PROTECTED_LANDSCAPE_AREA_CZ,
                 "Broumovsko",
             ),
             (
                 "natura-evl",
-                ProtectedObjectKind::Natura2000HabitatsCz,
+                crate::kinds::NATURA2000_HABITATS_CZ,
                 "Adršpašsko-teplické skály",
             ),
-            (
-                "natura-po",
-                ProtectedObjectKind::Natura2000BirdsCz,
-                "Broumovsko",
-            ),
+            ("natura-po", crate::kinds::NATURA2000_BIRDS_CZ, "Broumovsko"),
         ];
         let source = source("aopk");
         for (key, kind, name) in expected {
@@ -820,7 +816,7 @@ mod tests {
         assert!(
             found
                 .iter()
-                .all(|(kind, _)| *kind == ProtectedObjectKind::NatureZoneCz)
+                .all(|(kind, _)| *kind == crate::kinds::NATURE_ZONE_CZ)
         );
         let names: Vec<_> = found.iter().filter_map(|(_, n)| n.as_deref()).collect();
         assert!(names.contains(&"CHKO Broumovsko, zóna I"), "{names:?}");
@@ -829,20 +825,17 @@ mod tests {
         let bare = feature(json!({"KAT": "NP", "NAZEV": "Šumava"}));
         assert_eq!(
             objects("zony", &[bare]),
-            [(
-                ProtectedObjectKind::NatureZoneCz,
-                Some("Šumava".to_string())
-            )]
+            [(crate::kinds::NATURE_ZONE_CZ, Some("Šumava".to_string()))]
         );
     }
 
     #[test]
     fn a_small_area_takes_its_kind_from_its_category() {
         for (category, kind) in [
-            ("NPR", ProtectedObjectKind::NationalNatureReserve),
-            ("NPP", ProtectedObjectKind::NationalNatureMonument),
-            ("PR", ProtectedObjectKind::NatureReserveCz),
-            ("PP", ProtectedObjectKind::NatureMonumentCz),
+            ("NPR", crate::kinds::NATIONAL_NATURE_RESERVE),
+            ("NPP", crate::kinds::NATIONAL_NATURE_MONUMENT),
+            ("PR", crate::kinds::NATURE_RESERVE_CZ),
+            ("PP", crate::kinds::NATURE_MONUMENT_CZ),
         ] {
             let list = [feature(json!({"KAT": category, "NAZEV": "X"}))];
             assert_eq!(
@@ -862,9 +855,9 @@ mod tests {
     #[test]
     fn a_large_area_takes_its_kind_from_its_category() {
         for (category, kind) in [
-            ("NP", ProtectedObjectKind::NationalParkCz),
-            ("CHKO", ProtectedObjectKind::ProtectedLandscapeAreaCz),
-            ("OP", ProtectedObjectKind::ProtectiveZoneCz),
+            ("NP", crate::kinds::NATIONAL_PARK_CZ),
+            ("CHKO", crate::kinds::PROTECTED_LANDSCAPE_AREA_CZ),
+            ("OP", crate::kinds::PROTECTIVE_ZONE_CZ),
         ] {
             let list = [feature(json!({"KAT": category, "NAZEV": "X"}))];
             assert_eq!(
@@ -883,7 +876,7 @@ mod tests {
         assert_eq!(
             objects("ochranna-pasma", &list),
             [(
-                ProtectedObjectKind::ProtectiveZoneCz,
+                crate::kinds::PROTECTIVE_ZONE_CZ,
                 Some("Křížová cesta".to_string())
             )]
         );
@@ -901,7 +894,7 @@ mod tests {
         assert!(
             found
                 .iter()
-                .all(|(kind, _)| *kind == ProtectedObjectKind::MemorialTree)
+                .all(|(kind, _)| *kind == crate::kinds::MEMORIAL_TREE)
         );
         assert_eq!(
             found[0].1.as_deref(),

@@ -22,7 +22,7 @@ use freemapper_adapter_api::fetch::{Fetcher, get_limited_with_retries};
 use freemapper_adapter_api::info::Country;
 use freemapper_adapter_api::permits::{
     AdminUnitLevel, FindingKind, PermitFinding, PermitSection, PermitSource, PermitSourceInfo,
-    ProtectedObjectKind, Wording,
+    Wording,
 };
 use freemapper_georef::crs::{Crs, LatLon, ProjectedPoint};
 use freemapper_sources::geojson_page::{geometry_of, property, read_page};
@@ -243,7 +243,7 @@ impl PermitSource for Protection {
             .filter_map(|feature| {
                 Some(PermitFinding {
                     kind: FindingKind::ProtectedObject {
-                        kind: ProtectedObjectKind::ProtectedAreaNo,
+                        kind: crate::kinds::PROTECTED_AREA_NO,
                         name: name_of(feature),
                         citation: None,
                     },
@@ -546,10 +546,10 @@ mod tests {
         assert!(matches!(
             &found[0].kind,
             FindingKind::ProtectedObject {
-                kind: ProtectedObjectKind::ProtectedAreaNo,
+                kind,
                 name: Some(name),
                 citation: None,
-            } if name == "Maridalen (landskapsvernområde)"
+            } if *kind == crate::kinds::PROTECTED_AREA_NO && name == "Maridalen (landskapsvernområde)"
         ));
         assert!(source.findings("other", &[kept]).is_empty());
     }

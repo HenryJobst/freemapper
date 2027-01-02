@@ -2,8 +2,9 @@
 
 //! Data sources for Great Britain (England, Scotland and Wales).
 
-/// The messages only this adapter has.
 pub mod hints;
+/// The messages only this adapter has.
+pub mod kinds;
 mod messages {
     freemapper_adapter_api::adapter_catalog!();
 }

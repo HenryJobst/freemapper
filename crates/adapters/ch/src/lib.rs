@@ -11,6 +11,7 @@
 
 pub mod cloud;
 pub mod hints;
+pub mod kinds;
 pub mod lv95;
 pub mod permits;
 pub mod rasters;
