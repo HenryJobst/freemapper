@@ -4004,14 +4004,28 @@ mod tests {
         agents
     }
 
-    /// The portal is the only pinned host of the built-in adapters.
+    /// The portal of Schleswig-Holstein and the services of Wallonia are the pinned hosts of the
+    /// built-in adapters: both send their certificate without the intermediate.
     #[test]
-    fn the_registry_pins_the_portal_only() {
-        assert_eq!(registered_anchors(), [PORTAL_TRUST]);
+    fn the_registry_pins_the_portal_and_the_walloon_services() {
+        use freemapper_adapters_be::SPW_TRUST;
+        assert_eq!(registered_anchors(), [PORTAL_TRUST, SPW_TRUST]);
         let fetcher = HttpFetcher::new();
-        assert_eq!(fetcher.pinned.len(), 1);
+        assert_eq!(fetcher.pinned.len(), 2);
         assert_eq!(portal(&fetcher).pinned, Some(PORTAL_HOST));
         assert_eq!(fetcher.default.pinned, None);
+        assert_eq!(SPW_TRUST.host, "geoservices.wallonie.be");
+        let anchors: Vec<_> = certificates(&SPW_TRUST)
+            .iter()
+            .map(|cert| fingerprint(cert.der()))
+            .collect();
+        assert_eq!(
+            anchors,
+            [
+                "D1:60:E2:DE:4E:56:CB:10:B6:6C:1C:B0:AD:CB:79:CF:93:C7:8D:CD:9D:B3:0C:20:18:22:02:62:C0:40:63:F9",
+                "4F:A3:12:6D:8D:3A:11:D1:C4:85:5A:4F:80:7C:BA:D6:CF:91:9D:3A:5A:88:B0:3B:EA:2C:63:72:D9:3C:40:C9",
+            ]
+        );
     }
 
     #[test]

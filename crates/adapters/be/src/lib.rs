@@ -23,6 +23,7 @@ pub mod wallonia;
 pub mod walloon_terrain;
 
 pub use belgium::{register, register_with_hosts};
+pub use rasters::SPW_TRUST;
 
 #[cfg(test)]
 mod fetch_tests;
