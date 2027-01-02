@@ -1587,58 +1587,15 @@ fn used_ids() -> Vec<String> {
             hint_key::WATER_PROTECTION,
             hint_key::FOREST_FUNCTION,
             hint_key::ROAD_CLASS,
-            hint_key::PROTECTED_AREAS_PL,
-            hint_key::FOREST_OWNER_PL,
-            hint_key::GMINA_NATURE_PL,
-            hint_key::GMINA_ROADS_PL,
-            hint_key::GMINA_LAND_PL,
-            hint_key::MONUMENT_REGISTER_PL,
-            hint_key::ARCHAEOLOGY_REGISTER_PL,
-            hint_key::HISTORY_REGISTER_PL,
-            hint_key::PROTECTED_AREAS_CZ,
-            hint_key::MONUMENTS_CZ,
-            hint_key::FOREST_OWNER_CZ,
-            hint_key::ROADS_CZ,
-            hint_key::PROTECTED_AREAS_SE,
-            hint_key::PROTECTED_AREAS_AT,
-            hint_key::MONUMENTS_AT,
-            hint_key::PROTECTED_AREAS_FR,
-            hint_key::FOREST_FR,
-            hint_key::MONUMENTS_FR,
-            hint_key::COMMUNES_FR,
-            hint_key::PROTECTED_AREAS_DK,
-            hint_key::MONUMENTS_DK,
-            hint_key::FOREST_DK,
-            hint_key::PROTECTED_AREAS_BE,
-            hint_key::MONUMENTS_BE,
-            hint_key::FOREST_BE,
-            hint_key::PROTECTED_AREAS_EE,
-            hint_key::MONUMENTS_EE,
-            hint_key::FOREST_EE,
-            hint_key::MUNICIPALITIES_EE,
-            hint_key::PROTECTED_AREAS_TN,
-            hint_key::FOREST_TN,
-            hint_key::MONUMENTS_TN,
-            hint_key::MUNICIPALITIES_TN,
-            hint_key::PROTECTED_AREAS_FI,
-            hint_key::MONUMENTS_FI,
-            hint_key::FOREST_FI,
-            hint_key::PROTECTED_AREAS_NO,
-            hint_key::MONUMENTS_NO,
-            hint_key::FOREST_NO,
-            hint_key::PROTECTED_AREAS_NL,
-            hint_key::MONUMENTS_NL,
-            hint_key::FOREST_NL,
-            hint_key::MUNICIPALITIES_NL,
-            hint_key::COUNCILS_GB,
-            hint_key::PROTECTED_SITES_NI,
-            hint_key::FOREST_NI,
-            hint_key::MONUMENTS_NI,
-            hint_key::PROTECTED_AREAS_CH,
-            hint_key::FOREST_CH,
-            hint_key::MONUMENTS_SE,
         ]
         .map(String::from),
+    );
+    // The hints of the regions, as their adapters list them.
+    ids.extend(
+        freemapper::adapters::registry()
+            .adapters()
+            .filter_map(|a| a.hint_rules())
+            .flat_map(|r| r.ids.iter().map(|id| id.to_string())),
     );
     ids.into_iter().collect()
 }
@@ -2193,7 +2150,7 @@ mod tests {
         notes.regional.clear();
         notes.sources.retain(|s| s.id == "osm");
         notes.hints = vec![
-            hint(hint_key::PROTECTED_AREAS_PL, &[]),
+            hint("permits-hint-protected-areas-pl", &[]),
             hint(hint_key::FOREST_OWNER_PL, &[("office", "unknown")]),
         ];
         for lang in [de(), Lang::english()] {
@@ -2240,19 +2197,19 @@ mod tests {
                 assert!(text.contains("Słubice"), "{code} {key}\n{text}");
                 assert!(!text.contains("{ $"), "{code} {key}\n{text}");
             }
-            notes.hints = vec![hint(hint_key::MONUMENT_REGISTER_PL, &[])];
+            notes.hints = vec![hint("permits-hint-monument-register-pl", &[])];
             let text = render_markdown(&notes, &lang);
             assert!(
                 !text.contains("{ $") && text.contains("36"),
                 "{code}\n{text}"
             );
-            notes.hints = vec![hint(hint_key::ARCHAEOLOGY_REGISTER_PL, &[])];
+            notes.hints = vec![hint("permits-hint-archaeology-register-pl", &[])];
             let text = render_markdown(&notes, &lang);
             assert!(
                 !text.contains("{ $") && text.contains("36") && text.contains("zabytk"),
                 "{code}\n{text}"
             );
-            notes.hints = vec![hint(hint_key::HISTORY_REGISTER_PL, &[])];
+            notes.hints = vec![hint("permits-hint-history-register-pl", &[])];
             let text = render_markdown(&notes, &lang);
             assert!(
                 !text.contains("{ $")
@@ -2298,7 +2255,7 @@ mod tests {
         ];
         type Case<'a> = (&'a str, &'a [(&'a str, &'a str)], &'a str);
         let cases: [Case; 4] = [
-            (hint_key::PROTECTED_AREAS_CZ, &[], "114/1992"),
+            ("permits-hint-protected-areas-cz", &[], "114/1992"),
             (hint_key::MONUMENTS_CZ, &orp, "20/1987"),
             (hint_key::FOREST_OWNER_CZ, &orp, "289/1995"),
             (hint_key::ROADS_CZ, &roads, "13/1997"),
@@ -2452,7 +2409,7 @@ mod tests {
         notes.admin.clear();
         notes.regional.clear();
         notes.sources.retain(|s| s.id == "osm");
-        notes.hints = vec![hint(hint_key::MONUMENTS_SE, &[])];
+        notes.hints = vec![hint("permits-hint-monuments-se", &[])];
         for code in ALL_LANGUAGES {
             let lang = TEXTS.parse_lang_arg(code).unwrap();
             let text = render_markdown(&notes, &lang);
@@ -2478,7 +2435,7 @@ mod tests {
         notes.admin.clear();
         notes.regional.clear();
         notes.sources.retain(|s| s.id == "osm");
-        notes.hints = vec![hint(hint_key::PROTECTED_AREAS_SE, &[])];
+        notes.hints = vec![hint("permits-hint-protected-areas-se", &[])];
         for code in ALL_LANGUAGES {
             let lang = TEXTS.parse_lang_arg(code).unwrap();
             let text = render_markdown(&notes, &lang);
@@ -2534,9 +2491,9 @@ mod tests {
         notes.regional.clear();
         notes.sources.retain(|s| s.id == "osm");
         notes.hints = vec![
-            hint(hint_key::MONUMENTS_FR, &[]),
+            hint("permits-hint-monuments-fr", &[]),
             hint(
-                hint_key::COMMUNES_FR,
+                "permits-hint-communes-fr",
                 &[("communes", "Fontainebleau, Avon")],
             ),
         ];
@@ -2570,9 +2527,9 @@ mod tests {
         notes.regional.clear();
         notes.sources.retain(|s| s.id == "osm");
         notes.hints = vec![
-            hint(hint_key::PROTECTED_AREAS_DK, &[]),
-            hint(hint_key::FOREST_DK, &[]),
-            hint(hint_key::MONUMENTS_DK, &[]),
+            hint("permits-hint-protected-areas-dk", &[]),
+            hint("permits-hint-forest-dk", &[]),
+            hint("permits-hint-monuments-dk", &[]),
         ];
         for code in ALL_LANGUAGES {
             let lang = TEXTS.parse_lang_arg(code).unwrap();
@@ -2610,9 +2567,9 @@ mod tests {
         notes.regional.clear();
         notes.sources.retain(|s| s.id == "osm");
         notes.hints = vec![
-            hint(hint_key::PROTECTED_AREAS_FI, &[]),
-            hint(hint_key::FOREST_FI, &[]),
-            hint(hint_key::MONUMENTS_FI, &[]),
+            hint("permits-hint-protected-areas-fi", &[]),
+            hint("permits-hint-forest-fi", &[]),
+            hint("permits-hint-monuments-fi", &[]),
         ];
         for code in ALL_LANGUAGES {
             let lang = TEXTS.parse_lang_arg(code).unwrap();
@@ -2657,9 +2614,9 @@ mod tests {
         notes.regional.clear();
         notes.sources.retain(|s| s.id == "osm");
         notes.hints = vec![
-            hint(hint_key::PROTECTED_AREAS_BE, &[]),
-            hint(hint_key::FOREST_BE, &[]),
-            hint(hint_key::MONUMENTS_BE, &[]),
+            hint("permits-hint-protected-areas-be", &[]),
+            hint("permits-hint-forest-be", &[]),
+            hint("permits-hint-monuments-be", &[]),
         ];
         for code in ALL_LANGUAGES {
             let lang = TEXTS.parse_lang_arg(code).unwrap();
@@ -2704,11 +2661,11 @@ mod tests {
         notes.regional.clear();
         notes.sources.retain(|s| s.id == "osm");
         notes.hints = vec![
-            hint(hint_key::PROTECTED_AREAS_EE, &[]),
-            hint(hint_key::FOREST_EE, &[]),
-            hint(hint_key::MONUMENTS_EE, &[]),
+            hint("permits-hint-protected-areas-ee", &[]),
+            hint("permits-hint-forest-ee", &[]),
+            hint("permits-hint-monuments-ee", &[]),
             hint(
-                hint_key::MUNICIPALITIES_EE,
+                "permits-hint-municipalities-ee",
                 &[("municipalities", "Põlva vald")],
             ),
         ];
@@ -2751,10 +2708,13 @@ mod tests {
         notes.regional.clear();
         notes.sources.retain(|s| s.id == "osm");
         notes.hints = vec![
-            hint(hint_key::PROTECTED_AREAS_TN, &[]),
-            hint(hint_key::FOREST_TN, &[]),
-            hint(hint_key::MONUMENTS_TN, &[]),
-            hint(hint_key::MUNICIPALITIES_TN, &[("municipalities", "ARCO")]),
+            hint("permits-hint-protected-areas-tn", &[]),
+            hint("permits-hint-forest-tn", &[]),
+            hint("permits-hint-monuments-tn", &[]),
+            hint(
+                "permits-hint-municipalities-tn",
+                &[("municipalities", "ARCO")],
+            ),
         ];
         for code in ALL_LANGUAGES {
             let lang = TEXTS.parse_lang_arg(code).unwrap();
@@ -2796,9 +2756,9 @@ mod tests {
         notes.regional.clear();
         notes.sources.retain(|s| s.id == "osm");
         notes.hints = vec![
-            hint(hint_key::PROTECTED_AREAS_NO, &[]),
-            hint(hint_key::FOREST_NO, &[]),
-            hint(hint_key::MONUMENTS_NO, &[]),
+            hint("permits-hint-protected-areas-no", &[]),
+            hint("permits-hint-forest-no", &[]),
+            hint("permits-hint-monuments-no", &[]),
         ];
         for code in ALL_LANGUAGES {
             let lang = TEXTS.parse_lang_arg(code).unwrap();
@@ -2836,11 +2796,11 @@ mod tests {
         notes.regional.clear();
         notes.sources.retain(|s| s.id == "osm");
         notes.hints = vec![
-            hint(hint_key::PROTECTED_AREAS_NL, &[]),
-            hint(hint_key::FOREST_NL, &[]),
-            hint(hint_key::MONUMENTS_NL, &[]),
+            hint("permits-hint-protected-areas-nl", &[]),
+            hint("permits-hint-forest-nl", &[]),
+            hint("permits-hint-monuments-nl", &[]),
             hint(
-                hint_key::MUNICIPALITIES_NL,
+                "permits-hint-municipalities-nl",
                 &[("municipalities", "Utrecht, De Bilt")],
             ),
         ];
@@ -2878,8 +2838,8 @@ mod tests {
         notes.regional.clear();
         notes.sources.retain(|s| s.id == "osm");
         notes.hints = vec![
-            hint(hint_key::PROTECTED_AREAS_CH, &[]),
-            hint(hint_key::FOREST_CH, &[]),
+            hint("permits-hint-protected-areas-ch", &[]),
+            hint("permits-hint-forest-ch", &[]),
         ];
         for code in ALL_LANGUAGES {
             let lang = TEXTS.parse_lang_arg(code).unwrap();
@@ -2946,7 +2906,7 @@ mod tests {
         notes.admin.clear();
         notes.regional.clear();
         notes.sources.retain(|s| s.id == "osm");
-        notes.hints = vec![hint(hint_key::PROTECTED_AREAS_AT, &[])];
+        notes.hints = vec![hint("permits-hint-protected-areas-at", &[])];
         for code in ALL_LANGUAGES {
             let lang = TEXTS.parse_lang_arg(code).unwrap();
             let text = render_markdown(&notes, &lang);
@@ -3034,11 +2994,11 @@ mod tests {
         notes.sources.retain(|s| s.id == "osm");
         for public in [true, false] {
             notes.hints = vec![
-                hint(hint_key::PROTECTED_AREAS_FR, &[]),
+                hint("permits-hint-protected-areas-fr", &[]),
                 if public {
-                    hint(hint_key::FOREST_FR, &[("public", "yes")])
+                    hint("permits-hint-forest-fr", &[("public", "yes")])
                 } else {
-                    hint(hint_key::FOREST_FR, &[])
+                    hint("permits-hint-forest-fr", &[])
                 },
             ];
             for code in ALL_LANGUAGES {

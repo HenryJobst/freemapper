@@ -13,6 +13,7 @@ use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
 use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
+use freemapper_adapter_api::hints::HintRules;
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
 };
@@ -195,6 +196,10 @@ impl RegionAdapter for France {
 
     fn alkis(&self) -> Option<&dyn AlkisSource> {
         Some(&self.cadastre)
+    }
+
+    fn hint_rules(&self) -> Option<HintRules> {
+        Some(crate::hints::RULES)
     }
 
     fn permit_sources(&self) -> &[Box<dyn PermitSource>] {

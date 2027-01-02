@@ -26,6 +26,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- Internal: a country adapter now also writes the permit hints of its country (ADR 0341). The notes stay the same.
 - Internal: a country adapter now brings its own names, cadastre label and messages, so a new warning of an adapter no longer changes the shared contract (ADR 0339). No map or message changes.
 - Internal: a map can now be made in New Zealand's grid NZTM2000 (EPSG:2193), shown by a test with an adapter of its own. The program has no region in New Zealand yet. No other map changes (#637, ADR 0340).
 - The two badges for GitHub Sponsors and Ko-fi in the README are one now, "Support: GitHub Sponsors · Ko-fi".

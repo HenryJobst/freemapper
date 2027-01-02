@@ -12,6 +12,7 @@ pub mod brussels;
 pub mod cloud;
 pub mod flanders;
 pub mod grb;
+pub mod hints;
 pub mod lambert2008;
 pub mod lambert72;
 pub mod lambert_ortho;

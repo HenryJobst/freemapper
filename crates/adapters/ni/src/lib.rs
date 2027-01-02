@@ -3,6 +3,7 @@
 //! Data sources for Northern Ireland.
 
 /// The messages only this adapter has.
+pub mod hints;
 mod messages {
     freemapper_adapter_api::adapter_catalog!();
 }

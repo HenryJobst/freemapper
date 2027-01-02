@@ -22,6 +22,7 @@ pub mod extras;
 pub mod fetch;
 pub mod fs;
 pub mod geometry;
+pub mod hints;
 pub mod info;
 pub mod note;
 pub mod permits;

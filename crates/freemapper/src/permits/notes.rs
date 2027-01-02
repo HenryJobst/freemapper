@@ -24,11 +24,12 @@ use crate::area::MapArea;
 use crate::crs::{Crs, LatLon};
 use crate::permits::osm::{OsmFinding, OsmFindingKind, RoadClass};
 use crate::permits::regional::{
-    AUSTRIAN, BELGIAN, BRITISH, CZECH, DANISH, DUTCH, DistrictOffices, ESTONIAN, FINNISH, FRENCH,
-    ForestFunctionKind, GERMAN, HintFacts, ITALIAN, Municipality, NORTHERN_IRISH, NORWEGIAN,
-    RegionalInput, RegionalNotes, SWEDISH, SWISS, assemble_regional,
+    DistrictOffices, ForestFunctionKind, GERMAN, HintFacts, RegionalInput, RegionalNotes,
+    assemble_regional,
 };
 use crate::project::MapKind;
+pub use freemapper_adapter_api::hints::Hint;
+use freemapper_adapter_api::hints::{self as api, Hints};
 use freemapper_adapter_api::permits::inner_zone;
 
 /// The version of the JSON shape of [`PermitNotes`].
@@ -46,6 +47,7 @@ const MIN_OVERLAP_M2: f64 = 0.01;
 
 /// The Fluent ids of the hints, in the order the notes give them.
 pub mod hint_key {
+    pub use freemapper_adapter_api::hints::hint_key::*;
     pub const CITY_STATE: &str = "permits-hint-city-state";
     /// Args `kreis` and `kreisfrei` (`yes`/`no`); both missing when no Kreis is known.
     pub const NATURE_AUTHORITY: &str = "permits-hint-nature-authority";
@@ -82,10 +84,6 @@ pub mod hint_key {
     /// Arg `rest` (`yes`) when a regional source named public owners: the text speaks of the
     /// rest of the map area.
     pub const OWNERS_UNKNOWN: &str = "permits-hint-owners-unknown";
-    /// Args `office`, `administration` and, where the source names them, `units` (joined with
-    /// ", "): a forest office that is more than an edge of the map, for a map area with forest
-    /// (ADR 0127).
-    pub const FOREST_OFFICE: &str = "permits-hint-forest-office";
     /// Arg `office`: `known` when a [`FOREST_OFFICE`] hint is there, else `unknown`. For a map
     /// area with forest (ADR 0127).
     pub const FOREST_OWNER: &str = "permits-hint-forest-owner";
@@ -101,137 +99,6 @@ pub mod hint_key {
     /// Args `kind` (`recreation`, `protected`, `natural`, `closed`) and, where known, `names`
     /// (joined with ", "): forest with that function or protection on the map.
     pub const FOREST_FUNCTION: &str = "permits-hint-forest-function";
-    /// No args: protected areas or objects of the GDOŚ lie on the map in Poland (ADR 0175). In
-    /// place of the hints that name German authorities.
-    pub const PROTECTED_AREAS_PL: &str = "permits-hint-protected-areas-pl";
-    /// Arg `office`: `known` when a [`FOREST_OFFICE`] hint is there, else `unknown`. For a map
-    /// area with forest in Poland (ADR 0175), in place of [`FOREST_OWNER`].
-    pub const FOREST_OWNER_PL: &str = "permits-hint-forest-owner-pl";
-    /// Args (ADR 0193), missing when no municipality is known: `gmina` (the municipalities of the
-    /// map by share, all of them, joined with ", "), `shares` (their shares in percent, one
-    /// decimal, joined with ",") and `count` (how many municipalities the map has). Of these hints:
-    /// a natural monument, an ecological site, a nature and landscape complex or a documentation
-    /// site lies on the map in Poland. The council of the gmina establishes them (ADR 0183).
-    pub const GMINA_NATURE_PL: &str = "permits-hint-gmina-nature-pl";
-    /// Args as of [`GMINA_NATURE_PL`]: the road manager and the traffic permit of an event on public roads in
-    /// Poland (ADR 0183).
-    pub const GMINA_ROADS_PL: &str = "permits-hint-gmina-roads-pl";
-    /// Args as of [`GMINA_NATURE_PL`]: land of the gmina, which the wójt manages (ADR 0183).
-    pub const GMINA_LAND_PL: &str = "permits-hint-gmina-land-pl";
-    /// No args: monuments of the register lie in the rectangle around the map area in Poland;
-    /// the voivodeship conservator decides on work at them (ADR 0184).
-    pub const MONUMENT_REGISTER_PL: &str = "permits-hint-monument-register-pl";
-    /// No args: archaeological monuments of the register lie in the rectangle around the map area
-    /// in Poland; searching and digging at them needs the conservator's permit (ADR 0190).
-    pub const ARCHAEOLOGY_REGISTER_PL: &str = "permits-hint-archaeology-register-pl";
-    /// No args: a monument of history lies in or near the map area in Poland; it is a monument
-    /// of the register or a cultural park, and the voivodeship conservator decides on work at
-    /// it (ADR 0191).
-    pub const HISTORY_REGISTER_PL: &str = "permits-hint-history-register-pl";
-    /// No args: protected areas or objects of the AOPK lie on the map in Czechia (ADR 0201).
-    pub const PROTECTED_AREAS_CZ: &str = "permits-hint-protected-areas-cz";
-    /// Arg `orp` (the districts of the municipalities with extended powers on the map, joined
-    /// with ", "), missing when none is known: cultural monuments or monument areas lie on the
-    /// map in Czechia (ADR 0201).
-    pub const MONUMENTS_CZ: &str = "permits-hint-monuments-cz";
-    /// Arg `orp` as of [`MONUMENTS_CZ`]: for a map area with forest in Czechia (ADR 0201), in
-    /// place of [`FOREST_OWNER`].
-    pub const FOREST_OWNER_CZ: &str = "permits-hint-forest-owner-cz";
-    /// Args as of [`GMINA_NATURE_PL`] (`gmina`, `shares`, `count`; here the municipalities,
-    /// obce): the road authority and the permit for a special use of a road in Czechia (ADR 0201).
-    pub const ROADS_CZ: &str = "permits-hint-roads-cz";
-    /// No args: protected areas or objects of the nature conservation register lie on the map
-    /// in Sweden (ADR 0218).
-    pub const PROTECTED_AREAS_SE: &str = "permits-hint-protected-areas-se";
-    /// No args: protected areas of the states lie on the map in Austria (ADR 0224).
-    pub const PROTECTED_AREAS_AT: &str = "permits-hint-protected-areas-at";
-    /// No args: the map is in Austria, where no source gives the position of the monuments; the
-    /// hint names the list of the Bundesdenkmalamt and the regional office to ask (ADR 0230).
-    pub const MONUMENTS_AT: &str = "permits-hint-monuments-at";
-    /// No args: protected areas of nature conservation or inventories lie on the map in France
-    /// (ADR 0241).
-    pub const PROTECTED_AREAS_FR: &str = "permits-hint-protected-areas-fr";
-    /// No args: the map is in France, where the position of the monuments is known only as far as
-    /// the servitudes of the Géoportail de l'Urbanisme go; the hint names the abords, the sites and
-    /// the authority to ask (ADR 0242).
-    pub const MONUMENTS_FR: &str = "permits-hint-monuments-fr";
-    /// Args `communes` (the communes of the map area, separated by commas): the mairie decides on
-    /// the public space and the roads of a commune (ADR 0242).
-    pub const COMMUNES_FR: &str = "permits-hint-communes-fr";
-    /// Arg `public` (`yes` when a public forest of the ONF lies on the map): the map area has
-    /// forest in France (ADR 0241).
-    pub const FOREST_FR: &str = "permits-hint-forest-fr";
-    /// No args: a Natura 2000 area lies on the map in Denmark (ADR 0273).
-    pub const PROTECTED_AREAS_DK: &str = "permits-hint-protected-areas-dk";
-    /// No args: protected ancient monuments lie on the map in Denmark (ADR 0273).
-    pub const MONUMENTS_DK: &str = "permits-hint-monuments-dk";
-    /// No args: the map area has forest in Denmark, whose owners are many (ADR 0273).
-    pub const FOREST_DK: &str = "permits-hint-forest-dk";
-    /// No args: a protected area (verneområde) lies on the map in Norway (ADR 0275).
-    pub const PROTECTED_AREAS_NO: &str = "permits-hint-protected-areas-no";
-    /// No args: the data show no monuments in Norway, so the hint says how the law protects them
-    /// (ADR 0275).
-    pub const MONUMENTS_NO: &str = "permits-hint-monuments-no";
-    /// No args: the map area has forest in Norway, whose owners are many (ADR 0275).
-    pub const FOREST_NO: &str = "permits-hint-forest-no";
-    /// No args: a protected area lies on the map in Belgium (ADR 0285).
-    pub const PROTECTED_AREAS_BE: &str = "permits-hint-protected-areas-be";
-    /// No args: protected heritage lies on the map in Belgium (ADR 0285).
-    pub const MONUMENTS_BE: &str = "permits-hint-monuments-be";
-    /// No args: the map area has forest in Belgium, whose owners are many (ADR 0285).
-    pub const FOREST_BE: &str = "permits-hint-forest-be";
-    /// No args: a protected area lies on the map in Finland (ADR 0279).
-    pub const PROTECTED_AREAS_FI: &str = "permits-hint-protected-areas-fi";
-    /// No args: protected cultural heritage lies on the map in Finland (ADR 0279).
-    pub const MONUMENTS_FI: &str = "permits-hint-monuments-fi";
-    /// No args: the map area has forest in Finland, whose owners are many (ADR 0279).
-    pub const FOREST_FI: &str = "permits-hint-forest-fi";
-    /// No args: a protected area lies on the map in Estonia (ADR 0323).
-    pub const PROTECTED_AREAS_EE: &str = "permits-hint-protected-areas-ee";
-    /// No args: cultural monuments lie on the map in Estonia (ADR 0323).
-    pub const MONUMENTS_EE: &str = "permits-hint-monuments-ee";
-    /// No args: the map area has forest in Estonia, whose owners are the state and private
-    /// (ADR 0323).
-    pub const FOREST_EE: &str = "permits-hint-forest-ee";
-    /// `municipalities`: the municipalities of the map in Estonia (ADR 0323).
-    pub const MUNICIPALITIES_EE: &str = "permits-hint-municipalities-ee";
-    /// No args: a protected area lies on the map in Trentino (ADR 0334).
-    pub const PROTECTED_AREAS_TN: &str = "permits-hint-protected-areas-tn";
-    /// No args: protected buildings or sites lie on the map in Trentino (ADR 0334).
-    pub const MONUMENTS_TN: &str = "permits-hint-monuments-tn";
-    /// No args: the map area has forest in Trentino (ADR 0334).
-    pub const FOREST_TN: &str = "permits-hint-forest-tn";
-    /// `municipalities`: the municipalities of the map in Trentino (ADR 0334).
-    pub const MUNICIPALITIES_TN: &str = "permits-hint-municipalities-tn";
-    /// No args: a Natura 2000 area lies on the map in the Netherlands (ADR 0268).
-    pub const PROTECTED_AREAS_NL: &str = "permits-hint-protected-areas-nl";
-    /// No args: national monuments or protected townscapes lie on the map in the Netherlands
-    /// (ADR 0268).
-    pub const MONUMENTS_NL: &str = "permits-hint-monuments-nl";
-    /// No args: the map area has forest in the Netherlands, whose owners are many (ADR 0268).
-    pub const FOREST_NL: &str = "permits-hint-forest-nl";
-    /// Args `municipalities` (the municipalities of the map area, separated by commas): the
-    /// municipality decides on the public space and permits events (ADR 0268).
-    pub const MUNICIPALITIES_NL: &str = "permits-hint-municipalities-nl";
-    /// Arg `councils`: the local authority districts of the area, separated by commas.
-    pub const COUNCILS_GB: &str = "permits-hint-councils-gb";
-    /// No args: protected sites of the NIEA (ASSI, SAC, SPA, Ramsar sites, nature reserves) lie
-    /// on the map in Northern Ireland (ADR 0248).
-    pub const PROTECTED_SITES_NI: &str = "permits-hint-protected-sites-ni";
-    /// No args: the map in Northern Ireland holds forest; no open source shows the land of the
-    /// Forest Service (ADR 0248).
-    pub const FOREST_NI: &str = "permits-hint-forest-ni";
-    /// No args: scheduled monuments or listed buildings lie on the map in Northern Ireland
-    /// (ADR 0248).
-    pub const MONUMENTS_NI: &str = "permits-hint-monuments-ni";
-    /// No args: protected areas or inventory objects of the BAFU lie on the map in Switzerland
-    /// (ADR 0221).
-    pub const PROTECTED_AREAS_CH: &str = "permits-hint-protected-areas-ch";
-    /// No args: the map in Switzerland holds forest (WaG art. 14, ADR 0221).
-    pub const FOREST_CH: &str = "permits-hint-forest-ch";
-    /// No args: ancient monuments or other remains of cultural history of the register of the
-    /// National Heritage Board lie on the map in Sweden (ADR 0219).
-    pub const MONUMENTS_SE: &str = "permits-hint-monuments-se";
 }
 
 /// The credit line of the OSM data, as on the map.
@@ -375,25 +242,6 @@ pub struct OperatorEntry {
     pub roles: Vec<OperatorRole>,
     /// The `key=value` of the objects, sorted and without duplicates.
     pub objects: Vec<String>,
-}
-
-/// A hint, rendered from the Fluent id `key` with `args`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Hint {
-    pub key: String,
-    pub args: BTreeMap<String, String>,
-}
-
-impl Hint {
-    fn new(key: &str, args: &[(&str, &str)]) -> Self {
-        Self {
-            key: key.to_string(),
-            args: args
-                .iter()
-                .map(|(k, v)| (k.to_string(), v.to_string()))
-                .collect(),
-        }
-    }
 }
 
 /// What became of one source.
@@ -1213,141 +1061,20 @@ fn once(hints: Vec<Hint>) -> Vec<Hint> {
     once
 }
 
-/// The hints of a map area in a region without the German national sources (Poland, ADR 0175):
-/// the protected areas and objects the region's sources found, the forest districts of a map
-/// area with forest, and the operators OSM names. Nothing here assumes a Kreis, a Gemeinde or
-/// the German law of forest and land registers.
+/// The hints of a map area in a region without the German national sources: the region writes
+/// them (ADR 0341), the program adds the operators OSM names for a park or a school.
 fn regional_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
-    if regional
-        .iter()
-        .any(|f| matches!(f.country.as_deref(), Some(BRITISH | NORTHERN_IRISH)))
-    {
-        return british_hints(forest, operated, regional);
-    }
-    if regional.iter().any(|f| f.country.as_deref() == Some(CZECH)) {
-        return czech_hints(forest, operated, regional);
-    }
-    if regional
-        .iter()
-        .any(|f| f.country.as_deref() == Some(SWEDISH))
-    {
-        return swedish_hints(operated, regional);
-    }
-    if regional
-        .iter()
-        .any(|f| f.country.as_deref() == Some(AUSTRIAN))
-    {
-        return austrian_hints(operated, regional);
-    }
-    if regional
-        .iter()
-        .any(|f| f.country.as_deref() == Some(FRENCH))
-    {
-        return french_hints(forest, operated, regional);
-    }
-    if regional
-        .iter()
-        .any(|f| f.country.as_deref() == Some(DANISH))
-    {
-        return danish_hints(forest, operated, regional);
-    }
-    if regional
-        .iter()
-        .any(|f| f.country.as_deref() == Some(BELGIAN))
-    {
-        return belgian_hints(forest, operated, regional);
-    }
-    if regional
-        .iter()
-        .any(|f| f.country.as_deref() == Some(ESTONIAN))
-    {
-        return estonian_hints(forest, operated, regional);
-    }
-    if regional
-        .iter()
-        .any(|f| f.country.as_deref() == Some(ITALIAN))
-    {
-        return trentino_hints(forest, operated, regional);
-    }
-    if regional
-        .iter()
-        .any(|f| f.country.as_deref() == Some(FINNISH))
-    {
-        return finnish_hints(forest, operated, regional);
-    }
-    if regional
-        .iter()
-        .any(|f| f.country.as_deref() == Some(NORWEGIAN))
-    {
-        return norwegian_hints(forest, operated, regional);
-    }
-    if regional.iter().any(|f| f.country.as_deref() == Some(DUTCH)) {
-        return dutch_hints(forest, operated, regional);
-    }
-    if regional.iter().any(|f| f.country.as_deref() == Some(SWISS)) {
-        return swiss_hints(forest, operated, regional);
-    }
-    let mut hints = Vec::new();
-    if regional.iter().any(|f| f.nature_objects) {
-        hints.push(Hint::new(hint_key::PROTECTED_AREAS_PL, &[]));
-    }
-    // The municipalities of the map, from the administrative units of the register; where
-    // none was read the hint of the nature objects names no gmina and the others stay out.
-    let mut seen: Vec<&Municipality> = Vec::new();
-    for m in regional.iter().flat_map(|f| &f.municipalities) {
-        if !seen.iter().any(|s| s.name == m.name) {
-            seen.push(m);
-        }
-    }
-    let names = seen
-        .iter()
-        .map(|m| m.name.as_str())
-        .collect::<Vec<_>>()
-        .join(", ");
-    let shares = seen
-        .iter()
-        .map(|m| format!("{:.1}", m.percent))
-        .collect::<Vec<_>>()
-        .join(",");
-    let count = seen.len().to_string();
-    let mut gmina: Vec<(&str, &str)> = Vec::new();
-    if !seen.is_empty() {
-        gmina.push(("gmina", names.as_str()));
-        gmina.push(("shares", shares.as_str()));
-        gmina.push(("count", count.as_str()));
-    }
-    if regional.iter().any(|f| f.gmina_nature_forms) {
-        hints.push(Hint::new(hint_key::GMINA_NATURE_PL, &gmina));
-    }
-    if regional.iter().any(|f| f.register_monuments > 0) {
-        hints.push(Hint::new(hint_key::MONUMENT_REGISTER_PL, &[]));
-    }
-    if regional.iter().any(|f| f.register_archaeology > 0) {
-        hints.push(Hint::new(hint_key::ARCHAEOLOGY_REGISTER_PL, &[]));
-    }
-    if regional.iter().any(|f| f.register_history > 0) {
-        hints.push(Hint::new(hint_key::HISTORY_REGISTER_PL, &[]));
-    }
-    if forest {
-        let offices: Vec<_> = regional.iter().flat_map(|f| &f.forest_offices).collect();
-        for office in &offices {
-            let units = office.units.join(", ");
-            let mut args = vec![
-                ("office", office.office.as_str()),
-                ("administration", office.administration.as_str()),
-            ];
-            if !units.is_empty() {
-                args.push(("units", units.as_str()));
-            }
-            hints.push(Hint::new(hint_key::FOREST_OFFICE, &args));
-        }
-        let office = if offices.is_empty() {
-            "unknown"
-        } else {
-            "known"
-        };
-        hints.push(Hint::new(hint_key::FOREST_OWNER_PL, &[("office", office)]));
-    }
+    let facts: Vec<api::HintFacts> = regional.iter().map(api::HintFacts::from).collect();
+    let rules = crate::adapters::registry()
+        .adapters()
+        .filter_map(|a| a.hint_rules())
+        .filter(|r| {
+            r.country
+                .is_none_or(|c| facts.iter().any(|f| f.country.as_deref() == Some(c.code())))
+        })
+        .max_by_key(|r| r.rank);
+    let Hints { lead, trail } = rules.map(|r| (r.write)(forest, &facts)).unwrap_or_default();
+    let mut hints = lead;
     for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
         hints.push(Hint::new(
             hint_key::PARK_OPERATOR,
@@ -1366,532 +1093,7 @@ fn regional_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]
             &[("operator", operator)],
         ));
     }
-    if !gmina.is_empty() {
-        hints.push(Hint::new(hint_key::GMINA_ROADS_PL, &gmina));
-        hints.push(Hint::new(hint_key::GMINA_LAND_PL, &gmina));
-    }
-    once(hints)
-}
-
-/// The hints of a map area in Czechia (ADR 0201): the protected areas of the AOPK, the monuments
-/// of the NPÚ, the forest and the municipalities of the map. Each law the texts quote is named in
-/// the texts themselves.
-fn czech_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
-    let mut hints = Vec::new();
-    // The districts of the municipalities with extended powers, by share, each once.
-    let mut orp: Vec<&str> = Vec::new();
-    for name in regional.iter().flat_map(|f| &f.authority_districts) {
-        if !orp.contains(&name.as_str()) {
-            orp.push(name);
-        }
-    }
-    let orp = orp.join(", ");
-    let orp_args: Vec<(&str, &str)> = if orp.is_empty() {
-        Vec::new()
-    } else {
-        vec![("orp", orp.as_str())]
-    };
-    if regional.iter().any(|f| f.nature_objects) {
-        hints.push(Hint::new(hint_key::PROTECTED_AREAS_CZ, &[]));
-    }
-    if regional.iter().any(|f| f.monuments > 0) {
-        hints.push(Hint::new(hint_key::MONUMENTS_CZ, &orp_args));
-    }
-    if forest {
-        hints.push(Hint::new(hint_key::FOREST_OWNER_CZ, &orp_args));
-    }
-    for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
-        hints.push(Hint::new(
-            hint_key::PARK_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
-    let schools = [
-        "amenity=school",
-        "amenity=kindergarten",
-        "amenity=college",
-        "amenity=university",
-    ];
-    for operator in runners(operated, &schools) {
-        hints.push(Hint::new(
-            hint_key::SCHOOL_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
-    let mut seen: Vec<&Municipality> = Vec::new();
-    for m in regional.iter().flat_map(|f| &f.municipalities) {
-        if !seen.iter().any(|s| s.name == m.name) {
-            seen.push(m);
-        }
-    }
-    if !seen.is_empty() {
-        let names = seen
-            .iter()
-            .map(|m| m.name.as_str())
-            .collect::<Vec<_>>()
-            .join(", ");
-        let shares = seen
-            .iter()
-            .map(|m| format!("{:.1}", m.percent))
-            .collect::<Vec<_>>()
-            .join(",");
-        let count = seen.len().to_string();
-        hints.push(Hint::new(
-            hint_key::ROADS_CZ,
-            &[("gmina", &names), ("shares", &shares), ("count", &count)],
-        ));
-    }
-    once(hints)
-}
-
-/// The hints of a map area in Sweden (ADR 0218): the protected areas of the nature conservation
-/// register, the remains of the register of the National Heritage Board and the operators OSM
-/// names for a park or a school. The notes of Sweden have no hint on forest owners or roads yet.
-fn swedish_hints(operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
-    let mut hints = Vec::new();
-    if regional.iter().any(|f| f.nature_objects) {
-        hints.push(Hint::new(hint_key::PROTECTED_AREAS_SE, &[]));
-    }
-    if regional.iter().any(|f| f.monuments > 0) {
-        hints.push(Hint::new(hint_key::MONUMENTS_SE, &[]));
-    }
-    for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
-        hints.push(Hint::new(
-            hint_key::PARK_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
-    let schools = [
-        "amenity=school",
-        "amenity=kindergarten",
-        "amenity=college",
-        "amenity=university",
-    ];
-    for operator in runners(operated, &schools) {
-        hints.push(Hint::new(
-            hint_key::SCHOOL_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
-    once(hints)
-}
-
-/// The hints of a map area in Switzerland (ADR 0221): the protected areas and inventories of the
-/// BAFU, the forest law of the cantons for a map with forest, and the operators OSM names for a
-/// park or a school. The notes of Switzerland have no hint on monuments, roads or the
-/// administrative units yet.
-fn swiss_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
-    let mut hints = Vec::new();
-    if regional.iter().any(|f| f.nature_objects) {
-        hints.push(Hint::new(hint_key::PROTECTED_AREAS_CH, &[]));
-    }
-    if forest {
-        hints.push(Hint::new(hint_key::FOREST_CH, &[]));
-    }
-    for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
-        hints.push(Hint::new(
-            hint_key::PARK_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
-    let schools = [
-        "amenity=school",
-        "amenity=kindergarten",
-        "amenity=college",
-        "amenity=university",
-    ];
-    for operator in runners(operated, &schools) {
-        hints.push(Hint::new(
-            hint_key::SCHOOL_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
-    once(hints)
-}
-
-/// Council contacts and the operators OpenStreetMap names for Great Britain and Northern Ireland;
-/// in Northern Ireland also the protected sites, the forest and the monuments (ADR 0248).
-fn british_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
-    let councils: BTreeSet<&str> = regional
-        .iter()
-        .flat_map(|facts| facts.authority_districts.iter().map(String::as_str))
-        .collect();
-    let mut hints = Vec::new();
-    if !councils.is_empty() {
-        let names = councils.into_iter().collect::<Vec<_>>().join(", ");
-        hints.push(Hint::new(hint_key::COUNCILS_GB, &[("councils", &names)]));
-    }
-    for facts in regional
-        .iter()
-        .filter(|f| f.country.as_deref() == Some(NORTHERN_IRISH))
-    {
-        if facts.nature_objects {
-            hints.push(Hint::new(hint_key::PROTECTED_SITES_NI, &[]));
-        }
-        if forest {
-            hints.push(Hint::new(hint_key::FOREST_NI, &[]));
-        }
-        if facts.monuments > 0 {
-            hints.push(Hint::new(hint_key::MONUMENTS_NI, &[]));
-        }
-    }
-    let parks = ["leisure=park", "leisure=garden"];
-    let schools = [
-        "amenity=school",
-        "amenity=kindergarten",
-        "amenity=college",
-        "amenity=university",
-    ];
-    for (tags, key) in [
-        (parks.as_slice(), hint_key::PARK_OPERATOR),
-        (schools.as_slice(), hint_key::SCHOOL_OPERATOR),
-    ] {
-        for operator in runners(operated, tags) {
-            hints.push(Hint::new(key, &[("operator", operator)]));
-        }
-    }
-    once(hints)
-}
-
-/// The hints of a map area in Denmark (ADR 0273): the Natura 2000 areas and the ancient monuments
-/// where the data show some, the forest of a forest map, and the operators OSM names for a park or
-/// a school. No source gives the municipalities, so the notes name none.
-fn danish_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
-    let mut hints = Vec::new();
-    if regional.iter().any(|f| f.nature_objects) {
-        hints.push(Hint::new(hint_key::PROTECTED_AREAS_DK, &[]));
-    }
-    if forest {
-        hints.push(Hint::new(hint_key::FOREST_DK, &[]));
-    }
-    if regional.iter().any(|f| f.monuments > 0) {
-        hints.push(Hint::new(hint_key::MONUMENTS_DK, &[]));
-    }
-    for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
-        hints.push(Hint::new(
-            hint_key::PARK_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
-    let schools = [
-        "amenity=school",
-        "amenity=kindergarten",
-        "amenity=college",
-        "amenity=university",
-    ];
-    for operator in runners(operated, &schools) {
-        hints.push(Hint::new(
-            hint_key::SCHOOL_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
-    once(hints)
-}
-
-/// The hints of a map area in Belgium (ADR 0285): the protected areas and the protected heritage
-/// where the data show some, the forest of a forest map, and the operators OSM names for a park or
-/// a school. The municipalities come from the sources of the regions, but the notes name no office of them.
-fn belgian_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
-    let mut hints = Vec::new();
-    if regional.iter().any(|f| f.nature_objects) {
-        hints.push(Hint::new(hint_key::PROTECTED_AREAS_BE, &[]));
-    }
-    if forest {
-        hints.push(Hint::new(hint_key::FOREST_BE, &[]));
-    }
-    if regional.iter().any(|f| f.monuments > 0) {
-        hints.push(Hint::new(hint_key::MONUMENTS_BE, &[]));
-    }
-    for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
-        hints.push(Hint::new(
-            hint_key::PARK_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
-    let schools = [
-        "amenity=school",
-        "amenity=kindergarten",
-        "amenity=college",
-        "amenity=university",
-    ];
-    for operator in runners(operated, &schools) {
-        hints.push(Hint::new(
-            hint_key::SCHOOL_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
-    once(hints)
-}
-
-/// The hints of a map area in Estonia (ADR 0323): the protected areas and monuments where the
-/// data show some, the forest of a forest map, the municipalities of the units and the operators
-/// OSM names for a park or a school.
-fn estonian_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
-    let keys = [
-        hint_key::PROTECTED_AREAS_EE,
-        hint_key::FOREST_EE,
-        hint_key::MONUMENTS_EE,
-        hint_key::MUNICIPALITIES_EE,
-    ];
-    area_hints(keys, forest, operated, regional)
-}
-
-/// The hints of a map area in Trentino (ADR 0334), by the rules of [`estonian_hints`].
-fn trentino_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
-    let keys = [
-        hint_key::PROTECTED_AREAS_TN,
-        hint_key::FOREST_TN,
-        hint_key::MONUMENTS_TN,
-        hint_key::MUNICIPALITIES_TN,
-    ];
-    area_hints(keys, forest, operated, regional)
-}
-
-/// Hints by what the area holds: `keys` are those of protected areas, forest, monuments and
-/// municipalities; the operators of parks and schools follow.
-fn area_hints(
-    keys: [&'static str; 4],
-    forest: bool,
-    operated: &[&OsmFinding],
-    regional: &[HintFacts],
-) -> Vec<Hint> {
-    let [nature, woods, monuments, municipalities] = keys;
-    let mut hints = Vec::new();
-    if regional.iter().any(|f| f.nature_objects) {
-        hints.push(Hint::new(nature, &[]));
-    }
-    if forest {
-        hints.push(Hint::new(woods, &[]));
-    }
-    if regional.iter().any(|f| f.monuments > 0) {
-        hints.push(Hint::new(monuments, &[]));
-    }
-    let mut names: Vec<&str> = Vec::new();
-    for m in regional.iter().flat_map(|f| &f.municipalities) {
-        if !names.contains(&m.name.as_str()) {
-            names.push(&m.name);
-        }
-    }
-    if !names.is_empty() {
-        hints.push(Hint::new(
-            municipalities,
-            &[("municipalities", &names.join(", "))],
-        ));
-    }
-    for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
-        hints.push(Hint::new(
-            hint_key::PARK_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
-    let schools = [
-        "amenity=school",
-        "amenity=kindergarten",
-        "amenity=college",
-        "amenity=university",
-    ];
-    for operator in runners(operated, &schools) {
-        hints.push(Hint::new(
-            hint_key::SCHOOL_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
-    once(hints)
-}
-
-/// The hints of a map area in Finland (ADR 0279): the protected areas and the protected heritage
-/// where the data show some, the forest of a forest map, and the operators OSM names for a park or
-/// a school. No source gives the municipalities, so the notes name none.
-fn finnish_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
-    let mut hints = Vec::new();
-    if regional.iter().any(|f| f.nature_objects) {
-        hints.push(Hint::new(hint_key::PROTECTED_AREAS_FI, &[]));
-    }
-    if forest {
-        hints.push(Hint::new(hint_key::FOREST_FI, &[]));
-    }
-    if regional.iter().any(|f| f.monuments > 0) {
-        hints.push(Hint::new(hint_key::MONUMENTS_FI, &[]));
-    }
-    for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
-        hints.push(Hint::new(
-            hint_key::PARK_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
-    let schools = [
-        "amenity=school",
-        "amenity=kindergarten",
-        "amenity=college",
-        "amenity=university",
-    ];
-    for operator in runners(operated, &schools) {
-        hints.push(Hint::new(
-            hint_key::SCHOOL_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
-    once(hints)
-}
-
-/// The hints of a map area in Norway (ADR 0275): the protected areas where the data show some, the
-/// forest of a forest map, the monuments always (no open source gives their position, so the hint
-/// says how the law protects them) and the operators OSM names for a park or a school.
-fn norwegian_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
-    let mut hints = Vec::new();
-    if regional.iter().any(|f| f.nature_objects) {
-        hints.push(Hint::new(hint_key::PROTECTED_AREAS_NO, &[]));
-    }
-    if forest {
-        hints.push(Hint::new(hint_key::FOREST_NO, &[]));
-    }
-    hints.push(Hint::new(hint_key::MONUMENTS_NO, &[]));
-    for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
-        hints.push(Hint::new(
-            hint_key::PARK_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
-    let schools = [
-        "amenity=school",
-        "amenity=kindergarten",
-        "amenity=college",
-        "amenity=university",
-    ];
-    for operator in runners(operated, &schools) {
-        hints.push(Hint::new(
-            hint_key::SCHOOL_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
-    once(hints)
-}
-
-/// The hints of a map area in the Netherlands (ADR 0268): the Natura 2000 areas, the monuments
-/// where the data show some, the forest of a forest map, the municipalities and the operators OSM
-/// names for a park or a school.
-fn dutch_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
-    let mut hints = Vec::new();
-    if regional.iter().any(|f| f.nature_objects) {
-        hints.push(Hint::new(hint_key::PROTECTED_AREAS_NL, &[]));
-    }
-    if forest {
-        hints.push(Hint::new(hint_key::FOREST_NL, &[]));
-    }
-    if regional.iter().any(|f| f.monuments > 0) {
-        hints.push(Hint::new(hint_key::MONUMENTS_NL, &[]));
-    }
-    // The municipalities of the map, in the order of the units, each once.
-    let mut names: Vec<&str> = Vec::new();
-    for m in regional.iter().flat_map(|f| &f.municipalities) {
-        if !names.contains(&m.name.as_str()) {
-            names.push(&m.name);
-        }
-    }
-    if !names.is_empty() {
-        hints.push(Hint::new(
-            hint_key::MUNICIPALITIES_NL,
-            &[("municipalities", &names.join(", "))],
-        ));
-    }
-    for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
-        hints.push(Hint::new(
-            hint_key::PARK_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
-    let schools = [
-        "amenity=school",
-        "amenity=kindergarten",
-        "amenity=college",
-        "amenity=university",
-    ];
-    for operator in runners(operated, &schools) {
-        hints.push(Hint::new(
-            hint_key::SCHOOL_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
-    once(hints)
-}
-
-/// The hints of a map area in France (ADR 0241, 0242): the protected areas of nature conservation,
-/// the forest (a public forest of the ONF named, a forest in general with the owners to ask), the
-/// monuments (always: the data are incomplete, and the hint says so), the communes and the
-/// operators OSM names for a park or a school.
-fn french_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
-    let mut hints = Vec::new();
-    if regional.iter().any(|f| f.nature_objects) {
-        hints.push(Hint::new(hint_key::PROTECTED_AREAS_FR, &[]));
-    }
-    let public = regional.iter().any(|f| f.public_forest);
-    if forest || public {
-        let args: &[(&str, &str)] = if public { &[("public", "yes")] } else { &[] };
-        hints.push(Hint::new(hint_key::FOREST_FR, args));
-    }
-    hints.push(Hint::new(hint_key::MONUMENTS_FR, &[]));
-    // The communes of the map, by share, each once, without the word the unit's name starts with.
-    let mut communes: Vec<&str> = Vec::new();
-    for m in regional.iter().flat_map(|f| &f.municipalities) {
-        let name = m.name.strip_prefix("Commune: ").unwrap_or(&m.name);
-        if !communes.contains(&name) {
-            communes.push(name);
-        }
-    }
-    if !communes.is_empty() {
-        hints.push(Hint::new(
-            hint_key::COMMUNES_FR,
-            &[("communes", &communes.join(", "))],
-        ));
-    }
-    for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
-        hints.push(Hint::new(
-            hint_key::PARK_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
-    let schools = [
-        "amenity=school",
-        "amenity=kindergarten",
-        "amenity=college",
-        "amenity=university",
-    ];
-    for operator in runners(operated, &schools) {
-        hints.push(Hint::new(
-            hint_key::SCHOOL_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
-    once(hints)
-}
-
-/// The hints of a map area in Austria (ADR 0224, 0230): the protected areas of the states, the
-/// monuments (always: no source gives their position, and the hint says so) and the operators OSM
-/// names for a park or a school. The notes of Austria have no hint on forest owners or roads yet.
-fn austrian_hints(operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
-    let mut hints = Vec::new();
-    if regional.iter().any(|f| f.nature_objects) {
-        hints.push(Hint::new(hint_key::PROTECTED_AREAS_AT, &[]));
-    }
-    hints.push(Hint::new(hint_key::MONUMENTS_AT, &[]));
-    for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
-        hints.push(Hint::new(
-            hint_key::PARK_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
-    let schools = [
-        "amenity=school",
-        "amenity=kindergarten",
-        "amenity=college",
-        "amenity=university",
-    ];
-    for operator in runners(operated, &schools) {
-        hints.push(Hint::new(
-            hint_key::SCHOOL_OPERATOR,
-            &[("operator", operator)],
-        ));
-    }
+    hints.extend(trail);
     once(hints)
 }
 
@@ -1918,6 +1120,25 @@ pub(crate) fn status<T>(id: &str, input: &SourceInput<T>, credit: &str) -> Sourc
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The ids of the hints of the program and of every region.
+    mod hint_key {
+        pub use super::super::hint_key::*;
+        pub use freemapper_adapters_at::hints::keys::*;
+        pub use freemapper_adapters_be::hints::keys::*;
+        pub use freemapper_adapters_ch::hints::keys::*;
+        pub use freemapper_adapters_cz::hints::keys::*;
+        pub use freemapper_adapters_dk::hints::keys::*;
+        pub use freemapper_adapters_ee::hints::keys::*;
+        pub use freemapper_adapters_fi::hints::keys::*;
+        pub use freemapper_adapters_fr::hints::keys::*;
+        pub use freemapper_adapters_it::hints::keys::*;
+        pub use freemapper_adapters_ni::hints::keys::*;
+        pub use freemapper_adapters_nl::hints::keys::*;
+        pub use freemapper_adapters_no::hints::keys::*;
+        pub use freemapper_adapters_pl::hints::keys::*;
+        pub use freemapper_adapters_se::hints::keys::*;
+    }
     use crate::permits::regional::{MAX_MONUMENT_LINKS, RegisterMonuments};
     use geo_types::{Coord, LineString, Polygon};
 

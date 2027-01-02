@@ -8,6 +8,7 @@
 
 pub mod denmark;
 pub mod geodanmark;
+pub mod hints;
 pub mod keyed;
 pub mod permits;
 pub mod rasters;

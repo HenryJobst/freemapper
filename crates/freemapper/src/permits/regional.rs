@@ -10,6 +10,8 @@
 
 use std::collections::BTreeMap;
 
+use freemapper_adapter_api::hints;
+pub use freemapper_adapter_api::hints::{ForestOffice, Municipality};
 /// The kinds the regional part names, for the writers of the notes.
 pub use freemapper_adapter_api::permits::{
     AdminUnitLevel, DistrictOffices, ForestFunctionKind, PermitSection, ProtectedObjectKind,
@@ -272,62 +274,9 @@ pub struct RegionalStatus {
     pub status: SourceStatus,
 }
 
-/// A municipality (Polish gmina) of the map for the hints: the name as the register writes it and
-/// the share of the map area in percent, one decimal.
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Municipality {
-    pub name: String,
-    pub percent: f64,
-}
-
 /// The country code of a source that names Germany. The sources of the German states name no
 /// country; the hints of a map in Germany read them and those that name this one.
 pub(crate) const GERMAN: &str = "de";
-
-/// The country code of the sources whose notes get the Czech hints (ADR 0201); the notes of the
-/// other regions without the German national sources get the Polish ones.
-pub(crate) const CZECH: &str = "cz";
-
-/// The country code of the sources whose notes get the Swedish hints (ADR 0218).
-pub(crate) const SWEDISH: &str = "se";
-
-/// The country code of the sources whose notes get the Swiss hints (ADR 0221).
-pub(crate) const SWISS: &str = "ch";
-
-/// The country code of the sources whose notes get the Austrian hints (ADR 0224).
-pub(crate) const AUSTRIAN: &str = "at";
-
-/// The country code of the sources whose notes get the French hints (ADR 0241).
-pub(crate) const FRENCH: &str = "fr";
-
-/// The country code of the sources whose notes get the Dutch hints (ADR 0268).
-pub(crate) const DUTCH: &str = "nl";
-
-/// The country code of the sources whose notes get the Danish hints (ADR 0273).
-pub(crate) const DANISH: &str = "dk";
-
-/// The country code of the sources whose notes get the Norwegian hints (ADR 0275).
-pub(crate) const NORWEGIAN: &str = "no";
-
-/// The country code of the sources whose notes get the Finnish hints (ADR 0279).
-pub(crate) const FINNISH: &str = "fi";
-
-/// The country code of the sources whose notes get the Estonian hints (ADR 0323).
-pub(crate) const ESTONIAN: &str = "ee";
-
-/// The country code of the sources whose notes get the hints of Trentino (ADR 0334), the only
-/// region of Italy with permit sources.
-pub(crate) const ITALIAN: &str = "it";
-
-/// The country code of the sources whose notes get the Belgian hints (ADR 0285).
-pub(crate) const BELGIAN: &str = "be";
-
-/// The country code of the sources whose notes get the British hints.
-pub(crate) const BRITISH: &str = "gb";
-
-/// The country code of the sources whose notes get the British hints and those of Northern
-/// Ireland (ADR 0248).
-pub(crate) const NORTHERN_IRISH: &str = "gb-nir";
 
 /// What the hints need of the regional part of one adapter.
 #[derive(Debug, Default)]
@@ -393,13 +342,22 @@ pub(crate) struct HintFacts {
     pub forest_functions: Vec<(ForestFunctionKind, Vec<String>)>,
 }
 
-/// A forest office the hints name.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ForestOffice {
-    pub administration: String,
-    pub office: String,
-    /// The units of the office on the map that are more than an edge, by share.
-    pub units: Vec<String>,
+impl From<&HintFacts> for hints::HintFacts {
+    fn from(f: &HintFacts) -> Self {
+        Self {
+            country: f.country.clone(),
+            authority_districts: f.authority_districts.clone(),
+            monuments: f.monuments,
+            nature_objects: f.nature_objects,
+            public_forest: f.public_forest,
+            gmina_nature_forms: f.gmina_nature_forms,
+            municipalities: f.municipalities.clone(),
+            register_monuments: f.register_monuments,
+            register_archaeology: f.register_archaeology,
+            register_history: f.register_history,
+            forest_offices: f.forest_offices.clone(),
+        }
+    }
 }
 
 /// A finding in the plane of the map.

@@ -18,6 +18,7 @@ use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
+use freemapper_adapter_api::hints::HintRules;
 use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, RegionInfo};
 use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::policy::UrlPolicy;
@@ -226,6 +227,10 @@ impl RegionAdapter for Austria {
     }
 
     /// The protected areas of the Umweltbundesamt (ADR 0224).
+    fn hint_rules(&self) -> Option<HintRules> {
+        Some(crate::hints::RULES)
+    }
+
     fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
         &self.permits
     }
