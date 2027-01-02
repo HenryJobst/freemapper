@@ -1,7 +1,7 @@
 # ADR 0348: South Tyrol, permit notes from the WFS of the province
 
-Status: Accepted, 2027-01-02. Extends [ADR 0338](0338-south-tyrol-from-the-wcs-and-wms-of-the-province.md); the model
-is [ADR 0334](0334-trentino-permit-notes-from-the-data-of-the-province.md).
+Status: Accepted, 2027-01-02. Extends [ADR 0338](0338-south-tyrol-from-the-province.md); the model
+is [ADR 0334](0334-trentino-permit-notes-from-the-province.md).
 
 ## Context
 

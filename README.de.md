@@ -315,7 +315,7 @@ Oder das Gebiet auf der Karte wählen, [im Browser](#gebiet-im-browser-wählen) 
   Woher die Daten je Bundesland kommen, steht unter [Regionen](docs/regions/germany.de.md).
 - `freemapper derive <ordner>` – berechnet daraus Luftbild, Schummerung, Hangneigung, lokales Relief
   und das nDOM (Höhe über Grund: Hecken, Mauern, Bäume, Spielgeräte) als Vorlagen sowie Höhenlinien
-  (Schulhof 1 m, Sprint 2 m; jede fünfte als Zählkurve), kleine Kuppen, Senken, Erdböschungen und
+  (Schulhof 1 m, Sprint 2,5 m; jede fünfte als Zählkurve), kleine Kuppen, Senken, Erdböschungen und
   Felswände als Kandidaten; in Brandenburg, Berlin,
   Nordrhein-Westfalen, Rheinland-Pfalz, im Saarland, in Bayern, Schweden, der Schweiz, Frankreich, den Niederlanden
   und Finnland auch die Vegetation aus Laserpunktwolken (in Flandern nur auf Wunsch).

@@ -977,9 +977,10 @@ Quelle: GeoSN, dl-de/by-2-0, Daten geändert.
 | **Lokales Relief:** das Gelände minus sein geglättetes Mittel (über etwa 5 m auf Sprintkarten, 3 m auf Schulhofkarten, 8 m auf Waldkarten). Hell ist höher als die Umgebung, dunkel tiefer; das allgemeine Gefälle ist weg. Zeigt Hügel, Mulden, Böschungen und Gräben, die die Schummerung am Hang verschluckt. | – |
 
 Dazu kommen die **Höhenlinien**, im Standardprofil auf der Karte, mit `safe` im Kandidaten-Layer Gelände: auf Schulhofkarten alle 1 m, auf Sprintkarten
-alle 2 m, auf Waldkarten alle 5 m, in flachem Gelände alle 2,5 m oder in steilem alle 10 m ([Waldkarten](#waldkarten)), jede fünfte als
+alle 2,5 m, auf Waldkarten alle 5 m, in flachem Gelände alle 2,5 m oder in steilem alle 10 m ([Waldkarten](#waldkarten)), jede fünfte als
 Zählkurve. Sie sind aus dem Geländemodell berechnet und geglättet. Für die
-Karte sind sie ein Entwurf, kein fertiges Ergebnis.
+Karte sind sie ein Entwurf, kein fertiges Ergebnis. Ein Sprintprojekt, das eine frühere Version mit Höhenlinien alle 2 m
+angelegt hat, behält sie; `--contour-interval 2.5` stellt es um, `--contour-interval 2` gibt einer neuen Karte 2 m.
 
 Aus dem Geländemodell kommen weitere Kandidaten, die die Höhenlinien nicht zeigen:
 
