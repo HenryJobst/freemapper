@@ -340,7 +340,7 @@ pub fn terrain_inside(raster: &Raster<f32>, area: &geo_types::Polygon<f64>) -> A
 }
 
 /// The lines as GeoJSON LineStrings in EPSG:25833 with a `height` property; the interval they
-/// were traced at as the member `interval_m` when it is not the map kind's.
+/// were traced at as the member `interval_m` when a file without one would mean another.
 pub fn contours_to_geojson(lines: &[ContourLine], interval_m: Option<f64>) -> String {
     let features: Vec<serde_json::Value> = lines
         .iter()

@@ -240,13 +240,23 @@ impl MapKind {
         }
     }
 
-    /// Contour interval in metres (spec §4.4); a forest map in flat land halves it
+    /// Contour interval in metres (spec §4.4, sprint: ADR 0346); a forest map in flat land halves it
     /// (`derive::contours::contour_interval_for`).
     pub fn contour_interval_m(self) -> f64 {
         match self {
             Self::Schoolyard => 1.0,
-            Self::Sprint => 2.0,
+            Self::Sprint => 2.5,
             Self::Forest => 5.0,
+        }
+    }
+
+    /// The interval of stored contours and of a `freemapper.toml` that name none: 2 m for a sprint
+    /// map, its interval until ADR 0346. The suite reads such files the same way, so it never
+    /// changes; `derive` records every other interval.
+    pub fn unrecorded_contour_interval_m(self) -> f64 {
+        match self {
+            Self::Sprint => 2.0,
+            Self::Schoolyard | Self::Forest => self.contour_interval_m(),
         }
     }
 }

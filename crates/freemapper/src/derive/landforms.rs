@@ -2,7 +2,7 @@
 
 //! Landform candidates from the DTM: small knolls, small depressions, earth banks and cliffs.
 //!
-//! Contours at 2 m (sprint) or 1 m (schoolyard) miss the small forms of a park: a play mound, a
+//! Contours at 2.5 m (sprint) or 1 m (schoolyard) miss the small forms of a park: a play mound, a
 //! hollow, the bank of a terrace. Ideas from karttapullautin (knolls as small closed rings around
 //! a top, cliffs as height jumps) and omapmaker (drop measured across the steep part, the low
 //! side decides the ticks); the code is our own. Everything here is a candidate (spec §4.5).
@@ -846,7 +846,7 @@ mod tests {
 
     #[test]
     fn a_wide_hill_is_no_knoll() {
-        // 3 m high and some 40 m across: the 2 m contours show it.
+        // 3 m high and some 40 m across: the 2.5 m contours show it.
         let b = bump(50.0, 50.0, 3.0, 10.0, 10.0);
         let forms = knolls_and_depressions(&dtm(100, |e, n| 40.0 + b(e, n)), sprint(), 1.0);
         assert!(forms.is_empty(), "{forms:?}");

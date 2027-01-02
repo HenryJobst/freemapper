@@ -308,7 +308,7 @@ Or choose the area on the map, [in the browser](#choosing-the-area-in-the-browse
   data comes from is listed under [Regions](docs/regions/germany.md).
 - `freemapper derive <dir>` – computes orthophoto, hillshade, slope, local relief and nDSM (height above
   ground: hedges, walls, trees, playground equipment) templates from them, and contour lines (schoolyard
-  1 m, sprint 2 m; every fifth an index contour), small knolls, depressions, earth banks and cliffs as
+  1 m, sprint 2.5 m; every fifth an index contour), small knolls, depressions, earth banks and cliffs as
   candidates; in Brandenburg, Berlin, North Rhine-Westphalia,
   Rhineland-Palatinate, Saarland, Bavaria, Sweden, Switzerland, France, the Netherlands and Finland also the vegetation
   from laser point clouds (in Flanders only on request).
