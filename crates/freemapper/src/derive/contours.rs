@@ -340,7 +340,7 @@ pub fn terrain_inside(raster: &Raster<f32>, area: &geo_types::Polygon<f64>) -> A
 }
 
 /// The lines as GeoJSON LineStrings in EPSG:25833 with a `height` property; the interval they
-/// were traced at as the member `interval_m` when it is not the map kind's.
+/// were traced at as the member `interval_m` when a file without one would mean another.
 pub fn contours_to_geojson(lines: &[ContourLine], interval_m: Option<f64>) -> String {
     let features: Vec<serde_json::Value> = lines
         .iter()
@@ -731,7 +731,7 @@ mod tests {
                 &terrain(40.0, 41.0, 1.0),
                 SymbolScale::new(MapKind::Sprint, 4000)
             ),
-            2.0
+            2.5
         );
         assert_eq!(
             contour_interval_for(
@@ -767,14 +767,14 @@ mod tests {
             contour_interval_for(MapKind::Forest, &terrain(40.0, 50.0, 60.0), scale),
             2.5
         );
-        // The sprint map keeps its 2 m on any slope.
+        // The sprint map keeps its 2.5 m on any slope.
         assert_eq!(
             contour_interval_for(
                 MapKind::Sprint,
                 &terrain(0.0, 200.0, 60.0),
                 SymbolScale::new(MapKind::Sprint, 4000)
             ),
-            2.0
+            2.5
         );
     }
 

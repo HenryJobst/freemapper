@@ -28,6 +28,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- Neue Sprintkarten bekommen Höhenlinien alle 2,5 m statt alle 2 m (ADR 0346). Bestehende Sprintprojekte behalten 2 m, bis Sie einen anderen Abstand festlegen, zum Beispiel mit `--contour-interval 2.5` (#774).
 - Intern: Ein Länderadapter bringt jetzt seine Arten geschützter Objekte selbst mit (ADR 0342). Hinweise und `permits.json` bleiben gleich.
 - Intern: Die Quellen der Genehmigungshinweise von Dänemark, Finnland, den Niederlanden und Norwegen nutzen eine gemeinsame Quelle mit Tabelle (ADR 0343). Die Hinweise bleiben gleich.
 - Die Dienstprüfung (`adapters probe`) fragt jetzt die Dienste und den OSM-Auszug jeder Region, auch außerhalb von Deutschland und Großbritannien (ADR 0344).

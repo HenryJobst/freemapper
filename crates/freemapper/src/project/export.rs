@@ -100,7 +100,7 @@ pub(super) fn stored_osm_features(
 
 /// The contour lines `derive` stored, with the interval they were traced at and the terrain
 /// model they come from; none when there are none. The derive stores an interval that is not
-/// the kind's; without one the lines are at the kind's, whatever freemapper.toml says now.
+/// the kind's unrecorded one; without it the lines are at that, whatever freemapper.toml says now.
 pub(super) fn read_stored_contours(
     dir: &Path,
     project: &ProjectFile,
@@ -118,7 +118,7 @@ pub(super) fn read_stored_contours(
     let (source, currency) = terrain_provenance(project)?;
     Ok(Some(Contours {
         lines,
-        interval: stored.unwrap_or_else(|| project.map_kind.contour_interval_m()),
+        interval: stored.unwrap_or_else(|| project.map_kind.unrecorded_contour_interval_m()),
         source,
         currency,
     }))

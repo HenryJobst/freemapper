@@ -392,8 +392,9 @@ pub struct ProjectFile {
     /// profile when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub content: Option<ContentSettings>,
-    /// The contour interval of the last `derive` when it is not the map kind's (a contract key,
-    /// `[contours] interval_m`: freemapper-print names it); absent otherwise (ADR 0116).
+    /// The contour interval of the last `derive` when it is not the one a file without a record
+    /// means (`MapKind::unrecorded_contour_interval_m`); a contract key, `[contours] interval_m`:
+    /// freemapper-print names it (ADR 0116, 0346).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub contours: Option<ContourRecord>,
 }
@@ -3155,6 +3156,24 @@ fn derive_without_rasters(kind: MapKind) -> Result<Vec<PathBuf>, ProjectError> {
     Ok(Vec::new())
 }
 
+/// Whether the project in `dir` has contours from before the interval of its kind changed
+/// (ADR 0346): a file without an interval whose lines all lie at the old one. Its next derive keeps
+/// that interval, or a finished map would no longer fit its contours and its record.
+fn keeps_earlier_interval(dir: &Path, kind: MapKind) -> bool {
+    let earlier = kind.unrecorded_contour_interval_m();
+    if earlier == kind.contour_interval_m() {
+        return false;
+    }
+    std::fs::read_to_string(dir.join(CONTOURS_RELPATH))
+        .ok()
+        .and_then(|text| contours_from_geojson(&text).ok())
+        .is_some_and(|(lines, interval)| {
+            interval.is_none()
+                && !lines.is_empty()
+                && lines.iter().all(|l| (l.height / earlier).fract() == 0.0)
+        })
+}
+
 /// Whether the run says that it chose a wider contour interval than the map kind's: only where it
 /// chose from the terrain, not for coarse terrain or an interval of the project.
 fn says_contours_are_steep(
@@ -3380,6 +3399,9 @@ pub fn derive_project_cancellable(
     let interval = match project.contour_interval_m {
         Some(interval) => interval,
         None if coarse_terrain => 10.0,
+        None if keeps_earlier_interval(dir, project.map_kind) => {
+            project.map_kind.unrecorded_contour_interval_m()
+        }
         None if project.map_kind.uses_forest_terrain() => {
             let map_area = project.area()?.projected_polygon_in(project.crs());
             contour_interval_for(
@@ -3404,15 +3426,16 @@ pub fn derive_project_cancellable(
     }
     let lines = generalize(contour_lines(&smoothed, interval), scale);
     let contours_path = dir.join(CONTOURS_RELPATH);
-    // The interval is stored where it is not the kind's, so the export draws index contours and
-    // names it right; the files of the other projects stay as they were.
-    let stored_interval = (interval != kind_interval).then_some(interval);
+    // The interval is stored where a file without one would mean another, so the export draws index
+    // contours and names it right; the files of the other projects stay as they were.
+    let unrecorded = project.map_kind.unrecorded_contour_interval_m();
+    let stored_interval = (interval != unrecorded).then_some(interval);
     write_inside(
         dir,
         &contours_path,
         contours_to_geojson(&lines, stored_interval).as_bytes(),
     )?;
-    // The sidecar names it for the suite; a project at the kind's interval keeps its file as it was.
+    // The sidecar names it for the suite, which reads a file without one the same way.
     let record = stored_interval.map(|interval_m| ContourRecord { interval_m });
     if project.contours != record {
         project.contours = record;
@@ -7116,7 +7139,7 @@ mod tests {
         assert_eq!(MapKind::Schoolyard.symbol_enlargement(1000), 1.25);
         assert_eq!(MapKind::Sprint.symbol_enlargement(4000), 1.0);
         assert_eq!(MapKind::Schoolyard.contour_interval_m(), 1.0);
-        assert_eq!(MapKind::Sprint.contour_interval_m(), 2.0);
+        assert_eq!(MapKind::Sprint.contour_interval_m(), 2.5);
         assert_eq!(
             MapKind::Schoolyard.symbol_set(1000).id_for_code("991"),
             Some(191)
@@ -17038,6 +17061,51 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         (dir, cache_dir)
     }
 
+    /// A sprint project gets 2.5 m contours and names them for the suite, which takes 2 m for a
+    /// sprint map without a record; one derived at 2 m before (ADR 0346) stays at 2 m.
+    #[test]
+    fn a_new_sprint_project_gets_2_5_m_contours_and_an_earlier_one_keeps_2_m() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir, cache) = fetched_school(&fetcher);
+        let set = |kind: MapKind, interval: Option<f64>| {
+            let mut project = ProjectFile::load(dir.path()).unwrap();
+            project.map_kind = kind;
+            project.scale_denominator = kind.default_scale();
+            project.contour_interval_m = interval;
+            project.save(dir.path()).unwrap();
+        };
+        let derived = || {
+            derive_project(dir.path(), &cache, &mut |_| {}).unwrap();
+            let project = ProjectFile::load(dir.path()).unwrap();
+            let contours = export::read_stored_contours(dir.path(), &project)
+                .unwrap()
+                .unwrap();
+            assert!(!contours.lines.is_empty());
+            for line in &contours.lines {
+                let level = line.height / contours.interval;
+                assert!(level.fract() == 0.0, "{} m", line.height);
+            }
+            (contours.interval, project.contours.map(|c| c.interval_m))
+        };
+        // The contours of the schoolyard map (1 m, without a record) are no 2 m contours.
+        set(MapKind::Schoolyard, None);
+        assert_eq!(derived(), (1.0, None));
+        set(MapKind::Sprint, None);
+        assert_eq!(derived(), (2.5, Some(2.5)));
+        assert_eq!(derived(), (2.5, Some(2.5)), "the next run changes nothing");
+        // The files of an earlier version: 2 m, and no record of it.
+        set(MapKind::Sprint, Some(2.0));
+        assert_eq!(derived(), (2.0, None));
+        set(MapKind::Sprint, None);
+        assert_eq!(
+            derived(),
+            (2.0, None),
+            "an earlier project keeps its contours"
+        );
+        set(MapKind::Sprint, Some(2.5));
+        assert_eq!(derived(), (2.5, Some(2.5)));
+    }
+
     #[test]
     fn an_explicit_interval_wins_and_zero_is_refused() {
         let fetcher = MapFetcher::default();
@@ -18719,7 +18787,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         .unwrap();
         let map =
             std::fs::read_to_string(export_starter_project(dir.path(), false).unwrap()).unwrap();
-        assert!(map.contains("<text>Maßstab 1:4000 · Äquidistanz 2 m</text>"));
+        assert!(map.contains("<text>Maßstab 1:4000 · Äquidistanz 2,5 m</text>"));
         assert!(
             map.contains(r#"<coords count="2">30000 "#),
             "north line at 30 mm"

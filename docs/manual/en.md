@@ -931,9 +931,10 @@ dl-de/by-2-0, Daten geändert.
 | **Slope:** the darker, the steeper. Helps with banks and stairs. | [![Slope](images/slope-thumb.webp)](images/slope.jpg) |
 | **Local relief:** the terrain minus its smoothed mean (over about 5 m on sprint maps, 3 m on schoolyard maps, 8 m on forest maps). Light is higher than the surroundings, dark lower; the general fall of the ground is gone. Shows mounds, hollows, banks and ditches that the hillshade hides on a slope. | – |
 
-The **contours** are on the map with the default profile, and in the terrain layer of the candidates with `safe`: every 1 m on schoolyard maps, every 2 m on sprint maps,
+The **contours** are on the map with the default profile, and in the terrain layer of the candidates with `safe`: every 1 m on schoolyard maps, every 2.5 m on sprint maps,
 every 5 m, in flat land every 2.5 m or in steep land every 10 m on forest maps ([Forest maps](#forest-maps)), every fifth one an index contour. They are computed from the terrain model and smoothed. For the map
-they are a draft, not a finished result.
+they are a draft, not a finished result. A sprint project that an earlier version made with contours every 2 m keeps them;
+`--contour-interval 2.5` changes it, `--contour-interval 2` gives a new map 2 m.
 
 From the terrain model come further candidates the contours miss:
 
