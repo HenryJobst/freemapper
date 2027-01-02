@@ -15,6 +15,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Südtirol: Genehmigungshinweise mit Schutzgebieten und -objekten, Trinkwasserschutzgebieten, Kulturgütern und Gemeinden aus den Daten der Provinz (ADR 0348).
 - Zwei Beispiele aus dem Trentino: eine Sprintkarte von Arco und eine Waldkarte von Laghel.
 - Zwei Beispiele aus Südtirol: eine Sprintkarte von Klausen und eine Waldkarte von Montiggl.
+- Handbuch: nennt ControlFreak, ein fremdes Programm im Browser, für die Bahnlegung auf einer freemapper-Karte.
 
 ### Behoben
 

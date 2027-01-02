@@ -15,6 +15,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - South Tyrol: permit notes with the protected areas and objects, drinking water zones, cultural property and municipalities from the data of the province (ADR 0348).
 - Two examples from Trentino: a sprint map of Arco and a forest map of Laghel.
 - Two examples from South Tyrol: a sprint map of Klausen and a forest map of Montiggl.
+- User manual: names ControlFreak, a third-party program in the browser, for setting courses on a freemapper map.
 
 ### Fixed
 

@@ -812,6 +812,11 @@ The example projects in the repository show what the result looks like, a sprint
 and examples from other countries:
 [`examples/`](https://github.com/HenryJobst/freemapper/blob/main/examples/README.md). Each has the OOM map, the OCAD starting point, the training map and the check print; the preview images show the training map.
 
+**Setting courses.** The `.omap` also opens in [ControlFreak](https://controlfreak.se/), a free course setting
+program in the browser. It is a third-party service and not part of freemapper; by its own account the map and the
+courses stay on your device. We tried it on 2027-01-02 with the example maps from South Tyrol: open the map, place
+controls and export the course map as a PDF.
+
 ### Forest maps
 
 A forest map (`--kind forest`) follows ISOM 2017-2. It is meant for small forests you need a training map of

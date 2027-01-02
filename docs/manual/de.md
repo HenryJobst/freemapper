@@ -851,6 +851,11 @@ Wie das Ergebnis aussieht, zeigen die Beispielprojekte im Repository, eine Sprin
 und Beispiele aus anderen Ländern:
 [`examples/`](https://github.com/HenryJobst/freemapper/blob/main/examples/README.de.md). Dort liegen OOM-Karte, OCAD-Ausgangsstand, Trainingskarte und Prüfausdruck; die Vorschaubilder zeigen die Trainingskarte.
 
+**Bahnen legen.** Die `.omap` lässt sich auch in [ControlFreak](https://controlfreak.se/) öffnen, einem kostenlosen
+Programm zur Bahnlegung im Browser. Es ist ein Angebot Dritter und gehört nicht zu freemapper; nach eigenen Angaben
+bleiben Karte und Bahnen auf Ihrem Gerät. Ausprobiert haben wir es am 2027-01-02 mit den Beispielkarten aus
+Südtirol: Karte öffnen, Posten setzen und die Bahnkarte als PDF ausgeben.
+
 ### Waldkarten
 
 Eine Waldkarte (`--kind forest`) folgt ISOM 2017-2. Sie ist für kleine Waldstücke gedacht, für die Sie schnell
