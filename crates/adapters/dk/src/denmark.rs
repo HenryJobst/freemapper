@@ -16,6 +16,7 @@ use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::auth::Password;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
+use freemapper_adapter_api::endpoints::{Endpoint, EndpointKind};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::AdapterError;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
@@ -36,6 +37,35 @@ use crate::geodanmark::DkCadastre;
 use crate::keyed::{KEY_ENV, keyed};
 use crate::permits;
 use crate::rasters::{DhmRasters, PROVIDER};
+
+/// What the adapter asks, for the service check.
+const ENDPOINTS: [Endpoint; 5] = [
+    Endpoint {
+        name: "buildings",
+        url: crate::geodanmark::GEODKV_WFS,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "orthophoto",
+        url: "https://wms.datafordeler.dk/GeoDanmarkOrto/orto_foraar/1.0.0/WMS",
+        kind: EndpointKind::Wms,
+    },
+    Endpoint {
+        name: "terrain",
+        url: crate::rasters::DHM_WCS,
+        kind: EndpointKind::Wcs,
+    },
+    Endpoint {
+        name: "permits.natura2000",
+        url: crate::permits::NATURA_WFS,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "permits.heritage",
+        url: crate::permits::HERITAGE_WFS,
+        kind: EndpointKind::Wfs,
+    },
+];
 
 /// The id of the adapter.
 pub const DENMARK: &str = "denmark";
@@ -121,6 +151,10 @@ impl RegionAdapter for Denmark {
 
     fn declared(&self) -> Option<&Declared> {
         Some(&self.shell.declared)
+    }
+
+    fn endpoints(&self) -> &[Endpoint] {
+        &ENDPOINTS
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {

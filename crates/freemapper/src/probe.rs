@@ -13,6 +13,7 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+use freemapper_adapter_api::endpoints::EndpointKind;
 use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 
 use crate::clock;
@@ -32,6 +33,9 @@ pub struct Target {
     /// Where the manifests state the address (`point_cloud.url`, `orthophoto.endpoints.dgm-wcs`),
     /// without the array indices: the place says what the address is when the address does not.
     pub places: Vec<String>,
+    /// What the service is, where an adapter says so; for an address of a manifest the address
+    /// and the place say it.
+    pub kind: Option<EndpointKind>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -137,18 +141,63 @@ pub fn targets(texts: &[&str]) -> (Vec<Target>, Vec<String>) {
             url,
             adapters,
             places,
+            kind: None,
         })
         .collect();
     (targets, hosts)
 }
 
-/// The services of the built-in adapters. The Polish adapter declares its addresses in code and
-/// joins when they move into manifests (issue #273).
+/// The services of the built-in adapters: what their manifests name, and what every adapter of
+/// the registry declares (its OSM extracts and `RegionAdapter::endpoints`).
 pub fn builtin_targets() -> (Vec<Target>, Vec<String>) {
     let mut manifests = freemapper_adapters_de::states::manifest_texts();
     manifests.push(freemapper_adapters_gb::SOURCES_TOML);
     manifests.push(freemapper_adapters_ni::SOURCES_TOML);
-    targets(&manifests)
+    let (mut targets, mut hosts) = targets(&manifests);
+    let registry = crate::adapters::builtin();
+    for adapter in registry.adapters() {
+        let id = adapter.info().id.as_str();
+        hosts.extend(
+            adapter
+                .policy()
+                .into_iter()
+                .flat_map(|p| p.hosts().map(str::to_string)),
+        );
+        let extracts = adapter
+            .info()
+            .osm
+            .iter()
+            .map(|e| (e.url(), "osm.extract.geofabrik", None));
+        let endpoints = adapter
+            .endpoints()
+            .iter()
+            .map(|e| (e.url.to_string(), e.name, Some(e.kind)));
+        for (url, place, kind) in extracts.chain(endpoints) {
+            let at = targets
+                .iter()
+                .position(|t| t.url == url)
+                .unwrap_or_else(|| {
+                    targets.push(Target {
+                        url,
+                        adapters: Vec::new(),
+                        places: Vec::new(),
+                        kind,
+                    });
+                    targets.len() - 1
+                });
+            let target = &mut targets[at];
+            if !target.adapters.iter().any(|a| a == id) {
+                target.adapters.push(id.to_string());
+            }
+            if !target.places.iter().any(|p| p == place) {
+                target.places.push(place.to_string());
+            }
+        }
+    }
+    targets.sort_by(|a, b| a.url.cmp(&b.url));
+    hosts.sort();
+    hosts.dedup();
+    (targets, hosts)
 }
 
 /// Every `https://` string in `value` with the place it stands at (`alkis.url`,
@@ -187,7 +236,7 @@ pub fn probe(fetcher: &dyn Fetcher, targets: &[Target], hosts: &[String]) -> Vec
         .iter()
         .map(|target| {
             let started = clock::now();
-            let request = request_for(&target.url, &target.places);
+            let request = request_of(target);
             let folder = matches!(request, Request::Folder(_));
             let answer = match request {
                 Request::Head(url) | Request::Folder(url) => {
@@ -226,6 +275,31 @@ enum Request {
     /// A folder the tiles or files of a source lie in: most servers list nothing there, so a
     /// 404 still means the server answers.
     Folder(String),
+}
+
+/// What to ask for `target`: by the kind an adapter declares, else by what a manifest says.
+fn request_of(target: &Target) -> Request {
+    let Some(kind) = target.kind else {
+        return request_for(&target.url, &target.places);
+    };
+    let url = target.url.as_str();
+    let joint = if url.contains('?') { '&' } else { '?' };
+    let capabilities = |service| {
+        Request::Get(format!(
+            "{url}{joint}service={service}&request=GetCapabilities"
+        ))
+    };
+    match kind {
+        EndpointKind::Wms => capabilities("WMS"),
+        EndpointKind::Wcs => capabilities("WCS"),
+        EndpointKind::Wfs => capabilities("WFS"),
+        EndpointKind::ArcGisLayer => {
+            let layer = url.strip_suffix("/query").unwrap_or(url);
+            Request::ArcGisLayer(format!("{layer}{joint}f=json"))
+        }
+        EndpointKind::Api => Request::Get(url.to_string()),
+        EndpointKind::Folder => Request::Folder(url.to_string()),
+    }
 }
 
 /// The kind of service the place in the manifest names (`orthophoto.endpoints.dgm-wcs`,
@@ -499,6 +573,7 @@ endpoints = ["https://b.example.org/t", "https://a.example.org/items"]
             url: "https://a.example.org/x".into(),
             adapters: vec!["demo".into()],
             places: Vec::new(),
+            kind: None,
         };
         let slow = outcome(&target, Ok(()), SLOW + Duration::from_secs(1));
         assert_eq!(slow.status, Status::Slow);
@@ -687,6 +762,84 @@ url = "https://a.example.org/las"
     }
 
     #[test]
+    fn every_builtin_adapter_has_an_extract_to_probe() {
+        let (targets, _) = builtin_targets();
+        for adapter in crate::adapters::builtin().adapters() {
+            let id = adapter.info().id.as_str();
+            for extract in &adapter.info().osm {
+                let url = extract.url();
+                let target = targets
+                    .iter()
+                    .find(|t| t.url == url)
+                    .unwrap_or_else(|| panic!("{id}: {url} is not probed"));
+                assert!(target.adapters.iter().any(|a| a == id), "{id}: {url}");
+                assert!(matches!(request_of(target), Request::Head(_)));
+            }
+        }
+    }
+
+    #[test]
+    fn the_addresses_an_adapter_declares_are_probed_on_its_hosts() {
+        let (targets, hosts) = builtin_targets();
+        let registry = crate::adapters::builtin();
+        for id in ["denmark", "finland", "netherlands", "norway"] {
+            let adapter = registry
+                .adapters()
+                .find(|a| a.info().id.as_str() == id)
+                .unwrap();
+            assert!(!adapter.endpoints().is_empty(), "{id}");
+            let policy = adapter.policy().unwrap();
+            for endpoint in adapter.endpoints() {
+                let target = targets
+                    .iter()
+                    .find(|t| t.url == endpoint.url)
+                    .unwrap_or_else(|| panic!("{id}: {} is not probed", endpoint.url));
+                assert_eq!(target.kind, Some(endpoint.kind), "{}", endpoint.url);
+                assert!(target.places.iter().any(|p| p == endpoint.name));
+                let host = host_of(endpoint.url);
+                assert!(policy.hosts().any(|h| h == host), "{id}: {host}");
+                assert!(hosts.contains(&host), "{id}: {host}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_kind_of_an_address_says_how_to_ask_it() {
+        let ask = |kind, url: &str| {
+            request_of(&Target {
+                url: url.to_string(),
+                adapters: Vec::new(),
+                places: Vec::new(),
+                kind: Some(kind),
+            })
+        };
+        assert_eq!(
+            ask(EndpointKind::Wfs, "https://h/a"),
+            Request::Get("https://h/a?service=WFS&request=GetCapabilities".into())
+        );
+        assert_eq!(
+            ask(EndpointKind::Wms, "https://h/a?map=x"),
+            Request::Get("https://h/a?map=x&service=WMS&request=GetCapabilities".into())
+        );
+        assert_eq!(
+            ask(EndpointKind::Wcs, "https://h/a"),
+            Request::Get("https://h/a?service=WCS&request=GetCapabilities".into())
+        );
+        assert_eq!(
+            ask(EndpointKind::ArcGisLayer, "https://h/MapServer/0/query"),
+            Request::ArcGisLayer("https://h/MapServer/0?f=json".into())
+        );
+        assert_eq!(
+            ask(EndpointKind::Api, "https://h/v1"),
+            Request::Get("https://h/v1".into())
+        );
+        assert_eq!(
+            ask(EndpointKind::Folder, "https://h/f/"),
+            Request::Folder("https://h/f/".into())
+        );
+    }
+
+    #[test]
     fn great_britain_probes_capabilities_and_file_headers_only() {
         let (targets, hosts) = builtin_targets();
         for (place, capabilities) in [
@@ -862,6 +1015,7 @@ url = "https://a.example.org/las"
             url: "https://a.example.org/x".into(),
             adapters: vec!["demo".into()],
             places: vec![],
+            kind: None,
         };
         for (message, expected) in [
             ("timeout: connect", Status::Unreachable),

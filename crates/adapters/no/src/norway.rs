@@ -14,6 +14,7 @@ use std::collections::BTreeMap;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
+use freemapper_adapter_api::endpoints::{Endpoint, EndpointKind};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::hints::HintRules;
 use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, RegionInfo};
@@ -27,6 +28,30 @@ use freemapper_georef::crs::{Crs, LatLon};
 use geo_types::MultiPolygon;
 
 use crate::rasters::{KartverketRasters, PROVIDER};
+
+/// What the adapter asks, for the service check.
+const ENDPOINTS: [Endpoint; 4] = [
+    Endpoint {
+        name: "terrain",
+        url: "https://wcs.geonorge.no/skwms1/wcs.hoyde-dtm_somlos",
+        kind: EndpointKind::Wcs,
+    },
+    Endpoint {
+        name: "surface",
+        url: "https://wcs.geonorge.no/skwms1/wcs.hoyde-dom_somlos",
+        kind: EndpointKind::Wcs,
+    },
+    Endpoint {
+        name: "permits.areas",
+        url: crate::permits::PROTECTED_AREAS,
+        kind: EndpointKind::ArcGisLayer,
+    },
+    Endpoint {
+        name: "permits.units",
+        url: crate::permits::UNITS_WFS.base,
+        kind: EndpointKind::Wfs,
+    },
+];
 
 /// The id of the adapter.
 pub const NORWAY: &str = "norway";
@@ -107,6 +132,10 @@ impl RegionAdapter for Norway {
 
     fn declared(&self) -> Option<&Declared> {
         Some(&self.shell.declared)
+    }
+
+    fn endpoints(&self) -> &[Endpoint] {
+        &ENDPOINTS
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {

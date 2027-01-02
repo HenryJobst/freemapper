@@ -8,6 +8,7 @@ use geo_types::MultiPolygon;
 use crate::alkis::{AlkisSource, FetchArea};
 use crate::auth::AuthSpec;
 use crate::credit::{CreditLine, UsedSources};
+use crate::endpoints::Endpoint;
 use crate::estimate::{EstimateArea, EstimateEnv};
 use crate::extras::{ExtraSet, NasService, RasterTemplate, TreeDataset};
 use crate::geometry::Frame;
@@ -39,6 +40,12 @@ pub trait RegionAdapter: Send + Sync {
     /// or came from a folder. `None`: the adapter has no manifest and asks as its code asks.
     fn policy(&self) -> Option<&UrlPolicy> {
         None
+    }
+
+    /// The addresses the adapter asks, for the service check (ADR 0344). Empty for an adapter
+    /// whose manifest states them.
+    fn endpoints(&self) -> &[Endpoint] {
+        &[]
     }
 
     /// The login the region's downloads need: the host, the variables that hold it and what to

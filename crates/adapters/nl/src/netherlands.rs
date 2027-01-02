@@ -15,6 +15,7 @@ use std::collections::BTreeMap;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
+use freemapper_adapter_api::endpoints::{Endpoint, EndpointKind};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::hints::HintRules;
 use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, PreviewInfo, RegionInfo};
@@ -32,6 +33,50 @@ use crate::cadastre::NlCadastre;
 use crate::cloud::AhnClouds;
 use crate::permits;
 use crate::rasters::{PROVIDER, PdokRasters, WMS};
+
+/// What the adapter asks, for the service check.
+const ENDPOINTS: [Endpoint; 8] = [
+    Endpoint {
+        name: "buildings",
+        url: crate::cadastre::BAG_WFS,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "topography",
+        url: crate::topography::BGT_API,
+        kind: EndpointKind::Api,
+    },
+    Endpoint {
+        name: "orthophoto",
+        url: "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0",
+        kind: EndpointKind::Wms,
+    },
+    Endpoint {
+        name: "terrain",
+        url: crate::rasters::AHN_WCS,
+        kind: EndpointKind::Wcs,
+    },
+    Endpoint {
+        name: "point_cloud",
+        url: crate::cloud::BASE,
+        kind: EndpointKind::Folder,
+    },
+    Endpoint {
+        name: "permits.natura2000",
+        url: crate::permits::NATURA_WFS,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "permits.units",
+        url: crate::permits::UNITS_WFS,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "permits.heritage",
+        url: crate::permits::HERITAGE_WFS,
+        kind: EndpointKind::Wfs,
+    },
+];
 
 /// The id of the adapter.
 pub const NETHERLANDS: &str = "netherlands";
@@ -114,6 +159,10 @@ impl RegionAdapter for Netherlands {
 
     fn declared(&self) -> Option<&Declared> {
         Some(&self.shell.declared)
+    }
+
+    fn endpoints(&self) -> &[Endpoint] {
+        &ENDPOINTS
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {

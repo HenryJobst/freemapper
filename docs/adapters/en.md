@@ -94,6 +94,8 @@ The crate holds:
   the program (`crates/freemapper-cli/i18n/<language>/freemapper.ftl`). The program adds the operators of
   parks and schools from OpenStreetMap itself. An adapter whose sources give administrative units with a code
   names the register in `RegionAdapter::admin_code_label`.
+- `fn endpoints`: the addresses the adapter asks, each with what the service is, so that the nightly service
+  check asks them (`freemapper_adapter_api::endpoints`).
 - `src/permits.rs`: a source that asks a WFS or an ArcGIS layer for a box in WGS 84 is a
   `freemapper_sources::layer_source::LayerSource`, a table with one row per layer of the notes. Other requests
   need a `PermitSource` of their own.

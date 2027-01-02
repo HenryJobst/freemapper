@@ -4,7 +4,7 @@ name: Services nightly
 # and keeps the status on the branch `status`, which holds nothing else; the website reads it
 # there. A service counts as down after two bad nights in a row. When that changes, one issue says
 # which services are down and is closed when they answer again. Never part of the CI of a pull
-# request: about 85 requests a night, from a GitHub datacentre that some agencies throttle.
+# request: about 350 requests a night, from a GitHub datacentre that some agencies throttle.
 on:
   schedule:
     - cron: "17 3 * * *"

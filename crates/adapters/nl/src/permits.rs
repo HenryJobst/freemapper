@@ -33,13 +33,13 @@ pub const CREDIT_UNITS: &str = "Bron: CBS, Gebiedsindelingen, via PDOK (CC BY 4.
 pub const CREDIT_HERITAGE: &str = "Bron: Rijksdienst voor het Cultureel Erfgoed, Beschermde gebieden cultuurhistorie, via PDOK (CC BY 4.0)";
 
 /// The WFS of the Natura 2000 areas.
-const NATURA_WFS: &str = "https://service.pdok.nl/rvo/natura2000/wfs/v1_0";
+pub(crate) const NATURA_WFS: &str = "https://service.pdok.nl/rvo/natura2000/wfs/v1_0";
 
 /// The WFS of the administrative units of the year of the data.
-const UNITS_WFS: &str = "https://service.pdok.nl/cbs/gebiedsindelingen/2026/wfs/v1_0";
+pub(crate) const UNITS_WFS: &str = "https://service.pdok.nl/cbs/gebiedsindelingen/2026/wfs/v1_0";
 
 /// The WFS of the protected monuments and townscapes.
-const HERITAGE_WFS: &str =
+pub(crate) const HERITAGE_WFS: &str =
     "https://service.pdok.nl/rce/beschermde-gebieden-cultuurhistorie/wfs/v1_0";
 
 /// The most monument points one page holds.
