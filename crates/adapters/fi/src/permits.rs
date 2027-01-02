@@ -9,16 +9,13 @@
 //! the shapes come back longitude first. One request reads a whole layer of the map area: at most
 //! 10 000 features.
 
-use freemapper_sources::geojson_page::{geometry_of, property, read_page, slim};
-use std::path::Path;
+use freemapper_sources::geojson_page::property;
+use freemapper_sources::layer_source::{Layer, LayerSource, Request, keys};
 
-use freemapper_adapter_api::error::FetchError;
-use freemapper_adapter_api::fetch::{Fetcher, get_limited_with_retries};
 use freemapper_adapter_api::info::Country;
 use freemapper_adapter_api::permits::{
-    FindingKind, PermitFinding, PermitSection, PermitSource, PermitSourceInfo, Wording,
+    FindingKind, PermitSection, PermitSource, PermitSourceInfo, ProtectedObjectKind, Wording,
 };
-use geo_types::Rect;
 use serde_json::Value;
 
 /// The credit line of the protected areas: the institute as the source.
@@ -37,58 +34,13 @@ pub(crate) const HERITAGE_WFS: &str =
 /// The hosts of the two services.
 pub const HOSTS: [&str; 2] = ["paikkatiedot.ymparisto.fi", "geoserver.museovirasto.fi"];
 
-/// The largest answer read: 50 MiB.
-const MAX_BYTES: u64 = 52_428_800;
-
 /// The most features of one layer one map reads.
 const MAX_FEATURES: usize = 10_000;
-
-/// The Natura 2000 layers: sites of community importance and special protection areas, and the
-/// proposed sites.
-const NATURA_LAYERS: [&str; 3] = [
-    "inspire_ps:PS.ProtectedSitesSpecialAreaOfConservation",
-    "inspire_ps:PS.ProtectedSitesSpecialProtectionArea",
-    "inspire_ps:PS.ProtectedSitesProposedSiteOfCommunityImportance",
-];
-
-/// The layers of the nature reserves and the wilderness areas.
-const RESERVE_LAYERS: [&str; 3] = [
-    "inspire_ps:PS.ProtectedSitesValtionOmistamaLuonnonsuojelualue",
-    "inspire_ps:PS.ProtectedSitesYksityistenMaillaOlevaLuonnonsuojelualue",
-    "inspire_ps:PS.ProtectedSitesEramaaAlue",
-];
-
-/// The layers of the heritage and the kind the notes give what they hold: the notes count the
-/// findings of one kind.
-const HERITAGE_LAYERS: [(&str, &str); 10] = [
-    ("muinaisjaannos_alue", "Muinaisjäännös"),
-    ("muinaisjaannos_piste", "Muinaisjäännös"),
-    (
-        "rky_alue",
-        "Valtakunnallisesti merkittävä rakennettu kulttuuriympäristö (RKY)",
-    ),
-    (
-        "rky_piste",
-        "Valtakunnallisesti merkittävä rakennettu kulttuuriympäristö (RKY)",
-    ),
-    (
-        "rky_viiva",
-        "Valtakunnallisesti merkittävä rakennettu kulttuuriympäristö (RKY)",
-    ),
-    ("maailmanperinto_alue", "Maailmanperintökohde"),
-    ("maailmanperinto_piste", "Maailmanperintökohde"),
-    ("suojellut_rakennukset_alue", "Suojeltu rakennus"),
-    ("suojellut_rakennukset_piste", "Suojeltu rakennus"),
-    (
-        "muu_kulttuuriperintokohde_piste",
-        "Muu kulttuuriperintökohde",
-    ),
-];
 
 /// The sources of Finland.
 pub fn sources() -> Vec<Box<dyn PermitSource>> {
     vec![
-        Box::new(Nature {
+        Box::new(LayerSource {
             info: PermitSourceInfo {
                 key: "syke-suojelualueet",
                 label: Wording {
@@ -114,12 +66,14 @@ pub fn sources() -> Vec<Box<dyn PermitSource>> {
                          Landschaftsschutz und die Waldeigentümer (Metsähallitus und Private) \
                          stehen nicht in dieser Quelle",
                 }),
-                layers: &["natura", "reserves"],
+                layers: &NATURE_LAYER_KEYS,
                 sections: &[PermitSection::ProtectedObjects],
                 offices: None,
             },
+            country: Country::Fi,
+            layers: &NATURE_LAYERS,
         }),
-        Box::new(Heritage {
+        Box::new(LayerSource {
             info: PermitSourceInfo {
                 key: "mv-kulttuuriperinto",
                 label: Wording {
@@ -143,53 +97,14 @@ pub fn sources() -> Vec<Box<dyn PermitSource>> {
                          örtliches Erbe und nicht erfasste Funde stehen nicht in dieser Quelle; \
                          von einer Ebene werden höchstens 10 000 Objekte gelesen",
                 }),
-                layers: &[
-                    "ancient",
-                    "ancient-points",
-                    "rky",
-                    "rky-points",
-                    "rky-lines",
-                    "world",
-                    "world-points",
-                    "buildings",
-                    "building-points",
-                    "other-points",
-                ],
+                layers: &HERITAGE_LAYER_KEYS,
                 sections: &[PermitSection::Monuments],
                 offices: None,
             },
+            country: Country::Fi,
+            layers: &HERITAGE_LAYERS,
         }),
     ]
-}
-
-/// The URL of the features of `type_name` at `service` inside `bbox` (WGS 84): the box latitude
-/// first as the URN form takes it, the answer longitude first.
-fn box_url(service: &str, type_name: &str, bbox: &Rect<f64>) -> String {
-    format!(
-        "{service}?service=WFS&version=2.0.0&request=GetFeature&typeNames={type_name}\
-         &outputFormat=application/json&srsName=EPSG:4326&count={MAX_FEATURES}\
-         &bbox={:.6},{:.6},{:.6},{:.6},urn:ogc:def:crs:EPSG::4326",
-        bbox.min().y,
-        bbox.min().x,
-        bbox.max().y,
-        bbox.max().x,
-    )
-}
-
-/// The features of `type_name`, each cut down to its shape and the properties `keys`.
-fn fetch_layer(
-    fetcher: &dyn Fetcher,
-    service: &str,
-    type_name: &str,
-    bbox: &Rect<f64>,
-    part: &Path,
-    keys: &[&str],
-) -> Result<Vec<Value>, FetchError> {
-    let url = box_url(service, type_name, bbox);
-    let features = get_limited_with_retries(fetcher, &url, part, MAX_BYTES, |bytes| {
-        read_page(&url, bytes)
-    })?;
-    Ok(features.into_iter().filter_map(|f| slim(f, keys)).collect())
 }
 
 /// The keys the notes read of a protected area.
@@ -200,89 +115,23 @@ fn nature_name(feature: &Value) -> Option<String> {
     property(feature, "nimisuomi").or_else(|| property(feature, "nimi"))
 }
 
-/// The protected areas of the Finnish Environment Institute.
-struct Nature {
-    info: PermitSourceInfo,
+/// A protected area of `kind`; one the register has ended is no protection any more.
+fn protected(feature: &Value, kind: ProtectedObjectKind) -> Option<FindingKind> {
+    property(feature, "olotila")
+        .is_none_or(|state| state == "Voimassa")
+        .then(|| FindingKind::ProtectedObject {
+            kind,
+            name: nature_name(feature),
+            citation: None,
+        })
 }
 
-impl PermitSource for Nature {
-    fn info(&self) -> &PermitSourceInfo {
-        &self.info
-    }
-
-    fn country(&self) -> Option<Country> {
-        Some(Country::Fi)
-    }
-
-    fn fetch(
-        &self,
-        fetcher: &dyn Fetcher,
-        bbox: &Rect<f64>,
-        part: &Path,
-    ) -> Result<Vec<Vec<Value>>, FetchError> {
-        let ask = |layers: &[&str]| -> Result<Vec<Value>, FetchError> {
-            let mut all = Vec::new();
-            for name in layers {
-                all.extend(fetch_layer(
-                    fetcher,
-                    NATURE_WFS,
-                    name,
-                    bbox,
-                    part,
-                    &NATURE_KEYS,
-                )?);
-            }
-            Ok(all)
-        };
-        Ok(vec![ask(&NATURA_LAYERS)?, ask(&RESERVE_LAYERS)?])
-    }
-
-    fn findings(&self, layer: &str, features: &[Value]) -> Vec<PermitFinding> {
-        let kind = match layer {
-            "natura" => crate::kinds::NATURA2000_FI,
-            "reserves" => crate::kinds::PROTECTED_AREA_FI,
-            _ => return Vec::new(),
-        };
-        features
-            .iter()
-            // An area the register has ended is no protection any more.
-            .filter(|f| property(f, "olotila").is_none_or(|state| state == "Voimassa"))
-            .filter_map(|feature| {
-                Some(PermitFinding {
-                    kind: FindingKind::ProtectedObject {
-                        kind,
-                        name: nature_name(feature),
-                        citation: None,
-                    },
-                    geometry: geometry_of(feature)?,
-                })
-            })
-            .collect()
-    }
+fn natura(feature: &Value) -> Option<FindingKind> {
+    protected(feature, crate::kinds::NATURA2000_FI)
 }
 
-/// The protected cultural heritage of the Finnish Heritage Agency.
-struct Heritage {
-    info: PermitSourceInfo,
-}
-
-/// The keys the notes read of an object.
-const HERITAGE_KEYS: [&str; 2] = ["url", "URL"];
-
-/// The layer of the notes for the layer `name` of the service.
-fn layer_key(name: &str) -> &'static str {
-    match name {
-        "muinaisjaannos_alue" => "ancient",
-        "muinaisjaannos_piste" => "ancient-points",
-        "rky_alue" => "rky",
-        "rky_piste" => "rky-points",
-        "rky_viiva" => "rky-lines",
-        "maailmanperinto_alue" => "world",
-        "maailmanperinto_piste" => "world-points",
-        "suojellut_rakennukset_alue" => "buildings",
-        "suojellut_rakennukset_piste" => "building-points",
-        _ => "other-points",
-    }
+fn reserve(feature: &Value) -> Option<FindingKind> {
+    protected(feature, crate::kinds::PROTECTED_AREA_FI)
 }
 
 /// The page of the object in the register, when the data give an address of the publisher (the
@@ -298,58 +147,192 @@ fn heritage_link(feature: &Value) -> Option<String> {
         .then(|| format!("https://{rest}"))
 }
 
-impl PermitSource for Heritage {
-    fn info(&self) -> &PermitSourceInfo {
-        &self.info
-    }
-
-    fn country(&self) -> Option<Country> {
-        Some(Country::Fi)
-    }
-
-    fn fetch(
-        &self,
-        fetcher: &dyn Fetcher,
-        bbox: &Rect<f64>,
-        part: &Path,
-    ) -> Result<Vec<Vec<Value>>, FetchError> {
-        HERITAGE_LAYERS
-            .iter()
-            .map(|(name, _)| {
-                let type_name = format!("rajapinta_suojellut:{name}");
-                fetch_layer(
-                    fetcher,
-                    HERITAGE_WFS,
-                    &type_name,
-                    bbox,
-                    part,
-                    &HERITAGE_KEYS,
-                )
-            })
-            .collect()
-    }
-
-    fn findings(&self, layer: &str, features: &[Value]) -> Vec<PermitFinding> {
-        let Some((_, kind)) = HERITAGE_LAYERS
-            .iter()
-            .find(|(name, _)| layer_key(name) == layer)
-        else {
-            return Vec::new();
-        };
-        features
-            .iter()
-            .filter_map(|feature| {
-                Some(PermitFinding {
-                    kind: FindingKind::Monument {
-                        kind: (*kind).to_string(),
-                        link: heritage_link(feature),
-                    },
-                    geometry: geometry_of(feature)?,
-                })
-            })
-            .collect()
-    }
+/// An object of the heritage under the kind the notes give it: the notes count the findings of
+/// one kind.
+fn heritage(feature: &Value, kind: &str) -> Option<FindingKind> {
+    Some(FindingKind::Monument {
+        kind: kind.to_string(),
+        link: heritage_link(feature),
+    })
 }
+
+fn ancient_monument(feature: &Value) -> Option<FindingKind> {
+    heritage(feature, "Muinaisjäännös")
+}
+
+fn rky(feature: &Value) -> Option<FindingKind> {
+    heritage(
+        feature,
+        "Valtakunnallisesti merkittävä rakennettu kulttuuriympäristö (RKY)",
+    )
+}
+
+fn world_heritage(feature: &Value) -> Option<FindingKind> {
+    heritage(feature, "Maailmanperintökohde")
+}
+
+fn building(feature: &Value) -> Option<FindingKind> {
+    heritage(feature, "Suojeltu rakennus")
+}
+
+fn other_heritage(feature: &Value) -> Option<FindingKind> {
+    heritage(feature, "Muu kulttuuriperintökohde")
+}
+
+/// The layers of the nature conservation areas: the Natura 2000 areas with the proposed sites,
+/// and the nature reserves and wilderness areas.
+const NATURE_LAYERS: [Layer; 2] = [
+    Layer {
+        key: "natura",
+        requests: &[
+            Request::Wfs {
+                service: NATURE_WFS,
+                type_name: "inspire_ps:PS.ProtectedSitesSpecialAreaOfConservation",
+                count: Some(MAX_FEATURES),
+            },
+            Request::Wfs {
+                service: NATURE_WFS,
+                type_name: "inspire_ps:PS.ProtectedSitesSpecialProtectionArea",
+                count: Some(MAX_FEATURES),
+            },
+            Request::Wfs {
+                service: NATURE_WFS,
+                type_name: "inspire_ps:PS.ProtectedSitesProposedSiteOfCommunityImportance",
+                count: Some(MAX_FEATURES),
+            },
+        ],
+        keep: &NATURE_KEYS,
+        finding: natura,
+    },
+    Layer {
+        key: "reserves",
+        requests: &[
+            Request::Wfs {
+                service: NATURE_WFS,
+                type_name: "inspire_ps:PS.ProtectedSitesValtionOmistamaLuonnonsuojelualue",
+                count: Some(MAX_FEATURES),
+            },
+            Request::Wfs {
+                service: NATURE_WFS,
+                type_name: "inspire_ps:PS.ProtectedSitesYksityistenMaillaOlevaLuonnonsuojelualue",
+                count: Some(MAX_FEATURES),
+            },
+            Request::Wfs {
+                service: NATURE_WFS,
+                type_name: "inspire_ps:PS.ProtectedSitesEramaaAlue",
+                count: Some(MAX_FEATURES),
+            },
+        ],
+        keep: &NATURE_KEYS,
+        finding: reserve,
+    },
+];
+const NATURE_LAYER_KEYS: [&str; 2] = keys(&NATURE_LAYERS);
+
+/// The layers of the heritage.
+const HERITAGE_LAYERS: [Layer; 10] = [
+    Layer {
+        key: "ancient",
+        requests: &[Request::Wfs {
+            service: HERITAGE_WFS,
+            type_name: "rajapinta_suojellut:muinaisjaannos_alue",
+            count: Some(MAX_FEATURES),
+        }],
+        keep: &["url", "URL"],
+        finding: ancient_monument,
+    },
+    Layer {
+        key: "ancient-points",
+        requests: &[Request::Wfs {
+            service: HERITAGE_WFS,
+            type_name: "rajapinta_suojellut:muinaisjaannos_piste",
+            count: Some(MAX_FEATURES),
+        }],
+        keep: &["url", "URL"],
+        finding: ancient_monument,
+    },
+    Layer {
+        key: "rky",
+        requests: &[Request::Wfs {
+            service: HERITAGE_WFS,
+            type_name: "rajapinta_suojellut:rky_alue",
+            count: Some(MAX_FEATURES),
+        }],
+        keep: &["url", "URL"],
+        finding: rky,
+    },
+    Layer {
+        key: "rky-points",
+        requests: &[Request::Wfs {
+            service: HERITAGE_WFS,
+            type_name: "rajapinta_suojellut:rky_piste",
+            count: Some(MAX_FEATURES),
+        }],
+        keep: &["url", "URL"],
+        finding: rky,
+    },
+    Layer {
+        key: "rky-lines",
+        requests: &[Request::Wfs {
+            service: HERITAGE_WFS,
+            type_name: "rajapinta_suojellut:rky_viiva",
+            count: Some(MAX_FEATURES),
+        }],
+        keep: &["url", "URL"],
+        finding: rky,
+    },
+    Layer {
+        key: "world",
+        requests: &[Request::Wfs {
+            service: HERITAGE_WFS,
+            type_name: "rajapinta_suojellut:maailmanperinto_alue",
+            count: Some(MAX_FEATURES),
+        }],
+        keep: &["url", "URL"],
+        finding: world_heritage,
+    },
+    Layer {
+        key: "world-points",
+        requests: &[Request::Wfs {
+            service: HERITAGE_WFS,
+            type_name: "rajapinta_suojellut:maailmanperinto_piste",
+            count: Some(MAX_FEATURES),
+        }],
+        keep: &["url", "URL"],
+        finding: world_heritage,
+    },
+    Layer {
+        key: "buildings",
+        requests: &[Request::Wfs {
+            service: HERITAGE_WFS,
+            type_name: "rajapinta_suojellut:suojellut_rakennukset_alue",
+            count: Some(MAX_FEATURES),
+        }],
+        keep: &["url", "URL"],
+        finding: building,
+    },
+    Layer {
+        key: "building-points",
+        requests: &[Request::Wfs {
+            service: HERITAGE_WFS,
+            type_name: "rajapinta_suojellut:suojellut_rakennukset_piste",
+            count: Some(MAX_FEATURES),
+        }],
+        keep: &["url", "URL"],
+        finding: building,
+    },
+    Layer {
+        key: "other-points",
+        requests: &[Request::Wfs {
+            service: HERITAGE_WFS,
+            type_name: "rajapinta_suojellut:muu_kulttuuriperintokohde_piste",
+            count: Some(MAX_FEATURES),
+        }],
+        keep: &["url", "URL"],
+        finding: other_heritage,
+    },
+];
+const HERITAGE_LAYER_KEYS: [&str; 10] = keys(&HERITAGE_LAYERS);
 
 #[cfg(test)]
 mod tests {
@@ -358,6 +341,13 @@ mod tests {
     use geo_types::coord;
 
     use super::*;
+    use freemapper_sources::geojson_page::{read_page, slim};
+    use freemapper_sources::layer_source::wfs_geojson_url;
+    use geo_types::Rect;
+
+    fn box_url(service: &str, type_name: &str, bbox: &Rect<f64>) -> String {
+        wfs_geojson_url(service, type_name, bbox, &format!("count={MAX_FEATURES}"))
+    }
     use serde_json::json;
 
     fn rect() -> Rect<f64> {
@@ -396,13 +386,6 @@ mod tests {
             &[PermitSection::ProtectedObjects]
         );
         assert_eq!(sources[1].info().sections, &[PermitSection::Monuments]);
-    }
-
-    #[test]
-    fn the_layers_of_the_heritage_source_are_those_it_reads() {
-        let info = &sources()[1];
-        let layers: Vec<_> = HERITAGE_LAYERS.iter().map(|(n, _)| layer_key(n)).collect();
-        assert_eq!(layers, info.info().layers);
     }
 
     #[test]

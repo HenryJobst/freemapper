@@ -94,6 +94,9 @@ The crate holds:
   the program (`crates/freemapper-cli/i18n/<language>/freemapper.ftl`). The program adds the operators of
   parks and schools from OpenStreetMap itself. An adapter whose sources give administrative units with a code
   names the register in `RegionAdapter::admin_code_label`.
+- `src/permits.rs`: a source that asks a WFS or an ArcGIS layer for a box in WGS 84 is a
+  `freemapper_sources::layer_source::LayerSource`, a table with one row per layer of the notes. Other requests
+  need a `PermitSource` of their own.
 - `src/kinds.rs`, if the permit sources find kinds of protected object that German law does not have: one
   `RegionalKind` each, with a name that the catalogs of the program translate (`permits-object-kind`) and an
   `order` that no other adapter uses.

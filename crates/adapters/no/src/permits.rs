@@ -18,15 +18,16 @@
 use std::path::Path;
 
 use freemapper_adapter_api::error::FetchError;
-use freemapper_adapter_api::fetch::{Fetcher, get_limited_with_retries};
+use freemapper_adapter_api::fetch::Fetcher;
 use freemapper_adapter_api::info::Country;
 use freemapper_adapter_api::permits::{
     AdminUnitLevel, FindingKind, PermitFinding, PermitSection, PermitSource, PermitSourceInfo,
     Wording,
 };
 use freemapper_georef::crs::{Crs, LatLon, ProjectedPoint};
-use freemapper_sources::geojson_page::{geometry_of, property, read_page};
+use freemapper_sources::geojson_page::{geometry_of, property};
 use freemapper_sources::geojson_wfs::{GeoJsonWfs, ProjectedBox, get_projected_features};
+use freemapper_sources::layer_source::{Layer, LayerSource, Request, keys};
 use geo_types::{Coord, Geometry, Rect};
 use serde_json::{Value, json};
 
@@ -50,9 +51,6 @@ const UNITS_WFS: GeoJsonWfs = GeoJsonWfs {
 
 /// The CRS the units are asked and answered in.
 const UNITS_CRS: Crs = Crs::Utm33;
-
-/// The one layer of the protected areas.
-const AREAS_KEY: &str = "areas";
 
 /// A layer of the units.
 struct UnitLayer {
@@ -94,13 +92,10 @@ const UNIT_KEYS: [&str; 2] = {
     keys
 };
 
-/// The largest answer read: 50 MiB.
-const MAX_BYTES: u64 = 52_428_800;
-
 /// The sources of Norway.
 pub fn sources() -> Vec<Box<dyn PermitSource>> {
     vec![
-        Box::new(Protection {
+        Box::new(LayerSource {
             info: PermitSourceInfo {
                 key: "md-naturvern",
                 label: Wording {
@@ -124,10 +119,12 @@ pub fn sources() -> Vec<Box<dyn PermitSource>> {
                      Riksantikvaren werden nicht gelesen) und die Eigentümer des \
                      Waldes stehen nicht in dieser Quelle",
                 }),
-                layers: &[AREAS_KEY],
+                layers: &AREA_KEYS,
                 sections: &[PermitSection::ProtectedObjects],
                 offices: None,
             },
+            country: Country::No,
+            layers: &AREA_LAYERS,
         }),
         Box::new(Units {
             info: PermitSourceInfo {
@@ -150,35 +147,6 @@ pub fn sources() -> Vec<Box<dyn PermitSource>> {
             },
         }),
     ]
-}
-
-/// The URL of the protection areas inside `bbox` (WGS 84, longitude first).
-fn box_url(bbox: &Rect<f64>) -> String {
-    format!(
-        "{PROTECTED_AREAS}?where=1%3D1&geometry={:.6},{:.6},{:.6},{:.6}\
-         &geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects\
-         &outFields=navn,verneformAggregert&returnGeometry=true&f=geojson",
-        bbox.min().x,
-        bbox.min().y,
-        bbox.max().x,
-        bbox.max().y,
-    )
-}
-
-/// A feature cut down to its shape, its name and its form of protection; a feature without a
-/// shape is dropped.
-fn slim(feature: Value) -> Option<Value> {
-    let mut kept = serde_json::Map::new();
-    for key in ["navn", "verneformAggregert"] {
-        if let Some(value) = property(&feature, key) {
-            kept.insert(key.to_string(), json!(value));
-        }
-    }
-    Some(json!({
-        "type": "Feature",
-        "geometry": feature.get("geometry").filter(|g| !g.is_null())?,
-        "properties": kept,
-    }))
 }
 
 /// The form of protection as it reads in a name: the five forms that carry a plain word, none for
@@ -207,52 +175,25 @@ fn name_of(feature: &Value) -> Option<String> {
     )
 }
 
-/// The protection areas of the Miljødirektoratet.
-struct Protection {
-    info: PermitSourceInfo,
+fn protected_area(feature: &Value) -> Option<FindingKind> {
+    Some(FindingKind::ProtectedObject {
+        kind: crate::kinds::PROTECTED_AREA_NO,
+        name: name_of(feature),
+        citation: None,
+    })
 }
 
-impl PermitSource for Protection {
-    fn info(&self) -> &PermitSourceInfo {
-        &self.info
-    }
-
-    fn country(&self) -> Option<Country> {
-        Some(Country::No)
-    }
-
-    fn fetch(
-        &self,
-        fetcher: &dyn Fetcher,
-        bbox: &Rect<f64>,
-        part: &Path,
-    ) -> Result<Vec<Vec<Value>>, FetchError> {
-        let url = box_url(bbox);
-        let features = get_limited_with_retries(fetcher, &url, part, MAX_BYTES, |bytes| {
-            read_page(&url, bytes)
-        })?;
-        Ok(vec![features.into_iter().filter_map(slim).collect()])
-    }
-
-    fn findings(&self, layer: &str, features: &[Value]) -> Vec<PermitFinding> {
-        if layer != AREAS_KEY {
-            return Vec::new();
-        }
-        features
-            .iter()
-            .filter_map(|feature| {
-                Some(PermitFinding {
-                    kind: FindingKind::ProtectedObject {
-                        kind: crate::kinds::PROTECTED_AREA_NO,
-                        name: name_of(feature),
-                        citation: None,
-                    },
-                    geometry: geometry_of(feature)?,
-                })
-            })
-            .collect()
-    }
-}
+/// The one layer of the protected areas.
+const AREA_LAYERS: [Layer; 1] = [Layer {
+    key: "areas",
+    requests: &[Request::ArcGis {
+        query: PROTECTED_AREAS,
+        out_fields: "navn,verneformAggregert",
+    }],
+    keep: &["navn", "verneformAggregert"],
+    finding: protected_area,
+}];
+const AREA_KEYS: [&str; 1] = keys(&AREA_LAYERS);
 
 /// The counties and municipalities of Kartverket.
 struct Units {
@@ -374,6 +315,17 @@ mod tests {
     use geo_types::coord;
 
     use super::*;
+    use freemapper_sources::geojson_page::read_page;
+    use freemapper_sources::layer_source::arcgis_query_url;
+    use geo_types::Rect;
+
+    fn box_url(bbox: &Rect<f64>) -> String {
+        arcgis_query_url(PROTECTED_AREAS, "navn,verneformAggregert", bbox)
+    }
+
+    fn slim(feature: Value) -> Option<Value> {
+        freemapper_sources::geojson_page::slim(feature, &["navn", "verneformAggregert"])
+    }
 
     fn rect() -> Rect<f64> {
         Rect::new(

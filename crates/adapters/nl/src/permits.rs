@@ -14,18 +14,13 @@
 //!   read page by page up to the first empty one (`POINT_PAGES` at most); a short page is not
 //!   the last.
 
-use freemapper_sources::geojson_page::{geometry_of, property, read_page, slim};
-use freemapper_sources::pages::follow_links;
-use std::path::Path;
+use freemapper_sources::geojson_page::property;
+use freemapper_sources::layer_source::{Layer, LayerSource, Request, keys};
 
-use freemapper_adapter_api::error::FetchError;
-use freemapper_adapter_api::fetch::{Fetcher, get_limited_with_retries};
 use freemapper_adapter_api::info::Country;
 use freemapper_adapter_api::permits::{
-    AdminUnitLevel, FindingKind, PermitFinding, PermitSection, PermitSource, PermitSourceInfo,
-    Wording,
+    AdminUnitLevel, FindingKind, PermitSection, PermitSource, PermitSourceInfo, Wording,
 };
-use geo_types::Rect;
 use serde_json::Value;
 
 /// The credit line of the Natura 2000 areas (public domain mark).
@@ -47,9 +42,6 @@ const UNITS_WFS: &str = "https://service.pdok.nl/cbs/gebiedsindelingen/2026/wfs/
 const HERITAGE_WFS: &str =
     "https://service.pdok.nl/rce/beschermde-gebieden-cultuurhistorie/wfs/v1_0";
 
-/// The largest answer read: 50 MiB (the Veluwe alone is 3.4 MB).
-const MAX_BYTES: u64 = 52_428_800;
-
 /// The most monument points one page holds.
 const PAGE: usize = 1000;
 
@@ -59,7 +51,7 @@ const POINT_PAGES: usize = 10;
 /// The sources of the Netherlands.
 pub fn sources() -> Vec<Box<dyn PermitSource>> {
     vec![
-        Box::new(Natura {
+        Box::new(LayerSource {
             info: PermitSourceInfo {
                 key: "rvo-natura2000",
                 label: Wording {
@@ -81,12 +73,14 @@ pub fn sources() -> Vec<Box<dyn PermitSource>> {
                          das Natuurnetwerk Nederland und die geschützten Naturdenkmäler \
                          stehen nicht in dieser Quelle",
                 }),
-                layers: &["natura2000"],
+                layers: &NATURA_KEYS,
                 sections: &[PermitSection::ProtectedObjects],
                 offices: None,
             },
+            country: Country::Nl,
+            layers: &NATURA_LAYERS,
         }),
-        Box::new(Units {
+        Box::new(LayerSource {
             info: PermitSourceInfo {
                 key: "cbs-gebiedsindelingen",
                 label: Wording {
@@ -101,12 +95,14 @@ pub fn sources() -> Vec<Box<dyn PermitSource>> {
                 note: None,
                 sampled: false,
                 gaps: None,
-                layers: &["provincies", "gemeenten"],
+                layers: &UNIT_KEYS,
                 sections: &[PermitSection::AdminUnits],
                 offices: None,
             },
+            country: Country::Nl,
+            layers: &UNIT_LAYERS,
         }),
-        Box::new(Heritage {
+        Box::new(LayerSource {
             info: PermitSourceInfo {
                 key: "rce-beschermde-gebieden",
                 label: Wording {
@@ -129,142 +125,38 @@ pub fn sources() -> Vec<Box<dyn PermitSource>> {
                          stehen nicht in dieser Quelle; von einer Karte werden höchstens \
                          10 000 Denkmäler gelesen",
                 }),
-                layers: &["areas", "monuments"],
+                layers: &HERITAGE_LAYER_KEYS,
                 sections: &[PermitSection::Monuments],
                 offices: None,
             },
+            country: Country::Nl,
+            layers: &HERITAGE_LAYERS,
         }),
     ]
 }
 
-/// The URL of the features of `type_name` at `service` inside `bbox` (WGS 84), from `start` on:
-/// the box latitude first as the URN form takes it, the answer longitude first.
-fn box_url(service: &str, type_name: &str, bbox: &Rect<f64>, start: usize) -> String {
-    format!(
-        "{service}?service=WFS&version=2.0.0&request=GetFeature&typeNames={type_name}\
-         &outputFormat=application/json&srsName=EPSG:4326&startIndex={start}\
-         &bbox={:.6},{:.6},{:.6},{:.6},urn:ogc:def:crs:EPSG::4326",
-        bbox.min().y,
-        bbox.min().x,
-        bbox.max().y,
-        bbox.max().x,
-    )
+fn natura(feature: &Value) -> Option<FindingKind> {
+    Some(FindingKind::ProtectedObject {
+        kind: crate::kinds::NATURA2000_NL,
+        name: property(feature, "naamN2K"),
+        citation: None,
+    })
 }
 
-/// One page of features, each cut down by `slim` (a feature without a shape is dropped there).
-/// The second value is the number of features the service sent, before the cut.
-fn fetch_page(
-    fetcher: &dyn Fetcher,
-    url: &str,
-    part: &Path,
-    slim: impl Fn(Value) -> Option<Value>,
-) -> Result<(Vec<Value>, usize), FetchError> {
-    let features =
-        get_limited_with_retries(fetcher, url, part, MAX_BYTES, |bytes| read_page(url, bytes))?;
-    let sent = features.len();
-    Ok((features.into_iter().filter_map(slim).collect(), sent))
+fn unit(feature: &Value, level: AdminUnitLevel) -> Option<FindingKind> {
+    Some(FindingKind::AdminUnit {
+        level,
+        name: property(feature, "statnaam")?,
+        code: property(feature, "statcode").unwrap_or_default(),
+    })
 }
 
-/// The Natura 2000 areas of the RVO.
-struct Natura {
-    info: PermitSourceInfo,
+fn province(feature: &Value) -> Option<FindingKind> {
+    unit(feature, AdminUnitLevel::Region)
 }
 
-impl PermitSource for Natura {
-    fn info(&self) -> &PermitSourceInfo {
-        &self.info
-    }
-
-    fn country(&self) -> Option<Country> {
-        Some(Country::Nl)
-    }
-
-    fn fetch(
-        &self,
-        fetcher: &dyn Fetcher,
-        bbox: &Rect<f64>,
-        part: &Path,
-    ) -> Result<Vec<Vec<Value>>, FetchError> {
-        let url = box_url(NATURA_WFS, "natura2000:natura2000", bbox, 0);
-        let (areas, _) = fetch_page(fetcher, &url, part, |f| slim(f, &["naamN2K"]))?;
-        Ok(vec![areas])
-    }
-
-    fn findings(&self, layer: &str, features: &[Value]) -> Vec<PermitFinding> {
-        if layer != "natura2000" {
-            return Vec::new();
-        }
-        features
-            .iter()
-            .filter_map(|feature| {
-                Some(PermitFinding {
-                    kind: FindingKind::ProtectedObject {
-                        kind: crate::kinds::NATURA2000_NL,
-                        name: property(feature, "naamN2K"),
-                        citation: None,
-                    },
-                    geometry: geometry_of(feature)?,
-                })
-            })
-            .collect()
-    }
-}
-
-/// The provinces and municipalities of the CBS.
-struct Units {
-    info: PermitSourceInfo,
-}
-
-impl PermitSource for Units {
-    fn info(&self) -> &PermitSourceInfo {
-        &self.info
-    }
-
-    fn country(&self) -> Option<Country> {
-        Some(Country::Nl)
-    }
-
-    fn fetch(
-        &self,
-        fetcher: &dyn Fetcher,
-        bbox: &Rect<f64>,
-        part: &Path,
-    ) -> Result<Vec<Vec<Value>>, FetchError> {
-        ["provincie_gegeneraliseerd", "gemeente_gegeneraliseerd"]
-            .iter()
-            .map(|name| {
-                let url = box_url(UNITS_WFS, &format!("gebiedsindelingen:{name}"), bbox, 0);
-                fetch_page(fetcher, &url, part, |f| slim(f, &["statnaam", "statcode"]))
-                    .map(|(units, _)| units)
-            })
-            .collect()
-    }
-
-    fn findings(&self, layer: &str, features: &[Value]) -> Vec<PermitFinding> {
-        let level = match layer {
-            "provincies" => AdminUnitLevel::Region,
-            "gemeenten" => AdminUnitLevel::Municipality,
-            _ => return Vec::new(),
-        };
-        features
-            .iter()
-            .filter_map(|feature| {
-                Some(PermitFinding {
-                    kind: FindingKind::AdminUnit {
-                        level,
-                        name: property(feature, "statnaam")?,
-                        code: property(feature, "statcode").unwrap_or_default(),
-                    },
-                    geometry: geometry_of(feature)?,
-                })
-            })
-            .collect()
-    }
-}
-
-/// The protected monuments, townscapes and world heritage of the RCE.
-struct Heritage {
-    info: PermitSourceInfo,
+fn municipality(feature: &Value) -> Option<FindingKind> {
+    unit(feature, AdminUnitLevel::Municipality)
 }
 
 /// The keys the notes read of a monument or an area.
@@ -296,63 +188,82 @@ fn heritage_link(feature: &Value) -> Option<String> {
     property(feature, "ciCitation").filter(|link| link.starts_with("https://"))
 }
 
-impl PermitSource for Heritage {
-    fn info(&self) -> &PermitSourceInfo {
-        &self.info
-    }
-
-    fn country(&self) -> Option<Country> {
-        Some(Country::Nl)
-    }
-
-    fn fetch(
-        &self,
-        fetcher: &dyn Fetcher,
-        bbox: &Rect<f64>,
-        part: &Path,
-    ) -> Result<Vec<Vec<Value>>, FetchError> {
-        let url = box_url(HERITAGE_WFS, "ps-ch:rce_inspire_polygons", bbox, 0);
-        let (areas, _) = fetch_page(fetcher, &url, part, |f| slim(f, &HERITAGE_KEYS))?;
-        let mut points = Vec::new();
-        let mut page = 0;
-        let url_of =
-            |page: usize| box_url(HERITAGE_WFS, "ps-ch:rce_inspire_points", bbox, page * PAGE);
-        follow_links(
-            HERITAGE_WFS,
-            "monument points",
-            POINT_PAGES,
-            url_of(0),
-            |url| {
-                let (found, sent) = fetch_page(fetcher, url, part, |f| slim(f, &HERITAGE_KEYS))?;
-                points.extend(found);
-                page += 1;
-                // A short page is not the last one: PDOK sends fewer than asked for. The points
-                // end at the page limit.
-                Ok((sent > 0 && page < POINT_PAGES).then(|| url_of(page)))
-            },
-        )?;
-        Ok(vec![areas, points])
-    }
-
-    fn findings(&self, layer: &str, features: &[Value]) -> Vec<PermitFinding> {
-        if layer != "areas" && layer != "monuments" {
-            return Vec::new();
-        }
-        let named = layer == "areas";
-        features
-            .iter()
-            .filter_map(|feature| {
-                Some(PermitFinding {
-                    kind: FindingKind::Monument {
-                        kind: heritage_label(feature, named),
-                        link: heritage_link(feature),
-                    },
-                    geometry: geometry_of(feature)?,
-                })
-            })
-            .collect()
-    }
+fn monument(feature: &Value, named: bool) -> Option<FindingKind> {
+    Some(FindingKind::Monument {
+        kind: heritage_label(feature, named),
+        link: heritage_link(feature),
+    })
 }
+
+fn area(feature: &Value) -> Option<FindingKind> {
+    monument(feature, true)
+}
+
+fn point(feature: &Value) -> Option<FindingKind> {
+    monument(feature, false)
+}
+
+const NATURA_LAYERS: [Layer; 1] = [Layer {
+    key: "natura2000",
+    requests: &[Request::Wfs {
+        service: NATURA_WFS,
+        type_name: "natura2000:natura2000",
+        count: None,
+    }],
+    keep: &["naamN2K"],
+    finding: natura,
+}];
+const NATURA_KEYS: [&str; 1] = keys(&NATURA_LAYERS);
+
+const UNIT_LAYERS: [Layer; 2] = [
+    Layer {
+        key: "provincies",
+        requests: &[Request::Wfs {
+            service: UNITS_WFS,
+            type_name: "gebiedsindelingen:provincie_gegeneraliseerd",
+            count: None,
+        }],
+        keep: &["statnaam", "statcode"],
+        finding: province,
+    },
+    Layer {
+        key: "gemeenten",
+        requests: &[Request::Wfs {
+            service: UNITS_WFS,
+            type_name: "gebiedsindelingen:gemeente_gegeneraliseerd",
+            count: None,
+        }],
+        keep: &["statnaam", "statcode"],
+        finding: municipality,
+    },
+];
+const UNIT_KEYS: [&str; 2] = keys(&UNIT_LAYERS);
+
+const HERITAGE_LAYERS: [Layer; 2] = [
+    Layer {
+        key: "areas",
+        requests: &[Request::Wfs {
+            service: HERITAGE_WFS,
+            type_name: "ps-ch:rce_inspire_polygons",
+            count: None,
+        }],
+        keep: &HERITAGE_KEYS,
+        finding: area,
+    },
+    Layer {
+        key: "monuments",
+        requests: &[Request::WfsPages {
+            service: HERITAGE_WFS,
+            type_name: "ps-ch:rce_inspire_points",
+            page: PAGE,
+            max_pages: POINT_PAGES,
+            what: "monument points",
+        }],
+        keep: &HERITAGE_KEYS,
+        finding: point,
+    },
+];
+const HERITAGE_LAYER_KEYS: [&str; 2] = keys(&HERITAGE_LAYERS);
 
 #[cfg(test)]
 mod tests {
@@ -361,6 +272,13 @@ mod tests {
     use geo_types::coord;
 
     use super::*;
+    use freemapper_sources::geojson_page::{read_page, slim};
+    use freemapper_sources::layer_source::wfs_geojson_url;
+    use geo_types::Rect;
+
+    fn box_url(service: &str, type_name: &str, bbox: &Rect<f64>, start: usize) -> String {
+        wfs_geojson_url(service, type_name, bbox, &format!("startIndex={start}"))
+    }
     use serde_json::json;
 
     fn rect() -> Rect<f64> {
