@@ -17,6 +17,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Wallonie: Karten und Genehmigungshinweise scheiterten mit einem Zertifikatsfehler, weil `geoservices.wallonie.be` eine unvollständige Zertifikatskette sendet (ADR 0345).
 - Die Genehmigungshinweise für Belgien und Österreich nannten die Codes der Gemeinden und anderen Einheiten „TERYT“, nach dem polnischen Register. Jetzt steht dort NIS und GKZ.
 - Ein Objekt der Karte trägt denselben Tag-Schlüssel nicht mehr doppelt (`freemapper:generalized`, `freemapper:ticks`, `freemapper:rock-seen`); die Werte stehen mit „; “ verbunden in einem Tag. OpenOrienteering Mapper behält beim Speichern je Schlüssel nur einen Wert, bisher gingen die übrigen dabei verloren (#775).
 - `freemapper share` zählt Objekte nicht mehr als neu und weggefallen, deren Tags OpenOrienteering Mapper beim Speichern nur bereinigt hat (#775).

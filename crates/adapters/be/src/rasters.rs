@@ -18,6 +18,7 @@ use freemapper_adapter_api::note::Note;
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{ProviderInfo, RasterBackend, RasterKind};
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
+use freemapper_adapter_api::trust::TrustAnchors;
 use freemapper_georef::crs::{BoundingBox, Crs};
 use freemapper_sources::height_model::HeightModel;
 use freemapper_sources::height_pieces::store_model;
@@ -376,9 +377,25 @@ impl BelgianRasters {
     }
 }
 
+/// The anchors of the services of the SPW (ADR 0345): `geoservices.wallonie.be` sends its
+/// certificate without the intermediate `GlobalSign GCC R46 OV TLS CA 2025` (valid to
+/// 2029-06-23), which rustls does not fetch. The host is checked against it and the root
+/// `GlobalSign Root R46` only, and follows no redirect.
+pub const SPW_TRUST: TrustAnchors = TrustAnchors {
+    host: "geoservices.wallonie.be",
+    pems: &[
+        include_bytes!("../../../../assets/tls/globalsign-gcc-r46-ov-tls-ca-2025.pem"),
+        include_bytes!("../../../../assets/tls/globalsign-root-r46.pem"),
+    ],
+};
+
 impl RasterBackend for BelgianRasters {
     fn provider(&self) -> &ProviderInfo {
         &self.info
+    }
+
+    fn trust(&self) -> Option<&TrustAnchors> {
+        Some(&SPW_TRUST)
     }
 
     /// The orthophoto first, then the terrain model (required) and the surface model (a
