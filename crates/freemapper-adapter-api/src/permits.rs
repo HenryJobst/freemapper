@@ -287,6 +287,24 @@ pub enum AdminUnitLevel {
     Municipality,
 }
 
+/// How the notes write the code of an administrative unit: the text of the catalogs of the
+/// program that takes `name` and `code`, and what stands before the code.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AdminCodeLabel {
+    pub message: &'static str,
+    pub prefix: &'static str,
+}
+
+impl AdminCodeLabel {
+    /// The code alone, or after the name of its register in `prefix`.
+    pub const fn after(prefix: &'static str) -> Self {
+        Self {
+            message: "permits-admin-unit-code-plain",
+            prefix,
+        }
+    }
+}
+
 /// The kinds of protected object the national sources do not have.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]

@@ -21,6 +21,9 @@ the adapter.
 * The engine puts the operators of parks and schools from OpenStreetMap between the leading and the
   trailing hints and drops repeated hints.
 * The German hints stay in the engine.
+* `RegionAdapter::admin_code_label` says which register the code of an administrative unit belongs to. It
+  replaces a `match` over adapter ids in the CLI, which labelled every other code "TERYT", the Polish
+  register, also the codes of Belgium and Austria.
 
 There is no rule language for hints, and the manifest format is unchanged.
 

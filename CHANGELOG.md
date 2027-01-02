@@ -17,6 +17,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Permit notes for Belgium and Austria named the codes of municipalities and other units "TERYT", the Polish register. They now say NIS and GKZ.
 - An object of the map no longer carries the same tag key twice (`freemapper:generalized`, `freemapper:ticks`, `freemapper:rock-seen`); the values stand in one tag, joined with "; ". OpenOrienteering Mapper keeps one value per key when it saves a map, so until now it lost the others (#775).
 - `freemapper share` no longer counts objects as new and gone whose tags OpenOrienteering Mapper only tidied up when it saved the map (#775).
 - Point cloud tiles in the cache: two runs at once no longer write into the same part file, a folder in the place of a tile no longer counts as cached, the estimate for Sweden says which tiles are already there, and a tile index that fails once is asked again (ADR 0336).

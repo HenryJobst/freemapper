@@ -21,6 +21,7 @@ use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::hints::HintRules;
 use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, RegionInfo};
 use freemapper_adapter_api::permits::PermitSource;
+use freemapper_adapter_api::permits::{AdminCodeLabel, AdminUnitLevel};
 use freemapper_adapter_api::policy::UrlPolicy;
 use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::{EstimateItem, Part, Store};
@@ -227,6 +228,10 @@ impl RegionAdapter for Austria {
     }
 
     /// The protected areas of the Umweltbundesamt (ADR 0224).
+    fn admin_code_label(&self, _level: AdminUnitLevel) -> AdminCodeLabel {
+        AdminCodeLabel::after("GKZ ")
+    }
+
     fn hint_rules(&self) -> Option<HintRules> {
         Some(crate::hints::RULES)
     }
