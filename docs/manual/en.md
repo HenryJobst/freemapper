@@ -2664,12 +2664,16 @@ the OpenStreetMap extract of north-eastern Italy once (about 630 MB). A map lies
   downloads about 17 MB per km² for each of the two models.
 - **Orthophoto** of 2023 (CC BY 4.0) from the map service of the province.
 - **Buildings, streets, paths and land use** from OpenStreetMap.
-- No point clouds and no permit notes yet.
+- No point clouds yet.
+- **Permit notes** name Natura 2000 sites, natural parks, the national park, biotopes, natural monuments, landscape
+  protection areas, protected landscape elements, drinking water protection zones, listed buildings, archaeological
+  zones and the municipalities, all from the WFS of the province (`geoservices1.civis.bz.it`, CC0). Ensemble
+  protection, areas of mere archaeological risk and the owners of forest are missing.
 - The map area must lie wholly in South Tyrol.
 
 Credit: “© Provincia autonoma di Bolzano - Alto Adige (CC0, CC BY 4.0)” with the day of the download and
 “© OpenStreetMap contributors, ODbL”. The [source reference](../regions/italy-reference.md) names the services
-(ADR 0338).
+(ADR 0338, 0348).
 
 ### Norway
 

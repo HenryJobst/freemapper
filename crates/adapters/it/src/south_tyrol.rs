@@ -13,7 +13,9 @@ use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
 use freemapper_adapter_api::endpoints::{Endpoint, EndpointKind};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
+use freemapper_adapter_api::hints::HintRules;
 use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, RegionInfo};
+use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::policy::UrlPolicy;
 use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::EstimateItem;
@@ -26,8 +28,12 @@ use crate::bz_rasters::{PROVIDER, PabRasters};
 /// The id of the adapter.
 pub const SOUTH_TYROL: &str = "southtyrol";
 
-/// The hosts of the data: the WCS and the WMS.
-pub const HOSTS: [&str; 2] = ["geoservices9.civis.bz.it", "geoservices.buergernetz.bz.it"];
+/// The hosts of the data: the WCS, the WMS and the WFS of the permit notes.
+pub const HOSTS: [&str; 3] = [
+    "geoservices9.civis.bz.it",
+    "geoservices.buergernetz.bz.it",
+    "geoservices1.civis.bz.it",
+];
 
 /// The credit of the data.
 pub const CREDIT: &str = "© Provincia autonoma di Bolzano - Alto Adige (CC0, CC BY 4.0)";
@@ -39,6 +45,7 @@ const OUTLINE: &str = include_str!("../data/south-tyrol.geojson");
 pub struct SouthTyrol {
     shell: RegionShell,
     rasters: PabRasters,
+    permits: Vec<Box<dyn PermitSource>>,
 }
 
 impl SouthTyrol {
@@ -64,20 +71,26 @@ impl SouthTyrol {
                     credit_short: Some("© Provincia autonoma di Bolzano"),
                     preview: None,
                     osm_prefix: "it_",
-                    revision: 1,
-                    verified: (2027, 1, 1),
+                    revision: 2,
+                    verified: (2027, 1, 2),
                 },
                 OUTLINE,
                 &HOSTS,
                 allowed,
             ),
             rasters: PabRasters::new(),
+            permits: crate::bz_permits::sources(),
         }
     }
 }
 
 /// What the adapter asks, for the service check.
-const ENDPOINTS: [Endpoint; 2] = [
+const ENDPOINTS: [Endpoint; 3] = [
+    Endpoint {
+        name: "permits",
+        url: crate::bz_permits::WFS,
+        kind: EndpointKind::Wfs,
+    },
     Endpoint {
         name: "terrain",
         url: crate::bz_rasters::WCS,
@@ -146,6 +159,17 @@ impl RegionAdapter for SouthTyrol {
     /// before it asks (ADR 0322).
     fn rasters(&self) -> Option<&dyn RasterBackend> {
         Some(&self.rasters)
+    }
+
+    /// The hints of the permit notes: the laws of this province (ADR 0348).
+    fn hint_rules(&self) -> Option<HintRules> {
+        Some(crate::hints::RULES_BZ)
+    }
+
+    /// The protected areas and objects, the water protection zones, the cultural property and
+    /// the municipalities of the province (ADR 0348).
+    fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
+        &self.permits
     }
 
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {

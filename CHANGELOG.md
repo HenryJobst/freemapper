@@ -12,6 +12,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - Trentino: vegetation from the laser point clouds of the province (ADR 0327).
 - Trentino: permit notes with the protected areas, protected buildings and sites and the municipalities from the data of the province (ADR 0334).
 - South Tyrol is usable: schoolyard, sprint and forest maps with the terrain and surface model and the orthophoto (2023) of the province, no key (ADR 0338).
+- South Tyrol: permit notes with the protected areas and objects, drinking water zones, cultural property and municipalities from the data of the province (ADR 0348).
 - Two examples from Trentino: a sprint map of Arco and a forest map of Laghel.
 - Two examples from South Tyrol: a sprint map of Klausen and a forest map of Montiggl.
 

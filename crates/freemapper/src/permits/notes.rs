@@ -5304,6 +5304,37 @@ mod tests {
         }
     }
 
+    /// A map area in South Tyrol gets the hints of its province, not those of Trentino
+    /// (ADR 0348), and a natural monument that is a point is listed.
+    #[test]
+    fn a_map_area_in_south_tyrol_gets_the_hints_of_its_province() {
+        use freemapper_adapters_it::hints::keys as bz;
+        let input = |source: &str, section, findings: Vec<PermitFinding>| RegionalInput {
+            adapter: "southtyrol".into(),
+            source: RegionalSource {
+                country: Some("it-bz".into()),
+                ..regional_source(source, section)
+            },
+            findings: read(findings),
+        };
+        let tree = point(
+            FindingKind::ProtectedObject {
+                kind: freemapper_adapters_it::kinds::NATURAL_MONUMENT_BZ,
+                name: Some("1 Kastanienbaum".into()),
+                citation: None,
+            },
+            13.05,
+            52.05,
+        );
+        let natur = input("pab-natur", PermitSection::ProtectedObjects, vec![tree]);
+        let found = notes(MapKind::Forest, &polish(vec![], vec![natur]));
+        assert_eq!(keys(&found), [bz::PROTECTED_AREAS_BZ, bz::FOREST_BZ]);
+        assert_eq!(
+            found.regional[0].protected_objects.as_ref().unwrap().len(),
+            1
+        );
+    }
+
     /// A map area in Trentino gets only the hints that apply (ADR 0334).
     #[test]
     fn a_map_area_in_trentino_gets_only_what_applies() {

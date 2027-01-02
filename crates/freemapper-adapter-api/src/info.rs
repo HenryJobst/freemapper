@@ -148,6 +148,9 @@ pub enum Country {
     /// Northern Ireland (ISO 3166-2 `GB-NIR`), the country whose hints its permit sources ask
     /// (ADR 0248). Its region lies in [`Self::Gb`].
     GbNir,
+    /// South Tyrol (ISO 3166-2 `IT-BZ`), whose permit sources ask hints of their own: the laws of
+    /// the province differ from those of Trentino (ADR 0348). Its region lies in [`Self::It`].
+    ItBz,
 }
 
 impl Country {
@@ -172,6 +175,7 @@ impl Country {
             Self::It => "it",
             Self::Ee => "ee",
             Self::GbNir => "gb-nir",
+            Self::ItBz => "it-bz",
         }
     }
 }

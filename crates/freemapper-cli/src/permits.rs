@@ -2684,6 +2684,55 @@ mod tests {
         }
     }
 
+    /// The hints of South Tyrol name the laws and the authorities in every language, leave no
+    /// placeholder, and its kinds have labels of their own (ADR 0348).
+    #[test]
+    fn the_hints_of_south_tyrol_name_the_rules_in_every_language() {
+        let mut notes = viktoriapark();
+        notes.admin.clear();
+        notes.regional.clear();
+        notes.sources.retain(|s| s.id == "osm");
+        notes.hints = vec![
+            hint("permits-hint-protected-areas-bz", &[]),
+            hint("permits-hint-forest-bz", &[]),
+            hint("permits-hint-monuments-bz", &[]),
+            hint(
+                "permits-hint-municipalities-bz",
+                &[("municipalities", "Klausen / Chiusa")],
+            ),
+        ];
+        for code in ALL_LANGUAGES {
+            let lang = TEXTS.parse_lang_arg(code).unwrap();
+            let text = render_markdown(&notes, &lang);
+            let lower = text.to_lowercase();
+            for term in [
+                "6/2010",
+                "21/1996",
+                "42/2004",
+                "stazione forestale",
+                "comune",
+                "klausen / chiusa",
+            ] {
+                assert!(lower.contains(term), "{code} {term}\n{text}");
+            }
+            assert!(
+                !text.contains('$') && !text.contains("{ "),
+                "{code}\n{text}"
+            );
+            let labels = [
+                "biotope-bz",
+                "natural-monument-bz",
+                "landscape-bz",
+                "element-bz",
+            ]
+            .map(|kind| object_kind(&lang, regional_kind(kind)));
+            for (i, label) in labels.iter().enumerate() {
+                assert!(!label.contains("-bz"), "{code}: {labels:?}");
+                assert!(!labels[i + 1..].contains(label), "{code}: {labels:?}");
+            }
+        }
+    }
+
     /// The hints of Trentino name the acts and the authorities in every language, leave no
     /// placeholder, and the three kinds of Trentino have labels of their own (ADR 0334).
     #[test]

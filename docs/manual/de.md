@@ -2783,12 +2783,16 @@ lädt außerdem einmal den OpenStreetMap-Auszug Nordost-Italiens (etwa 630 MB). 
   Senken fehlen. Je km² lädt eine Karte etwa 17 MB pro Modell.
 - **Luftbild** von 2023 (CC BY 4.0) aus dem Kartendienst der Provinz.
 - **Gebäude, Straßen, Wege und Landnutzung** aus OpenStreetMap.
-- Noch keine Punktwolken und keine Genehmigungshinweise.
+- Noch keine Punktwolken.
+- **Genehmigungshinweise** nennen Natura-2000-Gebiete, Naturparks, den Nationalpark, Biotope, Naturdenkmäler,
+  Landschaftsschutzgebiete, geschützte Landschaftselemente, Trinkwasserschutzgebiete, Baudenkmäler, archäologische
+  Zonen und die Gemeinden, alles aus dem WFS der Provinz (`geoservices1.civis.bz.it`, CC0). Der Ensembleschutz,
+  bloße archäologische Risikozonen und die Waldeigentümer fehlen.
 - Das Kartengebiet muss vollständig in Südtirol liegen.
 
 Quellenangabe: „© Provincia autonoma di Bolzano - Alto Adige (CC0, CC BY 4.0)“ mit dem Tag des Abrufs und
 „© OpenStreetMap contributors, ODbL“. Die [Quellenreferenz](../regions/italy-reference.md) nennt die Dienste
-(ADR 0338).
+(ADR 0338, 0348).
 
 ### Norwegen
 
