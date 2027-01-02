@@ -28,6 +28,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 ### Changed
 
 - Internal: a country adapter now declares its own kinds of protected object (ADR 0342). The notes and `permits.json` stay the same.
+- Internal: the permit sources of Denmark, Finland, the Netherlands and Norway share one table-driven source (ADR 0343). The notes stay the same.
 - Internal: a country adapter now also writes the permit hints of its country (ADR 0341). The notes stay the same.
 - Internal: a country adapter now brings its own names, cadastre label and messages, so a new warning of an adapter no longer changes the shared contract (ADR 0339). No map or message changes.
 - Internal: a map can now be made in New Zealand's grid NZTM2000 (EPSG:2193), shown by a test with an adapter of its own. The program has no region in New Zealand yet. No other map changes (#637, ADR 0340).

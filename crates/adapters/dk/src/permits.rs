@@ -9,16 +9,13 @@
 //! the shapes come back longitude first. One request reads a whole layer of the map area: at most
 //! 10 000 features.
 
-use freemapper_sources::geojson_page::{geometry_of, property, read_page, slim};
-use std::path::Path;
+use freemapper_sources::geojson_page::property;
+use freemapper_sources::layer_source::{Layer, LayerSource, Request, keys};
 
-use freemapper_adapter_api::error::FetchError;
-use freemapper_adapter_api::fetch::{Fetcher, get_limited_with_retries};
 use freemapper_adapter_api::info::Country;
 use freemapper_adapter_api::permits::{
-    FindingKind, PermitFinding, PermitSection, PermitSource, PermitSourceInfo, Wording,
+    FindingKind, PermitSection, PermitSource, PermitSourceInfo, Wording,
 };
-use geo_types::Rect;
 use serde_json::Value;
 
 /// The credit line of the Natura 2000 areas (CC0 1.0, as the catalogue of the Miljøportal lists).
@@ -33,9 +30,6 @@ pub(crate) const NATURA_WFS: &str = "https://arealeditering-dist-geo.miljoeporta
 /// The GeoServer of the protected ancient monuments.
 pub(crate) const HERITAGE_WFS: &str = "https://www.kulturarv.dk/ffgeoserver/public/wfs";
 
-/// The largest answer read: 50 MiB.
-const MAX_BYTES: u64 = 52_428_800;
-
 /// The most features of one layer one map reads.
 const MAX_FEATURES: usize = 10_000;
 
@@ -45,7 +39,7 @@ const MONUMENT_KIND: &str = "Fredet fortidsminde";
 /// The sources of Denmark.
 pub fn sources() -> Vec<Box<dyn PermitSource>> {
     vec![
-        Box::new(Natura {
+        Box::new(LayerSource {
             info: PermitSourceInfo {
                 key: "mst-natura2000",
                 label: Wording {
@@ -71,8 +65,10 @@ pub fn sources() -> Vec<Box<dyn PermitSource>> {
                 sections: &[PermitSection::ProtectedObjects],
                 offices: None,
             },
+            country: Country::Dk,
+            layers: &NATURA_LAYERS,
         }),
-        Box::new(Heritage {
+        Box::new(LayerSource {
             info: PermitSourceInfo {
                 key: "slks-fortidsminder",
                 label: Wording {
@@ -94,125 +90,23 @@ pub fn sources() -> Vec<Box<dyn PermitSource>> {
                          nicht geschützten Fundstellen stehen nicht in dieser Quelle; von \
                          einer Art werden höchstens 10 000 Denkmäler gelesen",
                 }),
-                layers: &HERITAGE_LAYER_KEYS,
+                layers: &HERITAGE_KEYS,
                 sections: &[PermitSection::Monuments],
                 offices: None,
             },
+            country: Country::Dk,
+            layers: &HERITAGE_LAYERS,
         }),
     ]
 }
 
-/// The layers of the Natura 2000 areas: the key of the layer and its feature type, in the
-/// order of the answers.
-const NATURA_LAYERS: [(&str, &str); 2] = [
-    ("habitat", "dai:habitat_omr"),
-    ("birds", "dai:fugle_bes_omr"),
-];
-const NATURA_KEYS: [&str; 2] = keys_of(&NATURA_LAYERS);
-
-/// The layers of the protected ancient monuments, likewise.
-const HERITAGE_LAYERS: [(&str, &str); 3] = [
-    ("areas", "public:fundogfortidsminder_areal_fredet"),
-    ("points", "public:fundogfortidsminder_punkt_fredet"),
-    ("lines", "public:fundogfortidsminder_linje_fredet"),
-];
-const HERITAGE_LAYER_KEYS: [&str; 3] = keys_of(&HERITAGE_LAYERS);
-
-/// The keys of `layers`, in their order: what the source names in its info, so a key stands in
-/// one place only and a slip in it cannot leave a layer without findings.
-const fn keys_of<const N: usize>(layers: &[(&'static str, &'static str); N]) -> [&'static str; N] {
-    let mut keys = [""; N];
-    let mut i = 0;
-    while i < N {
-        keys[i] = layers[i].0;
-        i += 1;
-    }
-    keys
+fn natura(feature: &Value) -> Option<FindingKind> {
+    Some(FindingKind::ProtectedObject {
+        kind: crate::kinds::NATURA2000_DK,
+        name: property(feature, "Objektnavn"),
+        citation: None,
+    })
 }
-
-/// The URL of the features of `type_name` at `service` inside `bbox` (WGS 84): the box latitude
-/// first as the URN form takes it, the answer longitude first.
-fn box_url(service: &str, type_name: &str, bbox: &Rect<f64>) -> String {
-    format!(
-        "{service}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES={type_name}\
-         &outputFormat=application/json&srsName=EPSG:4326&count={MAX_FEATURES}\
-         &bbox={:.6},{:.6},{:.6},{:.6},urn:ogc:def:crs:EPSG::4326",
-        bbox.min().y,
-        bbox.min().x,
-        bbox.max().y,
-        bbox.max().x,
-    )
-}
-
-/// The features of `type_name`, each cut down to its shape and the properties `keys`.
-fn fetch_layer(
-    fetcher: &dyn Fetcher,
-    service: &str,
-    type_name: &str,
-    bbox: &Rect<f64>,
-    part: &Path,
-    keys: &[&str],
-) -> Result<Vec<Value>, FetchError> {
-    let url = box_url(service, type_name, bbox);
-    let features = get_limited_with_retries(fetcher, &url, part, MAX_BYTES, |bytes| {
-        read_page(&url, bytes)
-    })?;
-    Ok(features.into_iter().filter_map(|f| slim(f, keys)).collect())
-}
-
-/// The Natura 2000 areas of the Miljøstyrelsen.
-struct Natura {
-    info: PermitSourceInfo,
-}
-
-impl PermitSource for Natura {
-    fn info(&self) -> &PermitSourceInfo {
-        &self.info
-    }
-
-    fn country(&self) -> Option<Country> {
-        Some(Country::Dk)
-    }
-
-    fn fetch(
-        &self,
-        fetcher: &dyn Fetcher,
-        bbox: &Rect<f64>,
-        part: &Path,
-    ) -> Result<Vec<Vec<Value>>, FetchError> {
-        NATURA_LAYERS
-            .iter()
-            .map(|(_, name)| fetch_layer(fetcher, NATURA_WFS, name, bbox, part, &["Objektnavn"]))
-            .collect()
-    }
-
-    fn findings(&self, layer: &str, features: &[Value]) -> Vec<PermitFinding> {
-        if !NATURA_KEYS.contains(&layer) {
-            return Vec::new();
-        }
-        features
-            .iter()
-            .filter_map(|feature| {
-                Some(PermitFinding {
-                    kind: FindingKind::ProtectedObject {
-                        kind: crate::kinds::NATURA2000_DK,
-                        name: property(feature, "Objektnavn"),
-                        citation: None,
-                    },
-                    geometry: geometry_of(feature)?,
-                })
-            })
-            .collect()
-    }
-}
-
-/// The protected ancient monuments of the Slots- og Kulturstyrelsen.
-struct Heritage {
-    info: PermitSourceInfo,
-}
-
-/// The keys the notes read of a monument.
-const HERITAGE_KEYS: [&str; 1] = ["url"];
 
 /// The page of the monument in Fund og Fortidsminder, when the data give an address of the
 /// publisher (the data write `http`, the site answers `https` too).
@@ -225,45 +119,72 @@ fn heritage_link(feature: &Value) -> Option<String> {
         .then(|| format!("https://{rest}"))
 }
 
-impl PermitSource for Heritage {
-    fn info(&self) -> &PermitSourceInfo {
-        &self.info
-    }
-
-    fn country(&self) -> Option<Country> {
-        Some(Country::Dk)
-    }
-
-    fn fetch(
-        &self,
-        fetcher: &dyn Fetcher,
-        bbox: &Rect<f64>,
-        part: &Path,
-    ) -> Result<Vec<Vec<Value>>, FetchError> {
-        HERITAGE_LAYERS
-            .iter()
-            .map(|(_, name)| fetch_layer(fetcher, HERITAGE_WFS, name, bbox, part, &HERITAGE_KEYS))
-            .collect()
-    }
-
-    fn findings(&self, layer: &str, features: &[Value]) -> Vec<PermitFinding> {
-        if !HERITAGE_LAYER_KEYS.contains(&layer) {
-            return Vec::new();
-        }
-        features
-            .iter()
-            .filter_map(|feature| {
-                Some(PermitFinding {
-                    kind: FindingKind::Monument {
-                        kind: MONUMENT_KIND.to_string(),
-                        link: heritage_link(feature),
-                    },
-                    geometry: geometry_of(feature)?,
-                })
-            })
-            .collect()
-    }
+fn monument(feature: &Value) -> Option<FindingKind> {
+    Some(FindingKind::Monument {
+        kind: MONUMENT_KIND.to_string(),
+        link: heritage_link(feature),
+    })
 }
+
+/// The layers of the Natura 2000 areas, in the order of the answers.
+const NATURA_LAYERS: [Layer; 2] = [
+    Layer {
+        key: "habitat",
+        requests: &[Request::Wfs {
+            service: NATURA_WFS,
+            type_name: "dai:habitat_omr",
+            count: Some(MAX_FEATURES),
+        }],
+        keep: &["Objektnavn"],
+        finding: natura,
+    },
+    Layer {
+        key: "birds",
+        requests: &[Request::Wfs {
+            service: NATURA_WFS,
+            type_name: "dai:fugle_bes_omr",
+            count: Some(MAX_FEATURES),
+        }],
+        keep: &["Objektnavn"],
+        finding: natura,
+    },
+];
+const NATURA_KEYS: [&str; 2] = keys(&NATURA_LAYERS);
+
+/// The layers of the protected ancient monuments, likewise.
+const HERITAGE_LAYERS: [Layer; 3] = [
+    Layer {
+        key: "areas",
+        requests: &[Request::Wfs {
+            service: HERITAGE_WFS,
+            type_name: "public:fundogfortidsminder_areal_fredet",
+            count: Some(MAX_FEATURES),
+        }],
+        keep: &["url"],
+        finding: monument,
+    },
+    Layer {
+        key: "points",
+        requests: &[Request::Wfs {
+            service: HERITAGE_WFS,
+            type_name: "public:fundogfortidsminder_punkt_fredet",
+            count: Some(MAX_FEATURES),
+        }],
+        keep: &["url"],
+        finding: monument,
+    },
+    Layer {
+        key: "lines",
+        requests: &[Request::Wfs {
+            service: HERITAGE_WFS,
+            type_name: "public:fundogfortidsminder_linje_fredet",
+            count: Some(MAX_FEATURES),
+        }],
+        keep: &["url"],
+        finding: monument,
+    },
+];
+const HERITAGE_KEYS: [&str; 3] = keys(&HERITAGE_LAYERS);
 
 #[cfg(test)]
 mod tests {
@@ -272,6 +193,13 @@ mod tests {
     use geo_types::coord;
 
     use super::*;
+    use freemapper_sources::geojson_page::{read_page, slim};
+    use freemapper_sources::layer_source::wfs_geojson_url;
+    use geo_types::Rect;
+
+    fn box_url(service: &str, type_name: &str, bbox: &Rect<f64>) -> String {
+        wfs_geojson_url(service, type_name, bbox, &format!("count={MAX_FEATURES}"))
+    }
     use serde_json::json;
 
     fn rect() -> Rect<f64> {
@@ -319,7 +247,7 @@ mod tests {
     fn a_box_goes_latitude_first_and_the_answer_comes_longitude_first() {
         let url = box_url(NATURA_WFS, "dai:habitat_omr", &rect());
         assert!(url.starts_with(NATURA_WFS), "{url}");
-        assert!(url.contains("TYPENAMES=dai:habitat_omr&"), "{url}");
+        assert!(url.contains("typeNames=dai:habitat_omr&"), "{url}");
         assert!(url.contains("srsName=EPSG:4326&"), "{url}");
         assert!(url.contains("count=10000&"), "{url}");
         assert!(url.contains("outputFormat=application/json"), "{url}");
@@ -448,11 +376,11 @@ mod tests {
     fn the_natura_source_reads_habitats_and_birds_in_that_order() {
         let fetcher = MapFetcher::default();
         fetcher.insert_prefix(
-            &format!("{NATURA_WFS}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=dai:habitat_omr"),
+            &format!("{NATURA_WFS}?service=WFS&version=2.0.0&request=GetFeature&typeNames=dai:habitat_omr"),
             collection(vec![feature(json!({"Objektnavn": "A"}))]),
         );
         fetcher.insert_prefix(
-            &format!("{NATURA_WFS}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=dai:fugle_bes_omr"),
+            &format!("{NATURA_WFS}?service=WFS&version=2.0.0&request=GetFeature&typeNames=dai:fugle_bes_omr"),
             collection(vec![
                 feature(json!({"Objektnavn": "B"})),
                 feature(json!({"Objektnavn": "C"})),
@@ -470,7 +398,7 @@ mod tests {
         let fetcher = MapFetcher::default();
         for (name, count) in [("areal", 1), ("punkt", 2), ("linje", 3)] {
             fetcher.insert_prefix(
-                &format!("{HERITAGE_WFS}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=public:fundogfortidsminder_{name}_fredet"),
+                &format!("{HERITAGE_WFS}?service=WFS&version=2.0.0&request=GetFeature&typeNames=public:fundogfortidsminder_{name}_fredet"),
                 collection((0..count).map(|_| feature(json!({}))).collect()),
             );
         }

@@ -23,6 +23,7 @@ pub mod height_pieces;
 pub mod keyed;
 pub mod land_class;
 pub mod layer_file;
+pub mod layer_source;
 pub mod laz_move;
 pub mod metalink;
 pub mod nas;
