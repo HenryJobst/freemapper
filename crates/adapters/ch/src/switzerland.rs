@@ -19,6 +19,7 @@ use std::sync::Arc;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
+use freemapper_adapter_api::endpoints::{Endpoint, EndpointKind};
 use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::hints::HintRules;
@@ -161,6 +162,25 @@ impl Switzerland {
     }
 }
 
+/// What the adapter asks, for the service check.
+const ENDPOINTS: [Endpoint; 3] = [
+    Endpoint {
+        name: "permits.identify",
+        url: crate::permits::IDENTIFY,
+        kind: EndpointKind::Api,
+    },
+    Endpoint {
+        name: "terrain",
+        url: crate::rasters::STAC_API,
+        kind: EndpointKind::Api,
+    },
+    Endpoint {
+        name: "orthophoto",
+        url: "https://wms.geo.admin.ch/",
+        kind: EndpointKind::Wms,
+    },
+];
+
 impl RegionAdapter for Switzerland {
     fn info(&self) -> &RegionInfo {
         &self.info
@@ -168,6 +188,10 @@ impl RegionAdapter for Switzerland {
 
     fn declared(&self) -> Option<&Declared> {
         Some(&self.declared)
+    }
+
+    fn endpoints(&self) -> &[Endpoint] {
+        &ENDPOINTS
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {

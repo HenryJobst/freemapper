@@ -42,7 +42,7 @@ pub const PROVIDER: &str = "bev";
 pub const DATA_HOST: &str = "data.bev.gv.at";
 
 /// The folder of the tiles.
-const BASE: &str = "https://data.bev.gv.at/download/ALS";
+pub(crate) const BASE: &str = "https://data.bev.gv.at/download/ALS";
 
 /// The releases of the tiles, newest first, by their folder (the date of the release). Each holds
 /// the 55 tiles of the country; an older one serves when the newest lacks a tile.

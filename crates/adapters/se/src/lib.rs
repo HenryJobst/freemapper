@@ -25,6 +25,9 @@ pub mod sweden;
 
 pub use sweden::{SWEDEN, register, register_with_hosts};
 
+/// The manifest of Sweden, for the service check.
+pub const MANIFEST: &str = sweden::MANIFEST;
+
 #[cfg(test)]
 mod catalog_tests {
     #[test]

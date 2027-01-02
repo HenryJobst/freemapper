@@ -14,6 +14,7 @@ use std::collections::BTreeMap;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
+use freemapper_adapter_api::endpoints::{Endpoint, EndpointKind};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, RegionInfo};
 use freemapper_adapter_api::policy::UrlPolicy;
@@ -79,6 +80,13 @@ impl EmiliaRomagna {
     }
 }
 
+/// What the adapter asks, for the service check.
+const ENDPOINTS: [Endpoint; 1] = [Endpoint {
+    name: "terrain",
+    url: crate::rasters::WCS,
+    kind: EndpointKind::Wcs,
+}];
+
 impl RegionAdapter for EmiliaRomagna {
     fn info(&self) -> &RegionInfo {
         &self.shell.info
@@ -86,6 +94,10 @@ impl RegionAdapter for EmiliaRomagna {
 
     fn declared(&self) -> Option<&Declared> {
         Some(&self.shell.declared)
+    }
+
+    fn endpoints(&self) -> &[Endpoint] {
+        &ENDPOINTS
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {

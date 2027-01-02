@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 /// The host of the WFS.
 pub const WFS_HOST: &str = "gsavalik.envir.ee";
 
-const WFS: &str = "https://gsavalik.envir.ee/geoserver/etak/wfs";
+pub(crate) const WFS: &str = "https://gsavalik.envir.ee/geoserver/etak/wfs";
 
 /// The type of the buildings.
 pub const BUILDINGS: &str = "e_401_hoone_ka";

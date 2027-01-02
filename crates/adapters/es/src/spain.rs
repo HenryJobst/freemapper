@@ -14,6 +14,7 @@ use std::sync::Arc;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
+use freemapper_adapter_api::endpoints::{Endpoint, EndpointKind};
 use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
@@ -152,6 +153,50 @@ impl Spain {
     }
 }
 
+/// What the adapter asks, for the service check.
+const ENDPOINTS: [Endpoint; 8] = [
+    Endpoint {
+        name: "buildings",
+        url: crate::cadastre::WFS_URL,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "buildings.navarra",
+        url: crate::cadastre::REGIONAL_SERVICES[0].url,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "buildings.araba",
+        url: crate::cadastre::REGIONAL_SERVICES[1].url,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "buildings.gipuzkoa",
+        url: crate::cadastre::REGIONAL_SERVICES[2].url,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "buildings.bizkaia",
+        url: crate::cadastre::REGIONAL_SERVICES[3].url,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "terrain.files",
+        url: crate::manual::FILES,
+        kind: EndpointKind::Api,
+    },
+    Endpoint {
+        name: "terrain",
+        url: crate::rasters::WCS_URL,
+        kind: EndpointKind::Wcs,
+    },
+    Endpoint {
+        name: "orthophoto",
+        url: crate::rasters::WMS_URL,
+        kind: EndpointKind::Wms,
+    },
+];
+
 impl RegionAdapter for Spain {
     fn info(&self) -> &RegionInfo {
         &self.info
@@ -159,6 +204,10 @@ impl RegionAdapter for Spain {
 
     fn declared(&self) -> Option<&Declared> {
         Some(&self.declared)
+    }
+
+    fn endpoints(&self) -> &[Endpoint] {
+        &ENDPOINTS
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {

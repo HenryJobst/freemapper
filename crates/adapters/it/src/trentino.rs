@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
+use freemapper_adapter_api::endpoints::{Endpoint, EndpointKind};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::hints::HintRules;
 use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, RegionInfo};
@@ -83,6 +84,30 @@ impl Trentino {
     }
 }
 
+/// What the adapter asks, for the service check.
+const ENDPOINTS: [Endpoint; 4] = [
+    Endpoint {
+        name: "permits.files",
+        url: crate::tn_permits::ZIPS,
+        kind: EndpointKind::Folder,
+    },
+    Endpoint {
+        name: "permits",
+        url: crate::tn_permits::WFS,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "terrain",
+        url: crate::tn_rasters::FILES,
+        kind: EndpointKind::Folder,
+    },
+    Endpoint {
+        name: "orthophoto",
+        url: crate::tn_rasters::WMS,
+        kind: EndpointKind::Wms,
+    },
+];
+
 impl RegionAdapter for Trentino {
     fn info(&self) -> &RegionInfo {
         &self.shell.info
@@ -90,6 +115,10 @@ impl RegionAdapter for Trentino {
 
     fn declared(&self) -> Option<&Declared> {
         Some(&self.shell.declared)
+    }
+
+    fn endpoints(&self) -> &[Endpoint] {
+        &ENDPOINTS
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {

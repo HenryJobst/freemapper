@@ -17,6 +17,7 @@ use std::collections::BTreeMap;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
+use freemapper_adapter_api::endpoints::{Endpoint, EndpointKind};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::hints::HintRules;
 use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, RegionInfo};
@@ -176,6 +177,45 @@ impl Austria {
     }
 }
 
+/// What the adapter asks, for the service check.
+const ENDPOINTS: [Endpoint; 7] = [
+    Endpoint {
+        name: "boundaries",
+        url: crate::boundaries::WFS,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "buildings.tirol",
+        url: crate::buildings::TIROL_WFS,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "buildings.wien",
+        url: crate::buildings::WIEN_WFS,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "buildings.bev",
+        url: crate::buildings::BEV_WMS,
+        kind: EndpointKind::Wms,
+    },
+    Endpoint {
+        name: "orthophoto",
+        url: crate::orthophoto::URL,
+        kind: EndpointKind::Folder,
+    },
+    Endpoint {
+        name: "permits.nature",
+        url: crate::permits::WFS,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "terrain",
+        url: crate::rasters::BASE,
+        kind: EndpointKind::Folder,
+    },
+];
+
 impl RegionAdapter for Austria {
     fn info(&self) -> &RegionInfo {
         &self.shell.info
@@ -183,6 +223,10 @@ impl RegionAdapter for Austria {
 
     fn declared(&self) -> Option<&Declared> {
         Some(&self.shell.declared)
+    }
+
+    fn endpoints(&self) -> &[Endpoint] {
+        &ENDPOINTS
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {

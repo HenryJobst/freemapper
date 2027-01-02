@@ -55,25 +55,27 @@ use crate::gugik_index::{attribute, entity, http_error, local, report_error};
 pub const GDOS_HOST: &str = "sdi.gdos.gov.pl";
 
 /// The WFS of the GDOŚ.
-const GDOS_WFS: &str = "https://sdi.gdos.gov.pl/wfs";
+pub(crate) const GDOS_WFS: &str = "https://sdi.gdos.gov.pl/wfs";
 
 /// The WFS of the administrative boundaries of the PRG.
-const PRG_WFS: &str =
+pub(crate) const PRG_WFS: &str =
     "https://mapy.geoportal.gov.pl/wss/service/PZGIK/PRG/WFS/AdministrativeBoundaries";
 
 /// The host of the register of monuments of the NID.
 pub const NID_HOST: &str = "usluga.zabytek.gov.pl";
 
 /// The WMS of the register of immovable monuments (INSPIRE, layer `Immovable_Monuments`).
-const NID_WMS: &str = "https://usluga.zabytek.gov.pl/INSPIRE_IMD/service.svc/get";
+pub(crate) const NID_WMS: &str = "https://usluga.zabytek.gov.pl/INSPIRE_IMD/service.svc/get";
 
 /// The WMS of the register of archaeological monuments (INSPIRE, layer `Archaeological_Monuments`,
 /// ADR 0190): the sites entered in the book C of the register.
-const NID_ARCHAEOLOGY_WMS: &str = "https://usluga.zabytek.gov.pl/INSPIRE_AMD/service.svc/get";
+pub(crate) const NID_ARCHAEOLOGY_WMS: &str =
+    "https://usluga.zabytek.gov.pl/INSPIRE_AMD/service.svc/get";
 
 /// The WFS of the monuments of history (INSPIRE, type `gmgml:Monuments_of_History`, ADR 0191):
 /// GeoJSON with true polygons, lines and points, only in EPSG:2180.
-const NID_HISTORY_WFS: &str = "https://usluga.zabytek.gov.pl/INSPIRE_WFS_MHD/service.svc/get";
+pub(crate) const NID_HISTORY_WFS: &str =
+    "https://usluga.zabytek.gov.pl/INSPIRE_WFS_MHD/service.svc/get";
 
 /// The credit of the NID: its data are open under CC BY 4.0 (dane.gov.pl, dataset 1130); the
 /// licence names no wording, so the notes name the institute and the licence (ADR 0184).

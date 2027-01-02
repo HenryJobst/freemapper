@@ -14,6 +14,7 @@ use std::sync::Arc;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::{AlkisSource, FetchArea};
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
+use freemapper_adapter_api::endpoints::{Endpoint, EndpointKind};
 use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::hints::HintRules;
@@ -215,6 +216,80 @@ impl Belgium {
     }
 }
 
+/// What the adapter asks, for the service check.
+const ENDPOINTS: [Endpoint; 14] = [
+    Endpoint {
+        name: "brussels.terrain",
+        url: crate::brussels::URBIS_WCS,
+        kind: EndpointKind::Wcs,
+    },
+    Endpoint {
+        name: "brussels.buildings",
+        url: crate::brussels::URBIS_WFS,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "point_cloud.index",
+        url: crate::cloud::INDEX,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "point_cloud.files",
+        url: crate::cloud::DOWNLOAD,
+        kind: EndpointKind::Folder,
+    },
+    Endpoint {
+        name: "flanders.terrain",
+        url: crate::flanders::DHMV_WCS,
+        kind: EndpointKind::Wcs,
+    },
+    Endpoint {
+        name: "flanders.buildings",
+        url: crate::grb::GRB_WFS,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "flanders.orthophoto",
+        url: "https://geo.api.vlaanderen.be/OMW/wms",
+        kind: EndpointKind::Wms,
+    },
+    Endpoint {
+        name: "permits.flanders",
+        url: crate::permits::FLANDERS_WFS,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "permits.units",
+        url: crate::permits::VRBG_WFS,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "permits.brussels.green",
+        url: crate::permits::GREEN_WFS,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "permits.brussels.heritage",
+        url: crate::permits::HERITAGE_WFS,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "permits.wallonia",
+        url: crate::permits::SPW,
+        kind: EndpointKind::Api,
+    },
+    Endpoint {
+        name: "wallonia.orthophoto",
+        url: crate::wallonia::ORTHOPHOTO,
+        kind: EndpointKind::Api,
+    },
+    Endpoint {
+        name: "wallonia.buildings",
+        url: crate::wallonia::PICC_BUILDINGS,
+        kind: EndpointKind::ArcGisLayer,
+    },
+];
+
 impl RegionAdapter for Belgium {
     fn info(&self) -> &RegionInfo {
         &self.info
@@ -222,6 +297,10 @@ impl RegionAdapter for Belgium {
 
     fn declared(&self) -> Option<&Declared> {
         Some(&self.declared)
+    }
+
+    fn endpoints(&self) -> &[Endpoint] {
+        &ENDPOINTS
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {

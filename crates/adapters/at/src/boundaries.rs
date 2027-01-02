@@ -38,7 +38,7 @@ pub const STATISTIK_HOST: &str = "www.statistik.at";
 pub const CREDIT: &str = "Datenquelle: Statistik Austria - data.statistik.gv.at (CC BY 4.0)";
 
 /// The WFS of the regional divisions.
-const WFS: &str = "https://www.statistik.at/gs-open/GEODATA/ows";
+pub(crate) const WFS: &str = "https://www.statistik.at/gs-open/GEODATA/ows";
 
 /// The largest answer read: 50 MiB.
 const MAX_BYTES: u64 = 52_428_800;

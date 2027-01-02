@@ -11,6 +11,7 @@ use std::sync::Arc;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
+use freemapper_adapter_api::endpoints::{Endpoint, EndpointKind};
 use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::hints::HintRules;
@@ -133,6 +134,20 @@ impl France {
     }
 }
 
+/// What the adapter asks, for the service check.
+const ENDPOINTS: [Endpoint; 2] = [
+    Endpoint {
+        name: "buildings",
+        url: crate::cadastre::WFS_URL,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "orthophoto",
+        url: crate::rasters::WMS_URL,
+        kind: EndpointKind::Wms,
+    },
+];
+
 impl RegionAdapter for France {
     fn info(&self) -> &RegionInfo {
         &self.info
@@ -140,6 +155,10 @@ impl RegionAdapter for France {
 
     fn declared(&self) -> Option<&Declared> {
         Some(&self.declared)
+    }
+
+    fn endpoints(&self) -> &[Endpoint] {
+        &ENDPOINTS
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {

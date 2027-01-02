@@ -15,6 +15,7 @@ use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::auth::AuthSpec;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
+use freemapper_adapter_api::endpoints::{Endpoint, EndpointKind};
 use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::hints::HintRules;
@@ -38,7 +39,7 @@ use crate::stac_terrain::{LantmaterietBackend, PROVIDER};
 pub const SWEDEN: &str = "sweden";
 
 /// The manifest and the boundary of the adapter, built into the program.
-const MANIFEST: &str = include_str!("../manifests/sweden/manifest.toml");
+pub(crate) const MANIFEST: &str = include_str!("../manifests/sweden/manifest.toml");
 const BOUNDARY: &str = include_str!("../manifests/sweden/boundary.geojson");
 
 /// The files of the adapter folder that the program carries.
@@ -107,6 +108,20 @@ impl SwedenAdapter {
     }
 }
 
+/// What the adapter asks, for the service check.
+const ENDPOINTS: [Endpoint; 2] = [
+    Endpoint {
+        name: "permits.monuments",
+        url: crate::monuments::FOLDER,
+        kind: EndpointKind::Folder,
+    },
+    Endpoint {
+        name: "permits.nature",
+        url: crate::permits::WFS,
+        kind: EndpointKind::Wfs,
+    },
+];
+
 impl RegionAdapter for SwedenAdapter {
     fn info(&self) -> &RegionInfo {
         &self.info
@@ -114,6 +129,10 @@ impl RegionAdapter for SwedenAdapter {
 
     fn declared(&self) -> Option<&Declared> {
         self.manifest.declared()
+    }
+
+    fn endpoints(&self) -> &[Endpoint] {
+        &ENDPOINTS
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {
