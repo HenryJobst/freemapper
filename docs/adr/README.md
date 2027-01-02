@@ -389,3 +389,4 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0341](0341-an-adapter-writes-its-hints.md) | An adapter writes the hints of its country | Accepted, extends ADR 0339 | 2027-01-02 |
 | [0342](0342-an-adapter-declares-its-kinds-of-protected-object.md) | An adapter declares its kinds of protected object | Accepted, extends ADR 0341 | 2027-01-02 |
 | [0343](0343-a-permit-source-can-be-a-table-of-layers.md) | A permit source can be a table of layers | Accepted | 2027-01-02 |
+| [0344](0344-a-code-adapter-declares-the-addresses-it-asks.md) | A code adapter declares the addresses it asks | Accepted, extends ADR 0186 | 2027-01-02 |

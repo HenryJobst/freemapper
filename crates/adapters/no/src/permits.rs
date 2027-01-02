@@ -43,7 +43,7 @@ pub(crate) const PROTECTED_AREAS: &str =
 pub const CREDIT_UNITS: &str = "Kilde: Kartverket (CC BY 4.0)";
 
 /// The WFS of the administrative units: GML 3.2 only, asked by a box in a projected CRS.
-const UNITS_WFS: GeoJsonWfs = GeoJsonWfs {
+pub(crate) const UNITS_WFS: GeoJsonWfs = GeoJsonWfs {
     base: "https://wfs.geonorge.no/skwms1/wfs.administrative_enheter",
     output_format: "application%2Fgml%2Bxml%3B%20version%3D3.2",
     bbox_crs_suffix: true,

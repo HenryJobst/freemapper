@@ -17,6 +17,7 @@ use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::auth::Password;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
+use freemapper_adapter_api::endpoints::{Endpoint, EndpointKind};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::AdapterError;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
@@ -40,6 +41,35 @@ use crate::cloud::NlsClouds;
 use crate::keyed::{KEY_ENV, keyed};
 use crate::maastotiedot::FiCadastre;
 use crate::rasters::{FILES_HOST, NlsRasters, PROVIDER, TILES_HOST};
+
+/// What the adapter asks, for the service check.
+const ENDPOINTS: [Endpoint; 5] = [
+    Endpoint {
+        name: "terrain",
+        url: crate::rasters::API,
+        kind: EndpointKind::Api,
+    },
+    Endpoint {
+        name: "orthophoto",
+        url: crate::rasters::TILES,
+        kind: EndpointKind::Api,
+    },
+    Endpoint {
+        name: "buildings",
+        url: crate::maastotiedot::COLLECTIONS,
+        kind: EndpointKind::Api,
+    },
+    Endpoint {
+        name: "permits.nature",
+        url: crate::permits::NATURE_WFS,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "permits.heritage",
+        url: crate::permits::HERITAGE_WFS,
+        kind: EndpointKind::Wfs,
+    },
+];
 
 /// The id of the adapter.
 pub const FINLAND: &str = "finland";
@@ -129,6 +159,10 @@ impl RegionAdapter for Finland {
 
     fn declared(&self) -> Option<&Declared> {
         Some(&self.shell.declared)
+    }
+
+    fn endpoints(&self) -> &[Endpoint] {
+        &ENDPOINTS
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {
