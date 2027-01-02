@@ -16,6 +16,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- An object of the map no longer carries the same tag key twice (`freemapper:generalized`, `freemapper:ticks`, `freemapper:rock-seen`); the values stand in one tag, joined with "; ". OpenOrienteering Mapper keeps one value per key when it saves a map, so until now it lost the others (#775).
+- `freemapper share` no longer counts objects as new and gone whose tags OpenOrienteering Mapper only tidied up when it saved the map (#775).
 - Point cloud tiles in the cache: two runs at once no longer write into the same part file, a folder in the place of a tile no longer counts as cached, the estimate for Sweden says which tiles are already there, and a tile index that fails once is asked again (ADR 0336).
 - Maps in UTM 35N and 36N (Finland, Estonia, Norway) pass the suite's shared contract check, and the OCAD reader knows their grid codes (freemapper-core 0.58.2).
 - Permit notes from ArcGIS services (Germany): a long list no longer ends silently after 20 pages, and where the server sends less than a full page freemapper no longer skips objects.

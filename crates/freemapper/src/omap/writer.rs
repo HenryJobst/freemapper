@@ -124,6 +124,15 @@ fn write_object(s: &mut String, object: &MapObject, format: XmlFormat) {
             );
         }
     }
+    debug_assert!(
+        object
+            .tags
+            .iter()
+            .enumerate()
+            .all(|(i, (key, _))| object.tags[..i].iter().all(|(k, _)| k != key)),
+        "a tag key stands twice, OOM would keep one: {:?}",
+        object.tags
+    );
     if !object.tags.is_empty() {
         s.push_str("<tags>");
         for (k, v) in &object.tags {

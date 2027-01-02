@@ -580,6 +580,8 @@ fn beside_already(dir: &Path, path: &str, hash: &str) -> Option<String> {
 
 /// How many objects of `after` are not in `before`, and the other way round. Objects are the same
 /// when symbol number, kind, coordinates and tags are; their order and part do not matter.
+/// Of a tag key that stands twice only the last value counts, because OOM keeps only that one when
+/// it saves a map; maps written before #775 have such keys.
 fn differences(before: &MapDocument, after: &MapDocument) -> (usize, usize) {
     let mut balance: HashMap<String, i64> = HashMap::new();
     for (map, step) in [(after, 1), (before, -1)] {
@@ -594,8 +596,11 @@ fn differences(before: &MapDocument, after: &MapDocument) -> (usize, usize) {
 }
 
 fn key(map: &MapDocument, object: &MapObject) -> String {
-    let mut tags: Vec<_> = object.tags.iter().collect();
-    tags.sort();
+    let tags: BTreeMap<_, _> = object
+        .tags
+        .iter()
+        .map(|(key, value)| (key, value))
+        .collect();
     let code = map.symbol_set.code_of(object.symbol_id);
     format!("{code:?} {:?} {:?} {tags:?}", object.kind, object.coords)
 }
@@ -1232,5 +1237,24 @@ mod tests {
         assert_eq!(differ(&map(&[1]), &other_symbol), (1, 1));
         let tagged = map(&[1]).replace("<coords", r#"<tags><t k="name">x</t></tags><coords"#);
         assert_eq!(differ(&map(&[1]), &tagged), (1, 1));
+    }
+
+    /// OOM keeps one value per tag key when it saves a map, the last one. freemapper up to 0.42.0
+    /// wrote some keys twice on one object; such an object has not changed (#775).
+    #[test]
+    fn a_tag_key_that_stood_twice_is_no_change_after_oom_saved_the_map() {
+        let read = |xml: &str| freemapper_omap::read::read_map(xml).expect("map");
+        let tagged = |tags: &str| {
+            read(&map(&[1]).replace("<coords", &format!("<tags>{tags}</tags><coords")))
+        };
+        let twice = tagged(r#"<t k="a">1</t><t k="b">x</t><t k="a">2</t>"#);
+        assert_eq!(
+            differences(&twice, &tagged(r#"<t k="a">2</t><t k="b">x</t>"#)),
+            (0, 0)
+        );
+        assert_eq!(
+            differences(&twice, &tagged(r#"<t k="a">3</t><t k="b">x</t>"#)),
+            (1, 1)
+        );
     }
 }

@@ -460,10 +460,10 @@ pub fn generalize_cliffs(
             {
                 *value = ids.join("; ");
             }
-            object.tags.push((
-                GENERALIZED_KEY.to_string(),
-                format!("joined from {} OSM cliffs", cliff.members.len()),
-            ));
+            object.add_tag(
+                GENERALIZED_KEY,
+                &format!("joined from {} OSM cliffs", cliff.members.len()),
+            );
         }
         object
     };
@@ -471,7 +471,7 @@ pub fn generalize_cliffs(
         object
             .tags
             .push((HIDDEN_KEY.to_string(), GENERALIZED.to_string()));
-        object.tags.push((GENERALIZED_KEY.to_string(), reason));
+        object.add_tag(GENERALIZED_KEY, &reason);
         object
     };
 
@@ -537,14 +537,10 @@ pub fn generalize_cliffs(
     let mut stops: Vec<Polygon<f64>> = Vec::new();
     let ticks_by_profile = |cliff: &Cliff, object: &mut MapObject| {
         if cliff.profile.is_some_and(|p| p.lower_right.is_some()) {
-            object
-                .tags
-                .push((TICKS_KEY.to_string(), TICKS_BY_PROFILE.to_string()));
+            object.add_tag(TICKS_KEY, TICKS_BY_PROFILE);
         }
         if cliff.seen {
-            object
-                .tags
-                .push((SEEN_KEY.to_string(), "orthophoto".to_string()));
+            object.add_tag(SEEN_KEY, "orthophoto");
         }
     };
     for (cliff, pillar) in order {
@@ -562,15 +558,14 @@ pub fn generalize_cliffs(
                     let mut object = object;
                     object.symbol_id = pillar_id;
                     object.coords = coords;
-                    object.tags.push((
-                        GENERALIZED_KEY.to_string(),
+                    object.add_tag(
+                        GENERALIZED_KEY,
                         if enlarged {
                             "rock pillar from a closed cliff, enlarged to the norm's minimum"
-                                .to_string()
                         } else {
-                            "rock pillar from a closed cliff".to_string()
+                            "rock pillar from a closed cliff"
                         },
-                    ));
+                    );
                     added_map.push(object);
                     stops.extend(shape.buffer(pillar_gap_m).0);
                     kept_pillars.push(shape);
@@ -621,10 +616,7 @@ pub fn generalize_cliffs(
             let mut body = object.clone();
             body.symbol_id = pillar_id;
             body.coords = coords;
-            body.tags.push((
-                GENERALIZED_KEY.to_string(),
-                "rock fin between two cliffs back to back".to_string(),
-            ));
+            body.add_tag(GENERALIZED_KEY, "rock fin between two cliffs back to back");
             added_map.push(body);
             stops.extend(shape.buffer(pillar_gap_m).0);
             kept_pillars.push(shape);
@@ -649,14 +641,14 @@ pub fn generalize_cliffs(
             let mut piece = object.clone();
             piece.symbol_id = symbol;
             piece.coords = coords;
-            piece.tags.push((
-                GENERALIZED_KEY.to_string(),
+            piece.add_tag(
+                GENERALIZED_KEY,
                 if tags {
-                    "piece of a cut cliff".to_string()
+                    "piece of a cut cliff"
                 } else {
-                    "piece of a cut cliff, the top line only: its tags have no room".to_string()
+                    "piece of a cut cliff, the top line only: its tags have no room"
                 },
-            ));
+            );
             if tags {
                 ticks_by_profile(cliff, &mut piece);
             }

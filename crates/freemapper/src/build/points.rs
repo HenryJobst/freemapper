@@ -1317,8 +1317,7 @@ pub fn generalize_points(
                 if !list.is_empty() {
                     list.sort_unstable();
                     list.dedup();
-                    o.tags
-                        .push((tags::GENERALIZED_KEY.to_string(), list.join("; ")));
+                    o.add_tag(tags::GENERALIZED_KEY, &list.join("; "));
                 }
                 o
             })
