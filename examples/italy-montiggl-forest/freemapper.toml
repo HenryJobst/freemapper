@@ -1,0 +1,36 @@
+map_kind = "forest"
+scale_denominator = 10000
+declination_date = "2027-01-02"
+buffer_m = 100.0
+crs = 25832
+provider = "pab"
+title = "Montiggl"
+map_language = "de"
+tiles = []
+
+[map_area]
+coordinates = [[[11.2822, 46.419], [11.2978, 46.419], [11.2978, 46.427], [11.2822, 46.427], [11.2822, 46.419]]]
+type = "Polygon"
+
+[buildings]
+bbox = [675249.0, 5143033.0, 676674.0, 5144158.0]
+fetched = "2027-01-02"
+count = 22
+
+[osm]
+extract = "2026-12-25"
+area = [46.41810169, 11.28089683, 46.42789831, 11.29910317]
+count = 282
+
+[orthophoto]
+flight = "2023"
+fetched = "2027-01-02"
+bbox = [675249.488, 5143033.795, 676673.899, 5144157.407]
+
+[terrain]
+fetched = "2027-01-02"
+bbox = [675249.488, 5143033.795, 676673.899, 5144157.407]
+
+[surface]
+fetched = "2027-01-02"
+bbox = [675249.488, 5143033.795, 676673.899, 5144157.407]
