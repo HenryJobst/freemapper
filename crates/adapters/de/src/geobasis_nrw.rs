@@ -225,14 +225,14 @@ fn parse_meta_csv(model: Model, text: &str) -> Result<Meta, String> {
     let mut warnings = Vec::new();
     if unreadable > 0 {
         warnings.push(note!(
-            "warning-list-rows-unusable",
+            in crate::messages::NOTES, "warning-list-rows-unusable",
             count = unreadable,
             model = crate::note::model(model.label())
         ));
     }
     if undated > 0 {
         warnings.push(note!(
-            "warning-list-rows-undated",
+            in crate::messages::NOTES, "warning-list-rows-undated",
             count = undated,
             model = crate::note::model(model.label())
         ));
@@ -343,7 +343,7 @@ fn meta_list(
             // A mirror or cache behind the origin: keep the newer list we have.
             let kept = kept.expect("checked above");
             warnings.push(note!(
-                "warning-nrw-list-older",
+                in crate::messages::NOTES, "warning-nrw-list-older",
                 model = crate::note::model(model.label()),
                 server = meta.release.to_string(),
                 kept = kept.release.to_string()
@@ -376,7 +376,7 @@ fn meta_list(
                 return Err(e);
             };
             warnings.push(note!(
-                "warning-list-unreadable-kept",
+                in crate::messages::NOTES, "warning-list-unreadable-kept",
                 model = crate::note::model(model.label()),
                 error = Arg::error(e)
             ));
@@ -469,7 +469,7 @@ pub fn fetch_model_in(
     let listed = meta.tiles.get(&centre).map(|entry| {
         entry.date.clone().ok_or_else(|| {
             note!(
-                "warning-nrw-list-no-date",
+                in crate::messages::NOTES, "warning-nrw-list-no-date",
                 model = crate::note::model(model.label()),
                 tile = short_name(centre)
             )

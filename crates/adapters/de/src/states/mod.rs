@@ -906,7 +906,7 @@ impl RegionAdapter for StateAdapter {
 
     fn osm_extract_fallback_note(&self, label: &str) -> freemapper_adapter_api::note::Note {
         if self.state == State::NordrheinWestfalen {
-            freemapper_adapter_api::note!("warning-osm-nrw-nearest", district = label)
+            freemapper_adapter_api::note!(in crate::messages::NOTES, "warning-osm-nrw-nearest", district = label)
         } else {
             self.manifest.osm_extract_fallback_note(label)
         }

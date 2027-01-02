@@ -55,7 +55,7 @@ fn polska_is_a_polish_region_with_rasters_and_a_cadastre() {
     // Rasters and the cadastre (EGiB) of GUGiK.
     assert_eq!(info.coverage, Coverage::Full);
     assert_eq!(info.names.en, "Poland");
-    assert_eq!(info.names.de, "Polen");
+    assert_eq!(info.names.in_lang("de"), "Polen");
     // The rasters are those of GUGiK, and the region names their provider.
     let rasters = adapter.rasters().expect("the rasters of GUGiK");
     assert_eq!(rasters.provider().id.as_str(), "gugik");

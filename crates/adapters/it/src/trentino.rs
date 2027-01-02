@@ -53,16 +53,15 @@ impl Trentino {
                 RegionFacts {
                     id: TRENTINO,
                     provider: PROVIDER,
-                    names: Names {
-                        en: "Trentino".into(),
-                        de: "Trentino".into(),
-                        pl: Some("Trydent".into()),
-                        cs: Some("Trentino".into()),
-                        fr: Some("Trentin".into()),
-                        it: Some("Trentino".into()),
-                    },
+                    names: Names::new("Trentino")
+                        .with("de", "Trentino")
+                        .with("pl", "Trydent")
+                        .with("cs", "Trentino")
+                        .with("fr", "Trentin")
+                        .with("it", "Trentino"),
                     crs: Crs::Utm32,
                     country: Country::It,
+                    cadastre_label: "OpenStreetMap",
                     // The rasters; buildings, land use and streets come from OSM (ADR 0326).
                     coverage: Coverage::Rasters,
                     object_id_prefix: None,

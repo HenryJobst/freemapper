@@ -356,16 +356,10 @@ pub(crate) mod test_support {
             info: RegionInfo {
                 id: id.clone(),
                 provider: id,
-                names: Names {
-                    en: "Square".to_string(),
-                    de: "Quadrat".to_string(),
-                    pl: None,
-                    cs: None,
-                    fr: None,
-                    it: None,
-                },
+                names: Names::new("Square").with("de", "Quadrat"),
                 crs: crate::crs::Crs::Utm33,
                 country: freemapper_adapter_api::info::Country::De,
+                cadastre_label: "ALKIS",
                 coverage: freemapper_adapter_api::info::Coverage::Full,
                 object_id_prefix: None,
                 osm: Vec::new(),

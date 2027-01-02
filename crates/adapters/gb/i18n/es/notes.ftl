@@ -1,0 +1,1 @@
+warning-terrain-coarse-terrain-fifty-share = el { $percent } % de la zona del mapa no tiene LiDAR; las alturas allí proceden de OS Terrain 50, con una altura cada 50 m, así que las curvas de nivel, el sombreado y la pendiente solo muestran allí la forma general del terreno, y se pierden taludes, montículos, hoyos y colinas pequeñas

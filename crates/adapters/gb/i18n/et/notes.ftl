@@ -1,0 +1,1 @@
+warning-terrain-coarse-terrain-fifty-share = { $percent } % kaardialast ei ole LiDAR-i; kõrgused pärinevad seal mudelist OS Terrain 50, kus on üks kõrgus iga 50 m järel, nii et isohüpsid, reljeefvarjutus ja kalle näitavad seal ainult maapinna üldkuju ning kallakud, künkad, lohud ja väikesed mäed lähevad kaduma

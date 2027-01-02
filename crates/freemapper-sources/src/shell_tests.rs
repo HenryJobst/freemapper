@@ -12,16 +12,10 @@ fn facts() -> RegionFacts {
     RegionFacts {
         id: "nowhere",
         provider: "nobody",
-        names: Names {
-            en: "Nowhere".into(),
-            de: "Nirgendwo".into(),
-            pl: None,
-            cs: None,
-            fr: None,
-            it: None,
-        },
+        names: Names::new("Nowhere").with("de", "Nirgendwo"),
         crs: Crs::Utm33,
         country: Country::No,
+        cadastre_label: "OpenStreetMap",
         coverage: Coverage::Rasters,
         object_id_prefix: None,
         credit_short: Some("Nobody"),

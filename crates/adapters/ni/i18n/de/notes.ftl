@@ -1,0 +1,2 @@
+warning-terrain-coarse-osni = Die Höhen in Nordirland kommen aus dem OSNI 50 m DTM mit einer Höhe alle 50 m; Höhenlinien, Schummerung und Neigung zeigen nur die grobe Form des Geländes, und Böschungen, Kuppen, Gruben und kleine Hügel gehen verloren
+warning-terrain-coarse-osni-share = { $percent } % des Kartengebiets haben kein LiDAR aus Nordirland; die Höhen dort kommen aus dem OSNI 50 m DTM mit einer Höhe alle 50 m, deshalb zeigen Höhenlinien, Schummerung und Neigung dort nur die grobe Form des Geländes, und Böschungen, Kuppen, Gruben und kleine Hügel gehen verloren

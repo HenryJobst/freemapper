@@ -304,12 +304,22 @@ fn listed_tile(tile: TileId, flight_year: &str, days: &str) -> ListedTile {
     let flown = (!days.is_empty()).then(|| flight_days(days));
     let quoted = |s: &str| format!("`{}`", one_line(s, 80));
     let (year, date, note) = match (year, flown) {
-        (None, None) => (None, None, Some(note!("word-rp-list-neither"))),
-        (Some(year), None) => (Some(year), None, Some(note!("word-rp-list-no-days"))),
+        (None, None) => (
+            None,
+            None,
+            Some(note!(in crate::messages::NOTES, "word-rp-list-neither")),
+        ),
+        (Some(year), None) => (
+            Some(year),
+            None,
+            Some(note!(in crate::messages::NOTES, "word-rp-list-no-days")),
+        ),
         (year, Some(None)) => (
             year,
             None,
-            Some(note!("word-rp-list-days-unreadable", days = quoted(days))),
+            Some(
+                note!(in crate::messages::NOTES, "word-rp-list-days-unreadable", days = quoted(days)),
+            ),
         ),
         (year, Some(Some(dates))) => {
             let years: HashSet<i32> = dates.iter().map(|d| d.year()).collect();
@@ -321,7 +331,7 @@ fn listed_tile(tile: TileId, flight_year: &str, days: &str) -> ListedTile {
                     None,
                     last,
                     Some(note!(
-                        "word-rp-list-disagree",
+                        in crate::messages::NOTES, "word-rp-list-disagree",
                         days = quoted(days),
                         year = quoted(flight_year)
                     )),
@@ -375,7 +385,7 @@ fn parse_tile_list(text: &str) -> Result<TileList, String> {
     let mut warnings = Vec::new();
     if unreadable > 0 {
         warnings.push(note!(
-            "warning-rp-list-features-unusable",
+            in crate::messages::NOTES, "warning-rp-list-features-unusable",
             count = unreadable
         ));
     }
@@ -441,7 +451,7 @@ fn tile_list(
                 return Err(e);
             };
             warnings.push(note!(
-                "warning-rp-list-unreadable-kept",
+                in crate::messages::NOTES, "warning-rp-list-unreadable-kept",
                 error = Arg::error(e)
             ));
             Ok(list)
@@ -548,7 +558,7 @@ fn metalink_names(
                 Ok((names, bytes)) => match write_cache_file(&path, &bytes) {
                     Ok(()) => return Some(names),
                     Err(e) => {
-                        warnings.push(note!("warning-rp-metalink-not-kept", error = Arg::error(e)));
+                        warnings.push(note!(in crate::messages::NOTES, "warning-rp-metalink-not-kept", error = Arg::error(e)));
                         return Some(names);
                     }
                 },
@@ -560,7 +570,7 @@ fn metalink_names(
         Some(names) => {
             if mode == FetchMode::Online {
                 warnings.push(note!(
-                    "warning-rp-metalink-unreadable-kept",
+                    in crate::messages::NOTES, "warning-rp-metalink-unreadable-kept",
                     model = crate::note::model(model.label()),
                     detail = &error
                 ));
@@ -569,7 +579,7 @@ fn metalink_names(
         }
         None => {
             warnings.push(note!(
-                "warning-rp-metalink-unreadable",
+                in crate::messages::NOTES, "warning-rp-metalink-unreadable",
                 model = crate::note::model(model.label()),
                 detail = &error
             ));
@@ -756,7 +766,7 @@ pub fn fetch_model(
         let note = entry
             .note
             .clone()
-            .unwrap_or_else(|| note!("word-rp-list-no-year"));
+            .unwrap_or_else(|| note!(in crate::messages::NOTES, "word-rp-list-no-year"));
         let (either, why) = if metalink.is_some() {
             (
                 "metalink",
@@ -770,7 +780,7 @@ pub fn fetch_model(
             )
         };
         warnings.push(note!(
-            "warning-rp-tile-without-name",
+            in crate::messages::NOTES, "warning-rp-tile-without-name",
             model = crate::note::model(model.label()),
             tile = short_name(entry.tile),
             note = note,
@@ -803,13 +813,13 @@ pub fn fetch_model(
     let listed = list.tiles.get(&centre).map(|entry| {
         entry.date.clone().ok_or_else(|| {
             note!(
-                "warning-rp-centre-no-date",
+                in crate::messages::NOTES, "warning-rp-centre-no-date",
                 model = crate::note::model(model.label()),
                 tile = short_name(centre),
                 note = entry
                     .note
                     .clone()
-                    .unwrap_or_else(|| note!("word-rp-list-no-days"))
+                    .unwrap_or_else(|| note!(in crate::messages::NOTES, "word-rp-list-no-days"))
             )
         })
     });

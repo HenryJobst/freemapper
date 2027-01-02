@@ -1,0 +1,1 @@
+warning-terrain-coarse-terrain-fifty-share = { $percent } % av kartområdet har ingen LiDAR; høydene der kommer fra OS Terrain 50 med én høyde for hver 50 m, så høydekurver, skyggerelieff og helning viser bare terrengets grove form der, og skråninger, knauser, groper og små åser går tapt

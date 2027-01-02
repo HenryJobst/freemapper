@@ -1,0 +1,9 @@
+progress-bdot-filled = { $count } BDOT10k-objekt ({ $what }) tillagda där EGiB inte ger något ({ $powiat })
+warning-bdot-failed = BDOT10k kunde inte fylla luckan i EGiB ({ $what }): { $error }
+warning-bdot-instead = EGiB är inte tillgänglig ({ $error }); BDOT10k används i stället ({ $what }, { $powiat })
+progress-bdot-roads-none-stored = inga BDOT10k-vägar och -stigar sparade; kör `freemapper fetch` online för att hämta vägarna och stigarna från registret
+progress-bdot-roads-removing = tar bort de sparade BDOT10k-vägarna och -stigarna: kartområdet ligger inte längre i Polen
+progress-bdot-roads-download = hämtar BDOT10k-vägar och -stigar
+progress-bdot-roads-features = { $count } BDOT10k-objekt i { $file }
+warning-bdot-roads-layer-kept = BDOT10k { $file } är inte tillgängligt ({ $detail }); behåller det sparade lagret
+warning-bdot-roads-layer-skipped = BDOT10k { $file } är inte tillgängligt ({ $detail }); lagret hoppas över

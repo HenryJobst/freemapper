@@ -1,0 +1,3 @@
+warning-terrain-coarse-rer-share = { $percent } % des Kartenausschnitts haben kein LiDAR-Geländemodell mit 0,5 m; die Höhen kommen dort aus dem 5-m-Modell der Region, Höhenlinien, Schummerung und Hangneigung sind dort gröber, kleine Böschungen, Kuppen und Senken fehlen
+warning-orthophoto-rer-share = Für { $percent } % des Kartenausschnitts gibt es kein offenes Orthofoto der Emilia-Romagna; die Vorlage ist dort weiß
+warning-terrain-coarse-pab-share = { $percent } % des Kartenausschnitts haben kein LiDAR-Geländemodell mit 0,5 m; die Höhen kommen dort aus dem 2,5-m-Modell der Provinz, Höhenlinien, Schummerung und Hangneigung sind dort gröber, kleine Böschungen, Kuppen und Senken fehlen

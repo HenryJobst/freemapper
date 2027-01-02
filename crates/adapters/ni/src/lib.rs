@@ -2,6 +2,10 @@
 
 //! Data sources for Northern Ireland.
 
+/// The messages only this adapter has.
+mod messages {
+    freemapper_adapter_api::adapter_catalog!();
+}
 pub mod dtm;
 
 mod irish_grid;
@@ -14,3 +18,14 @@ pub use region::register;
 
 /// Published endpoint configuration used by the adapter and the service probe.
 pub const SOURCES_TOML: &str = include_str!("../data/sources.toml");
+
+#[cfg(test)]
+mod catalog_tests {
+    #[test]
+    fn the_messages_of_the_adapter_are_complete_and_used() {
+        freemapper_adapter_api::testing::assert_catalog(
+            &crate::messages::NOTES,
+            env!("CARGO_MANIFEST_DIR"),
+        );
+    }
+}

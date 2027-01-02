@@ -1,0 +1,1 @@
+warning-terrain-coarse-terrain-fifty-share = { $percent } % des Kartengebiets haben kein LiDAR; die Höhen dort kommen aus OS Terrain 50 mit einer Höhe alle 50 m, deshalb zeigen Höhenlinien, Schummerung und Neigung dort nur die grobe Form des Geländes, und Böschungen, Kuppen, Gruben und kleine Hügel gehen verloren

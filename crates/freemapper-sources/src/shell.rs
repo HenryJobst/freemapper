@@ -30,6 +30,8 @@ pub struct RegionFacts {
     pub crs: Crs,
     pub country: Country,
     pub coverage: Coverage,
+    /// See [`RegionInfo::cadastre_label`].
+    pub cadastre_label: &'static str,
     pub object_id_prefix: Option<&'static str>,
     pub credit_short: Option<&'static str>,
     pub preview: Option<PreviewInfo>,
@@ -109,6 +111,7 @@ impl RegionShell {
                 names: facts.names,
                 crs: facts.crs,
                 country: facts.country,
+                cadastre_label: facts.cadastre_label,
                 coverage: facts.coverage,
                 object_id_prefix: facts.object_id_prefix.map(str::to_owned),
                 osm: vec![OsmExtractInfo {

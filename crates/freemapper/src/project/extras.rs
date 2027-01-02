@@ -209,6 +209,8 @@ pub(crate) struct Part {
 
 /// The message ids of a family.
 pub(crate) struct Notes {
+    /// The catalog that holds the messages.
+    pub catalog: freemapper_adapter_api::note::Messages,
     /// Offline, in reach of the family, and nothing is stored.
     pub none_stored: &'static str,
     /// The area left the reach of the family and stored layers go.
@@ -243,6 +245,7 @@ pub(crate) const NAS: Family<'static> = Family {
     }),
     dated_by: Some("beginnt"),
     notes: Notes {
+        catalog: freemapper_adapter_api::note::Messages(&freemapper_adapter_api::note::NOTES),
         none_stored: "progress-nas-none-stored",
         removing: "progress-nas-removing",
         download: "progress-nas-download",
@@ -265,6 +268,7 @@ pub(crate) const DLM: Family<'static> = Family {
     }),
     dated_by: Some("beginnt"),
     notes: Notes {
+        catalog: freemapper_adapter_api::note::Messages(&freemapper_adapter_api::note::NOTES),
         none_stored: "progress-dlm-none-stored",
         removing: "progress-dlm-removing",
         download: "progress-dlm-download",
@@ -286,6 +290,7 @@ pub(crate) const TREES: Family<'static> = Family {
     }),
     dated_by: Some("tree_date"),
     notes: Notes {
+        catalog: freemapper_adapter_api::note::Messages(&freemapper_adapter_api::note::NOTES),
         none_stored: "progress-trees-none-stored",
         removing: "progress-trees-removing",
         download: "progress-trees-download",
@@ -380,6 +385,7 @@ pub(crate) fn of_set(set: &dyn ExtraSet) -> Family<'_> {
         part: None,
         dated_by: None,
         notes: Notes {
+            catalog: info.notes.catalog,
             none_stored: info.notes.none_stored,
             removing: info.notes.removing,
             download: info.notes.download,
@@ -509,10 +515,10 @@ pub(crate) fn fetch_template_key_into(
     let unchanged = record.as_ref().is_some_and(|r| r.covers(bbox))
         && super::check_template(&path, bbox).is_ok();
     if unchanged {
-        progress(Note::new(info.notes.unchanged));
+        progress(Note::of(info.notes.catalog.0, info.notes.unchanged));
         return;
     }
-    progress(Note::new(info.notes.download));
+    progress(Note::of(info.notes.catalog.0, info.notes.download));
     let fetched = crate::adapters::asking(adapter, fetcher, |fetcher| {
         template.fetch(fetcher, bbox, dir, &path)
     });
@@ -527,7 +533,7 @@ pub(crate) fn fetch_template_key_into(
         }
         Err(e) => {
             progress(
-                Note::new(info.notes.unavailable)
+                Note::of(info.notes.catalog.0, info.notes.unavailable)
                     .with("detail", crate::fetch::one_line(&e.to_string(), 300)),
             );
             remove(record);
@@ -601,13 +607,13 @@ pub(crate) fn fetch_into(
 ) -> BTreeMap<String, AlkisRecord> {
     if mode == FetchMode::Offline {
         if near && previous.is_empty() {
-            progress(Note::new(family.notes.none_stored));
+            progress(Note::of(family.notes.catalog.0, family.notes.none_stored));
         }
         return previous.clone();
     }
     if !near {
         if !previous.is_empty() {
-            progress(Note::new(family.notes.removing));
+            progress(Note::of(family.notes.catalog.0, family.notes.removing));
             for key in previous.keys() {
                 remove(dir, family, key);
             }
@@ -634,7 +640,7 @@ pub(crate) fn fetch_into(
                 .map_err(|(path, e)| FetchError::Io(path, e))?;
             Ok(fresh)
         };
-        progress(Note::new(family.notes.download));
+        progress(Note::of(family.notes.catalog.0, family.notes.download));
         store(family, dir, bbox, previous, progress, fetch(&fresh))
     } else {
         // A family that holds its answers in memory asks for no part file.
@@ -644,7 +650,7 @@ pub(crate) fn fetch_into(
                 std::io::Error::other("the layers of this folder are not streamed"),
             ))
         };
-        progress(Note::new(family.notes.download));
+        progress(Note::of(family.notes.catalog.0, family.notes.download));
         store(family, dir, bbox, previous, progress, fetch(&part))
     }
 }
@@ -671,7 +677,7 @@ fn store(
         if !family.has(key) {
             // No file is written under a name that is no layer of the table.
             progress(
-                Note::new(family.notes.dropped)
+                Note::of(family.notes.catalog.0, family.notes.dropped)
                     .with(family.key_arg, key)
                     .with(
                         "detail",
@@ -696,7 +702,7 @@ fn store(
             Ok(fetched) => {
                 let count = fetched.features.len();
                 progress(
-                    Note::new(family.notes.features)
+                    Note::of(family.notes.catalog.0, family.notes.features)
                         .with("count", count)
                         .with(family.key_arg, key),
                 );
@@ -706,7 +712,7 @@ fn store(
                     let shown = fetched.skipped.iter().take(SKIPPED_SHOWN);
                     let more = fetched.skipped.len() > SKIPPED_SHOWN;
                     progress(
-                        Note::new(id)
+                        Note::of(family.notes.catalog.0, id)
                             .with("count", fetched.skipped.len())
                             .with(family.key_arg, key)
                             .with(
@@ -747,7 +753,7 @@ fn store(
             {
                 Some(record) => {
                     progress(
-                        Note::new(family.notes.kept)
+                        Note::of(family.notes.catalog.0, family.notes.kept)
                             .with(family.key_arg, key)
                             .with("detail", e),
                     );
@@ -756,7 +762,7 @@ fn store(
                 None => {
                     // Nothing was written for it; a stale file is removed with the unused layers.
                     progress(
-                        Note::new(family.notes.dropped)
+                        Note::of(family.notes.catalog.0, family.notes.dropped)
                             .with(family.key_arg, key)
                             .with("detail", e),
                     );
@@ -1264,6 +1270,9 @@ mod tests {
             crs: Crs::Utm33,
             legacy_field: None,
             notes: ExtraNotes {
+                catalog: freemapper_adapter_api::note::Messages(
+                    &freemapper_adapter_api::note::NOTES,
+                ),
                 none_stored: "progress-berlin-none-stored",
                 removing: "progress-berlin-removing",
                 download: "progress-berlin-download",
@@ -1536,6 +1545,9 @@ mod tests {
             dataset_date: "2001-02-03",
             dataset_label: "chart edition",
             notes: TemplateNotes {
+                catalog: freemapper_adapter_api::note::Messages(
+                    &freemapper_adapter_api::note::NOTES,
+                ),
                 unchanged: "progress-k-five-unchanged",
                 download: "progress-k-five-download",
                 unavailable: "warning-k-five-unavailable",

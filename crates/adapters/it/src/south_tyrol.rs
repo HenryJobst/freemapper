@@ -48,16 +48,15 @@ impl SouthTyrol {
                 RegionFacts {
                     id: SOUTH_TYROL,
                     provider: PROVIDER,
-                    names: Names {
-                        en: "South Tyrol".into(),
-                        de: "Südtirol".into(),
-                        pl: Some("Tyrol Południowy".into()),
-                        cs: Some("Jižní Tyrolsko".into()),
-                        fr: Some("Tyrol du Sud".into()),
-                        it: Some("Alto Adige".into()),
-                    },
+                    names: Names::new("South Tyrol")
+                        .with("de", "Südtirol")
+                        .with("pl", "Tyrol Południowy")
+                        .with("cs", "Jižní Tyrolsko")
+                        .with("fr", "Tyrol du Sud")
+                        .with("it", "Alto Adige"),
                     crs: Crs::Utm32,
                     country: Country::It,
+                    cadastre_label: "OpenStreetMap",
                     // The rasters; buildings, land use and streets come from OSM (ADR 0338).
                     coverage: Coverage::Rasters,
                     object_id_prefix: None,

@@ -1,0 +1,2 @@
+warning-terrain-coarse-osni = výšky Severného Írska pochádzajú z OSNI 50 m DTM s jednou výškou každých 50 m; vrstevnice, tieňovanie a sklon ukazujú len hrubý tvar terénu a svahy, kopčeky, jamy a malé kopce sa strácajú
+warning-terrain-coarse-osni-share = { $percent } % územia mapy nemá LiDAR Severného Írska; výšky tam pochádzajú z OSNI 50 m DTM s jednou výškou každých 50 m, takže vrstevnice, tieňovanie a sklon tam ukazujú len hrubý tvar terénu a svahy, kopčeky, jamy a malé kopce sa strácajú

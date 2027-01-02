@@ -1,0 +1,1 @@
+warning-terrain-coarse-terrain-fifty-share = { $percent } % územia mapy nemá LiDAR; výšky tam pochádzajú z OS Terrain 50 s jednou výškou každých 50 m, takže vrstevnice, tieňovanie a sklon tam ukazujú len hrubý tvar terénu a svahy, kopčeky, jamy a malé kopce sa strácajú

@@ -794,16 +794,10 @@ mod tests {
             info: RegionInfo {
                 id: id.clone(),
                 provider: id,
-                names: Names {
-                    en: "Bare".into(),
-                    de: "Kahl".into(),
-                    pl: None,
-                    cs: None,
-                    fr: None,
-                    it: None,
-                },
+                names: Names::new("Bare").with("de", "Kahl"),
                 crs: Crs::Utm33,
                 country: crate::info::Country::De,
+                cadastre_label: "ALKIS",
                 coverage: crate::info::Coverage::Full,
                 object_id_prefix: None,
                 osm: Vec::new(),

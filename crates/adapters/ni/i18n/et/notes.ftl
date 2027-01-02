@@ -1,0 +1,2 @@
+warning-terrain-coarse-osni = Põhja-Iirimaa kõrgused pärinevad mudelist OSNI 50 m DTM, kus on üks kõrgus iga 50 m järel; isohüpsid, reljeefvarjutus ja kalle näitavad ainult maapinna üldkuju ning kallakud, künkad, lohud ja väikesed mäed lähevad kaduma
+warning-terrain-coarse-osni-share = { $percent } % kaardialast ei ole Põhja-Iirimaa LiDAR-i; kõrgused pärinevad seal mudelist OSNI 50 m DTM, kus on üks kõrgus iga 50 m järel, nii et isohüpsid, reljeefvarjutus ja kalle näitavad seal ainult maapinna üldkuju ning kallakud, künkad, lohud ja väikesed mäed lähevad kaduma

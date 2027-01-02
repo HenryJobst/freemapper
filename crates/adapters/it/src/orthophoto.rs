@@ -191,7 +191,7 @@ pub fn fetch(
         other => {
             if uncovered.get() > 0 {
                 (env.progress)(note!(
-                    "warning-orthophoto-rer-share",
+                    in crate::messages::NOTES, "warning-orthophoto-rer-share",
                     percent = format!("{:.1}", uncovered.get() as f64 / 10.0)
                 ));
             }

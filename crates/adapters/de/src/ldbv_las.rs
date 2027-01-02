@@ -165,7 +165,7 @@ impl PointCloudBackend for LdbvLasBackend {
                         {
                             Some(copy) => {
                                 (env.progress)(note!(
-                                    "warning-point-cloud-unavailable-cached",
+                                    in crate::messages::NOTES, "warning-point-cloud-unavailable-cached",
                                     tile = &name,
                                     reason = Arg::error(e)
                                 ));

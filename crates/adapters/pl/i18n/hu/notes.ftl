@@ -1,0 +1,9 @@
+progress-bdot-filled = { $count } BDOT10k-objektum ({ $what }) hozzáadva ott, ahol az EGiB nem ad semmit ({ $powiat })
+warning-bdot-failed = A BDOT10k nem tudta kitölteni az EGiB hiányát ({ $what }): { $error }
+warning-bdot-instead = Az EGiB nem érhető el ({ $error }); helyette a BDOT10k szolgál ({ $what }, { $powiat })
+progress-bdot-roads-none-stored = nincs mentett BDOT10k út és ösvény; a nyilvántartás útjaihoz és ösvényeihez futtasd online a `freemapper fetch` parancsot
+progress-bdot-roads-removing = a mentett BDOT10k utak és ösvények eltávolítása: a térképterület már nem Lengyelországban van
+progress-bdot-roads-download = a BDOT10k utak és ösvények letöltése
+progress-bdot-roads-features = { $count } BDOT10k { $file } objektum
+warning-bdot-roads-layer-kept = a BDOT10k { $file } nem érhető el ({ $detail }); a mentett réteg megmarad
+warning-bdot-roads-layer-skipped = a BDOT10k { $file } nem érhető el ({ $detail }); a réteg kimarad

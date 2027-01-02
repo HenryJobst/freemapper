@@ -358,16 +358,10 @@ pub fn info_of(manifest: &Manifest) -> RegionInfo {
     RegionInfo {
         id: id(&adapter.id),
         provider: id(&adapter.provider),
-        names: Names {
-            en: adapter.names.en.clone(),
-            de: adapter.names.de.clone(),
-            pl: None,
-            cs: None,
-            fr: None,
-            it: None,
-        },
+        names: Names::new(adapter.names.en.clone()).with("de", adapter.names.de.clone()),
         crs: adapter.crs,
         country: freemapper_adapter_api::info::Country::De,
+        cadastre_label: "ALKIS",
         coverage: freemapper_adapter_api::info::Coverage::Full,
         object_id_prefix: adapter.object_id_prefix.clone(),
         osm: manifest

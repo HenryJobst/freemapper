@@ -288,7 +288,7 @@ pub(crate) fn fallback(
     match cached.into_iter().next() {
         Some(older) => {
             (env.progress)(note!(
-                "warning-point-cloud-unavailable-cached",
+                in crate::messages::NOTES, "warning-point-cloud-unavailable-cached",
                 tile = name,
                 reason = Arg::error(error)
             ));

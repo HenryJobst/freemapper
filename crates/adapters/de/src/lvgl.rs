@@ -394,12 +394,12 @@ pub fn fetch_model(
         let error = Arg::error(reason);
         notes(if kept {
             note!(
-                "warning-archive-directory-kept",
+                in crate::messages::NOTES, "warning-archive-directory-kept",
                 model = model,
                 error = error
             )
         } else {
-            note!("warning-archive-passed-over", model = model, error = error)
+            note!(in crate::messages::NOTES, "warning-archive-passed-over", model = model, error = error)
         });
     }
     Ok(missing)

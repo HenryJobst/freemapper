@@ -426,7 +426,9 @@ impl AlkisSource for LdbvAlkis {
                     // all inside the state means it was moved. Offline the last answer of
                     // the server is what there is, and the map lacks the buildings as well.
                     if in_bavaria(tile) {
-                        (env.progress)(note!("warning-ldbv-no-buildings-file", tile = stem));
+                        (env.progress)(
+                            note!(in crate::messages::NOTES, "warning-ldbv-no-buildings-file", tile = stem),
+                        );
                     }
                     Vec::new()
                 }

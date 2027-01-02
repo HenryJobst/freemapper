@@ -1,0 +1,1 @@
+warning-terrain-coarse-terrain-fifty-share = { $percent } % van het kaartgebied heeft geen LiDAR; de hoogten daar komen uit OS Terrain 50, met één hoogte per 50 m, dus hoogtelijnen, schaduwreliëf en helling tonen daar alleen de grove vorm van het terrein, en taluds, heuveltjes, kuilen en kleine heuvels gaan verloren

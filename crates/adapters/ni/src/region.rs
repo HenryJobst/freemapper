@@ -83,17 +83,16 @@ pub fn register(
     let info = RegionInfo {
         id: AdapterId::built_in(ID),
         provider: AdapterId::built_in(ID),
-        names: Names {
-            en: "Northern Ireland".into(),
-            de: "Nordirland".into(),
-            pl: Some("Irlandia Północna".into()),
-            cs: Some("Severní Irsko".into()),
-            fr: Some("Irlande du Nord".into()),
-            it: Some("Irlanda del Nord".into()),
-        },
+        names: Names::new("Northern Ireland")
+            .with("de", "Nordirland")
+            .with("pl", "Irlandia Północna")
+            .with("cs", "Severní Irsko")
+            .with("fr", "Irlande du Nord")
+            .with("it", "Irlanda del Nord"),
         // The province lies on both sides of 6° W; a map takes the zone of its centre.
         crs: Crs::Utm29,
         country: Country::Gb,
+        cadastre_label: "OpenStreetMap",
         coverage: Coverage::Rasters,
         object_id_prefix: None,
         osm: extracts.features.iter().map(extract_info).collect(),
@@ -224,7 +223,7 @@ mod tests {
         assert_eq!(adapter.info().country, Country::Gb);
         assert_eq!(adapter.info().coverage, Coverage::Rasters);
         assert_eq!(adapter.info().names.en, "Northern Ireland");
-        assert_eq!(adapter.info().names.de, "Nordirland");
+        assert_eq!(adapter.info().names.in_lang("de"), "Nordirland");
         assert!(adapter.info().preview.is_none());
         assert!(register(&mut registry, &BTreeMap::new()).is_err());
     }

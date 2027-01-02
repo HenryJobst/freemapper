@@ -547,7 +547,7 @@ fn fetch_rasters(
                         Ok(fetched) => fetched,
                         Err(e) => {
                             (env.progress)(note!(
-                                "warning-bdom-tile-unavailable",
+                                in crate::messages::NOTES, "warning-bdom-tile-unavailable",
                                 tile = tile.name(),
                                 error = Arg::error(e)
                             ));
@@ -578,7 +578,7 @@ fn fetch_rasters(
                 }
             }
             Err(e) => (env.progress)(note!(
-                "warning-bdom-unavailable",
+                in crate::messages::NOTES, "warning-bdom-unavailable",
                 error = Arg::error(e),
                 tiles = tile_names(&without_ndsm)
             )),

@@ -245,7 +245,7 @@ fn fetch_terrain(
     let (heights, coarse) = read_terrain(env.fetcher, bbox)?;
     if coarse > 0 {
         (env.progress)(note!(
-            "warning-terrain-coarse-rer-share",
+            in crate::messages::NOTES, "warning-terrain-coarse-rer-share",
             percent = format!("{:.1}", f64::from(coarse) / 10.0)
         ));
     }

@@ -1,0 +1,9 @@
+progress-bdot-filled = { $count } BDOT10k-kohdetta ({ $what }) lisätty, missä EGiB ei anna mitään ({ $powiat })
+warning-bdot-failed = BDOT10k ei voinut täyttää EGiB:n aukkoa ({ $what }): { $error }
+warning-bdot-instead = EGiB ei ole saatavilla ({ $error }); käytetään sen sijaan BDOT10k:ta ({ $what }, { $powiat })
+progress-bdot-roads-none-stored = tallennettuja BDOT10k-teitä ja polkuja ei ole; hae rekisterin tiet ja polut ajamalla `freemapper fetch` verkossa
+progress-bdot-roads-removing = tallennetut BDOT10k-tiet ja -polut poistetaan: karttalue ei ole enää Puolassa
+progress-bdot-roads-download = ladataan BDOT10k-teitä ja -polkuja
+progress-bdot-roads-features = { $count } BDOT10k-kohdetta tasossa { $file }
+warning-bdot-roads-layer-kept = BDOT10k { $file } ei ole saatavilla ({ $detail }); tallennettu taso säilytetään
+warning-bdot-roads-layer-skipped = BDOT10k { $file } ei ole saatavilla ({ $detail }); taso ohitetaan

@@ -361,7 +361,7 @@ fn tile_list(
                 return Err(e);
             };
             warnings.push(note!(
-                "warning-portal-list-unreadable-kept",
+                in crate::messages::NOTES, "warning-portal-list-unreadable-kept",
                 model = crate::note::model(model.label()),
                 error = Arg::error(e)
             ));
@@ -478,7 +478,7 @@ pub fn fetch_model_at(
             Ok(listed) => tile_set(listed, &area),
             Err(e) => {
                 warnings.push(note!(
-                    "warning-mv-list-failed-date-kept",
+                    in crate::messages::NOTES, "warning-mv-list-failed-date-kept",
                     error = Arg::error(e)
                 ));
                 return Ok(HeightModel {
@@ -535,7 +535,7 @@ pub fn fetch_model_at(
     }
     if empty > 0 {
         warnings.push(note!(
-            "warning-mv-cells-empty",
+            in crate::messages::NOTES, "warning-mv-cells-empty",
             model = crate::note::model(model.label()),
             count = empty
         ));
@@ -579,7 +579,7 @@ fn summary(
     let date = set.get(&centre).cloned().flatten();
     if date.is_none() {
         warnings.push(note!(
-            "warning-mv-centre-no-date",
+            in crate::messages::NOTES, "warning-mv-centre-no-date",
             model = crate::note::model(model.label()),
             tile = format!("33_{:03}_{:04}", centre.east_km, centre.north_km)
         ));

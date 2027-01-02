@@ -471,7 +471,7 @@ fn fetch_model_with(
             }
             Model::Bdom => {
                 progress(note!(
-                    "progress-sh-bdom-download",
+                    in crate::messages::NOTES, "progress-sh-bdom-download",
                     tile = short_name(entry.tile),
                     megabytes = BDOM_MB.to_string(),
                     index = (n + 1).to_string(),
@@ -500,7 +500,7 @@ fn fetch_model_with(
     let date = match listed.iter().find(|t| t.tile == centre) {
         Some(entry) if entry.date.is_none() => {
             warnings.push(note!(
-                "warning-sh-portal-no-date",
+                in crate::messages::NOTES, "warning-sh-portal-no-date",
                 model = crate::note::model(model.label()),
                 tile = short_name(centre)
             ));
@@ -569,7 +569,7 @@ fn tile_list(
                 return Err(e);
             };
             warnings.push(note!(
-                "warning-portal-list-unreadable-kept",
+                in crate::messages::NOTES, "warning-portal-list-unreadable-kept",
                 model = crate::note::model(product.label()),
                 error = Arg::error(e)
             ));
@@ -799,7 +799,7 @@ fn fetch_rasters(
                 && photo - surface >= 1
             {
                 progress(note!(
-                    "warning-surface-older-than-orthophoto",
+                    in crate::messages::NOTES, "warning-surface-older-than-orthophoto",
                     surface = surface.to_string(),
                     photo = photo.to_string()
                 ));
@@ -848,12 +848,12 @@ fn dgm1_tile(
     // The line names the same two cases as `atom_failed`, which the error below quotes.
     progress(match atom_error.clone() {
         None => note!(
-            "progress-sh-dgm-not-in-atom",
+            in crate::messages::NOTES, "progress-sh-dgm-not-in-atom",
             tile = short_name(entry.tile),
             megabytes = XYZ_MB.to_string()
         ),
         Some(error) => note!(
-            "progress-sh-dgm-atom-unreadable",
+            in crate::messages::NOTES, "progress-sh-dgm-atom-unreadable",
             tile = short_name(entry.tile),
             error = error,
             megabytes = XYZ_MB.to_string()
@@ -876,9 +876,11 @@ fn dgm1_tile(
     Ok((
         raster,
         Some(match atom_error {
-            None => note!("warning-sh-dgm-xyz-used", tile = short_name(entry.tile)),
+            None => {
+                note!(in crate::messages::NOTES, "warning-sh-dgm-xyz-used", tile = short_name(entry.tile))
+            }
             Some(error) => note!(
-                "warning-sh-dgm-xyz-used-unreadable",
+                in crate::messages::NOTES, "warning-sh-dgm-xyz-used-unreadable",
                 tile = short_name(entry.tile),
                 error = error
             ),
@@ -969,7 +971,7 @@ fn download_checked<T>(
     let mut attempt = 1;
     loop {
         download_with_retries(fetcher, &entry.link, &temp.0, max_bytes, &mut |m| {
-            progress(note!("progress-sh-tile", tile = &tile, text = m))
+            progress(note!(in crate::messages::NOTES, "progress-sh-tile", tile = &tile, text = m))
         })?;
         let file = std::fs::File::open(&temp.0).map_err(|e| FetchError::Io(temp.0.clone(), e))?;
         let message = match read(&mut BufReader::with_capacity(1 << 16, file)) {
@@ -983,7 +985,7 @@ fn download_checked<T>(
             });
         }
         progress(note!(
-            "progress-sh-download-again",
+            in crate::messages::NOTES, "progress-sh-download-again",
             tile = &tile,
             message = message
         ));
@@ -1640,7 +1642,9 @@ mod tests {
                 found,
                 HeightModel {
                     date: Some("2022-03-10".to_string()),
-                    warnings: vec![note!("warning-sh-dgm-xyz-used", tile = "32_565_5949")],
+                    warnings: vec![
+                        note!(in crate::messages::NOTES, "warning-sh-dgm-xyz-used", tile = "32_565_5949")
+                    ],
                     ..HeightModel::default()
                 }
             );

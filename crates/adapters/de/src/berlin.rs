@@ -313,6 +313,7 @@ static REGISTERS: ExtraSetInfo = ExtraSetInfo {
     crs: crate::crs::Crs::Utm33,
     legacy_field: Some("berlin_layers"),
     notes: ExtraNotes {
+        catalog: freemapper_adapter_api::note::Messages(&freemapper_adapter_api::note::NOTES),
         none_stored: "progress-berlin-none-stored",
         removing: "progress-berlin-removing",
         download: "progress-berlin-download",
@@ -774,6 +775,7 @@ static K5_TEMPLATE: RasterTemplateInfo = RasterTemplateInfo {
     dataset_date: "2026-01-02",
     dataset_label: "K5 dataset",
     notes: TemplateNotes {
+        catalog: freemapper_adapter_api::note::Messages(&freemapper_adapter_api::note::NOTES),
         unchanged: "progress-k-five-unchanged",
         download: "progress-k-five-download",
         unavailable: "warning-k-five-unavailable",

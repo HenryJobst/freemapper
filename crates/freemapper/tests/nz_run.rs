@@ -60,17 +60,11 @@ fn adapter() -> TestNz {
         info: RegionInfo {
             id: id.clone(),
             provider: id.clone(),
-            names: Names {
-                en: "Test New Zealand".into(),
-                de: "Test Neuseeland".into(),
-                pl: None,
-                cs: None,
-                fr: None,
-                it: None,
-            },
+            names: Names::new("Test New Zealand").with("de", "Test Neuseeland"),
             crs: Crs::Nztm2000,
             // No country of its own yet; any but Germany, whose law the map must not name.
             country: Country::Gb,
+            cadastre_label: "OpenStreetMap",
             coverage: Coverage::Full,
             object_id_prefix: None,
             osm: vec![OsmExtractInfo {

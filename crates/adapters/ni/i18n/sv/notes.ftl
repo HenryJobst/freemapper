@@ -1,0 +1,2 @@
+warning-terrain-coarse-osni = höjderna i Nordirland kommer från OSNI 50 m DTM med en höjd var 50:e meter; höjdkurvor, skuggning och lutning visar bara terrängens grova form, och slänter, kullar, gropar och små höjder går förlorade
+warning-terrain-coarse-osni-share = { $percent } % av kartområdet saknar LiDAR från Nordirland; höjderna där kommer från OSNI 50 m DTM med en höjd var 50:e meter, så höjdkurvor, skuggning och lutning visar bara terrängens grova form där, och slänter, kullar, gropar och små höjder går förlorade

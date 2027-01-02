@@ -7,18 +7,8 @@ warning-other-crs = Das Kartengebiet liegt in einem anderen Gitter (EPSG:{ $epsg
 warning-other-state = Das Kartengebiet liegt jetzt in den Daten eines anderen Bundeslands; freemapper lädt alles neu
 warning-no-orthophoto = Für diesen Kartenausschnitt gibt es kein Orthofoto; die Karte hat keine Orthofoto-Vorlage
 warning-open-sources-buildings = die Gebäude kommen aus OpenStreetMap: Das Gebäuderegister trägt eine Veröffentlichungsbeschränkung
-warning-open-sources-orthophoto = die Karte hat kein Orthophoto: Seine Quelle trägt eine Veröffentlichungsbeschränkung
 warning-no-terrain = Für diese Region gibt es noch kein Geländemodell; die Karte hat keine Vorlagen für Schummerung, Hangneigung, Relief und nDOM, keine Höhenlinien und keine Geländekandidaten (Böschungen, Kuppen, Senken, Felswände), und Treppen bekommen ihre Richtung von der langen Seite
 warning-terrain-area-uncovered = { $model } hat für { $percent } % des Kartengebiets keine Höhen (Meer, Ausland oder Datenlücke); dort gibt es keine Höhenlinien, Schummerung oder Neigung
-warning-terrain-general-model = { $percent } % des Kartengebiets haben kein Geländemodell aus LiDAR HD; die Höhen dort kommen aus dem allgemeinen Höhenmodell des IGN, das gröber sein kann
-warning-terrain-coarse-source = Das Geländemodell Spaniens hat eine Zellgröße von 5 m (IGN, aus PNOA-LiDAR); Höhenlinien, Schummerung und Neigung sind gröber als aus einem 1-m-Modell, und kleine Böschungen, Kuppen und Gruben gehen verloren
-warning-terrain-coarse-rer-share = { $percent } % des Kartenausschnitts haben kein LiDAR-Geländemodell mit 0,5 m; die Höhen kommen dort aus dem 5-m-Modell der Region, Höhenlinien, Schummerung und Hangneigung sind dort gröber, kleine Böschungen, Kuppen und Senken fehlen
-warning-terrain-coarse-pab-share = { $percent } % des Kartenausschnitts haben kein LiDAR-Geländemodell mit 0,5 m; die Höhen kommen dort aus dem 2,5-m-Modell der Provinz, Höhenlinien, Schummerung und Hangneigung sind dort gröber, kleine Böschungen, Kuppen und Senken fehlen
-warning-orthophoto-rer-share = Für { $percent } % des Kartenausschnitts gibt es kein offenes Orthofoto der Emilia-Romagna; die Vorlage ist dort weiß
-warning-terrain-coarse-osni = Die Höhen in Nordirland kommen aus dem OSNI 50 m DTM mit einer Höhe alle 50 m; Höhenlinien, Schummerung und Neigung zeigen nur die grobe Form des Geländes, und Böschungen, Kuppen, Gruben und kleine Hügel gehen verloren
-warning-terrain-coarse-osni-share = { $percent } % des Kartengebiets haben kein LiDAR aus Nordirland; die Höhen dort kommen aus dem OSNI 50 m DTM mit einer Höhe alle 50 m, deshalb zeigen Höhenlinien, Schummerung und Neigung dort nur die grobe Form des Geländes, und Böschungen, Kuppen, Gruben und kleine Hügel gehen verloren
-warning-terrain-coarse-terrain-fifty-share = { $percent } % des Kartengebiets haben kein LiDAR; die Höhen dort kommen aus OS Terrain 50 mit einer Höhe alle 50 m, deshalb zeigen Höhenlinien, Schummerung und Neigung dort nur die grobe Form des Geländes, und Böschungen, Kuppen, Gruben und kleine Hügel gehen verloren
-warning-catastro-tiles-missing = Der Gebäudedienst ({ $cadastre }) hat für { $percent } % des Kartengebiets nicht geantwortet; dort können Gebäude fehlen
 warning-beyond-coverage = Ein Teil des Kartengebiets liegt außerhalb der unterstützten Bundesländer: im Ausland oder auf See. Die Bundesländer haben dort keine Daten; das Orthophoto kann dort weiß sein, und ALKIS liefert weder Gebäude noch Nutzung
 # Eine Warnung, deren Text ein Fehler ist.
 warning-error = { $error }
@@ -46,8 +36,6 @@ warning-disk-space-unreadable = Der freie Plattenplatz von { $path } lässt sich
 ## Kacheln
 
 warning-tile-changed = { $product }-Kachel { $tile } hat sich beim Anbieter geändert ({ $old } → { $new })
-warning-bdom-tile-unavailable = Oberflächenmodell (bDOM) der Kachel { $tile } nicht verfügbar ({ $error }); dort keine nDSM-Vorlage
-warning-bdom-unavailable = Oberflächenmodell (bDOM) nicht verfügbar ({ $error }); keine nDSM-Vorlage für { $tiles }
 progress-ndsm-from-bdom = nDSM der Kachel { $tile } aus dem Oberflächenmodell (bDOM)
 
 ## Höhenmodelle und Orthophotos
@@ -62,8 +50,6 @@ progress-model-read = { $model } wird gelesen
 warning-model-unavailable = { $model } nicht verfügbar ({ $error }); keine nDSM-Vorlage
 warning-model-unavailable-kept = { $model } nicht verfügbar ({ $error }); das am { $fetched } geladene Oberflächenmodell bleibt
 warning-model-tile-unavailable = { $model } der Kachel { $tile } nicht verfügbar ({ $error }); dort keine nDSM-Vorlage
-warning-archive-passed-over = { $model }: Ein Archiv ließ sich nicht lesen ({ $error }); es wurde übergangen, und die Kacheln des Kartengebiets kommen aus den anderen Archiven
-warning-archive-directory-kept = { $model }: Ein Archiv ließ sich nicht lesen ({ $error }); verwendet wird sein Verzeichnis aus einem früheren Lauf, eine seither vom LVGL ersetzte Kachel fällt so nicht auf
 warning-model-tiles-missing = { $model }: { $state ->
         [the-map-area] Im Kartengebiet
         [hamburg] In Hamburg
@@ -79,7 +65,6 @@ warning-model-tiles-missing = { $model }: { $state ->
        *[other] fehlen die Kacheln
     } { $names }; die Vorlagen bleiben dort leer
 warning-no-surface-stored = Kein Oberflächenmodell gespeichert; rufen Sie `freemapper fetch` mit Netzverbindung auf, um die nDSM-Vorlage zu erhalten
-warning-surface-older-than-orthophoto = Das Oberflächenmodell (bDOM { $surface }) ist älter als das Orthophoto ({ $photo }); neue Gebäude können im nDSM fehlen
 warning-orthophoto-gaps = das Luftbild hat für { $percent } % des Kartengebiets kein Bild; dort ist es weiß
 progress-surface-kept = freemapper behält das am { $fetched } geladene Oberflächenmodell für die nDSM-Vorlage
 progress-surface-tiles-kept = freemapper behält das zwischengespeicherte Oberflächenmodell der { $count ->
@@ -89,17 +74,6 @@ progress-surface-tiles-kept = freemapper behält das zwischengespeicherte Oberfl
 progress-orthophoto-unchanged = Orthophoto unverändert
 progress-orthophoto-unchanged-dated = Orthophoto unverändert ({ $label } { $date })
 progress-orthophoto-download = Orthophoto wird vom { $service } von { $provider } geladen
-progress-orthophoto-in-leaf = Das Orthophoto wurde am { $date } geflogen, die Bäume waren belaubt; ihre Kronen verdecken, was darunter liegt
-progress-orthophoto-bare = Das Orthophoto wurde am { $date } geflogen, die Bäume waren unbelaubt
-warning-lgln-orthophoto-kept = Orthophoto (LGLN WMS): { $reason }; das gespeicherte Orthophoto und sein Flugdatum { $date } bleiben
-warning-lgln-orthophoto-undated = Orthophoto (LGLN WMS): kein Flugdatum, { $reason }
-word-stac-no-image = die STAC-Suche nennt in der Mitte des Kartengebiets kein Bild
-word-stac-no-answer = die STAC-Suche gab keine brauchbare Antwort ({ $error })
-warning-downloadcenter-no-file = Das Downloadcenter hat keine Datei für { $places }
-warning-downloadcenter-no-file-empty = Das Downloadcenter hat keine Datei für { $places }; { $count ->
-        [one] die Kachel { $names } blieb
-       *[other] die Kacheln { $names } blieben
-    } leer
 progress-k-five-unchanged = K5-Vorlage unverändert
 progress-k-five-download = Karte K5 (1:5000) wird vom WMS des Geoportals Berlin geladen
 warning-k-five-unavailable = Die Kartenvorlage K5 ist nicht verfügbar ({ $detail }); übersprungen
@@ -152,9 +126,6 @@ progress-alkis-land-use-parts = { $count ->
 warning-alkis-land-use-kept = { $cadastre }-Nutzung nicht verfügbar ({ $error }); die gespeicherte Nutzung bleibt
 warning-alkis-land-use-removed = { $cadastre }-Nutzung nicht verfügbar ({ $error }); die gespeicherte Nutzung deckt das Kartengebiet nicht mehr ab, freemapper hat sie deshalb entfernt
 warning-alkis-land-use-none = { $cadastre }-Nutzung nicht verfügbar ({ $error }); keine Kandidaten für verbotene Gebiete
-progress-bdot-filled = { $count } { $what } aus BDOT10k ergänzt, wo EGiB keine liefert ({ $powiat })
-warning-bdot-failed = BDOT10k konnte die Lücke in EGiB nicht füllen ({ $what }): { $error }
-warning-bdot-instead = EGiB ist nicht erreichbar ({ $error }); stattdessen { $what } aus BDOT10k ({ $powiat })
 
 ## Die Berliner Ebenen
 
@@ -167,24 +138,6 @@ progress-berlin-features = { $count ->
     } in der Berliner Ebene { $file }
 warning-berlin-layer-kept = Berliner Ebene { $file } nicht verfügbar ({ $detail }); die gespeicherte Ebene bleibt
 warning-berlin-layer-skipped = Berliner Ebene { $file } nicht verfügbar ({ $detail }); Ebene übersprungen
-progress-feinkartierung-none-stored = Keine Hamburger Feinkartierung gespeichert; rufen Sie `freemapper fetch` mit Netzverbindung auf, um Geländer, Mauern, Treppen und Stadtmobiliar zu erhalten
-progress-feinkartierung-removing = Die gespeicherte Hamburger Feinkartierung wird entfernt: Das Kartengebiet liegt nicht mehr in Hamburg
-progress-feinkartierung-download = Die Hamburger Feinkartierung (Straßenraum und öffentliches Grün) wird geladen
-progress-feinkartierung-features = { $count ->
-        [one] 1 Objekt
-       *[other] { $count } Objekte
-    } der Feinkartierung { $file }
-warning-feinkartierung-layer-kept = Feinkartierung { $file } nicht verfügbar ({ $detail }); die gespeicherte Ebene bleibt
-warning-feinkartierung-layer-skipped = Feinkartierung { $file } nicht verfügbar ({ $detail }); Ebene übersprungen
-progress-bdot-roads-none-stored = Keine BDOT10k-Straßen und -Wege gespeichert; rufen Sie `freemapper fetch` mit Netzverbindung auf, um die Straßen und Wege des Registers zu erhalten
-progress-bdot-roads-removing = Die gespeicherten BDOT10k-Straßen und -Wege werden entfernt: Das Kartengebiet liegt nicht mehr in Polen
-progress-bdot-roads-download = Die BDOT10k-Straßen und -Wege werden geladen
-progress-bdot-roads-features = { $count ->
-        [one] 1 Objekt
-       *[other] { $count } Objekte
-    } der BDOT10k-Ebene { $file }
-warning-bdot-roads-layer-kept = BDOT10k { $file } nicht verfügbar ({ $detail }); die gespeicherte Ebene bleibt
-warning-bdot-roads-layer-skipped = BDOT10k { $file } nicht verfügbar ({ $detail }); Ebene übersprungen
 error-extra-layer-unknown = keine Ebene von { $folder }
 warning-berlin-buildings-missing = Für dieses Gebiet in Berlin sind keine ALKIS-Gebäude gespeichert; rufen Sie `freemapper fetch` auf, um sie vom Geoportal Berlin zu laden
 
@@ -255,23 +208,11 @@ progress-downloading = { $url } wird geladen
 progress-retry-wait = Der Dienst ist ausgelastet; neuer Versuch in { $seconds } s
 progress-downloaded = { $megabytes } MB geladen
 progress-downloaded-of = { $megabytes } MB von { $total } MB geladen
-progress-tile-index-download = Kachelübersicht für { $product } wird geladen
-progress-tile-cached = { $tile } aus dem Zwischenspeicher
-progress-surface-blocks = lese { $count } der { $total } Blöcke der Oberflächenmodell-Kachel { $tile } ({ $megabytes } MB)
-progress-surface-whole = die Oberflächenmodell-Kachel { $tile } wird ganz geladen: { $reason }
 warning-tile-cached-older = Die Kachel { $tile } ({ $product }) kommt aus dem Zwischenspeicher, Stand { $published }; die neuere vom { $newer } wurde nicht geladen
-warning-ndsm-no-cached = Kein nDSM für die Kachel { $tile } im Zwischenspeicher
-warning-ndsm-tile-unavailable-cached = nDSM-Kachel { $tile } nicht verfügbar ({ $reason }); die Datei aus dem Zwischenspeicher wird verwendet
-warning-ndsm-tile-unavailable-skipped = nDSM-Kachel { $tile } nicht verfügbar ({ $reason }); übersprungen
-warning-file-check-failed = Ob { $file } noch aktuell ist, ließ sich nicht prüfen ({ $reason }); freemapper verwendet die Datei aus dem Zwischenspeicher und fragt für die übrigen Dateien dieses Servers nicht mehr nach
-warning-ldbv-no-buildings-file = Für die Kachel { $tile } liegt auf dem Server keine Gebäudedatei; der Karte können dort Gebäude fehlen
-progress-ndsm-not-published = Für die Kachel { $tile } ist keine nDSM-Punktwolke veröffentlicht
-progress-ndsm-cached = nDSM { $tile } aus dem Zwischenspeicher
 progress-point-cloud-not-published = Für die Kachel { $tile } ist keine Laserpunktwolke veröffentlicht
 progress-point-cloud-cached = Punktwolke { $tile } aus dem Zwischenspeicher
 progress-photo-tiles = Luftbild-Modell: Kachel { $done } von { $total }
 warning-point-cloud-no-cached = Keine Punktwolke für die Kachel { $tile } im Zwischenspeicher; dort gibt es keine Vegetations-Kandidaten
-warning-point-cloud-unavailable-cached = Punktwolke { $tile } nicht verfügbar ({ $reason }); die Datei aus dem Zwischenspeicher wird verwendet
 warning-point-cloud-unavailable-skipped = Punktwolke { $tile } nicht verfügbar ({ $reason }); dort gibt es keine Vegetations-Kandidaten
 warning-point-clouds-unavailable = Die Laserpunktwolken sind nicht verfügbar ({ $reason }); die Vegetations-Kandidaten nutzen die Kacheln aus dem Zwischenspeicher, sofern vorhanden
 progress-photo-model = lade das Luftbild-Modell des IGN ({ $megabytes } MB, einmalig)
@@ -285,7 +226,6 @@ progress-no-point-clouds = Hier gibt es noch keine Laserpunktwolken für die Veg
 warning-point-clouds-not-fetched = Die Vegetation ist gewählt, aber es sind keine Punktwolken geladen; rufen Sie `freemapper fetch` auf, um sie zu laden
 warning-point-cloud-unreadable = Punktwolke { $tile } nicht lesbar ({ $error }); löschen Sie { $path } und rufen Sie `freemapper fetch` auf
 warning-osm-extract-nearest = Kein OSM-Auszug liegt näher als 100 m am Gebiet. Der nächste wird gelesen, { $extract }
-warning-osm-nrw-nearest = Kein Kreis-Auszug für Nordrhein-Westfalen liegt näher als 100 m am Gebiet; der nächste wird gelesen, { $district }
 warning-osm-disk-full-cached = Der Datenträger ist voll, deshalb verwendet freemapper den OSM-Auszug vom { $date } aus dem Zwischenspeicher. Schaffen Sie Platz und rufen Sie `freemapper fetch` erneut auf, um einen neueren zu erhalten
 warning-osm-geofabrik-unavailable = Geofabrik nicht verfügbar ({ $error }); der OSM-Auszug vom { $date } aus dem Zwischenspeicher wird verwendet
 warning-osm-extract-damaged = Der OSM-Auszug { $file } im Zwischenspeicher ist beschädigt ({ $error }). freemapper hat ihn entfernt
@@ -294,81 +234,26 @@ progress-osm-extract-download = { $url } wird geladen (etwa { $megabytes } MB)
 
 ## Schleswig-Holstein
 
-progress-sh-bdom-download = bDOM-Kachel { $tile } wird geladen ({ $megabytes } MB, { $index } von { $total })
-progress-sh-dgm-not-in-atom = Die DGM1-Kachel { $tile } liegt nicht im INSPIRE-ATOM-Verzeichnis; ihre XYZ-Datei wird geladen ({ $megabytes } MB)
-progress-sh-dgm-atom-unreadable = Die DGM1-Kachel { $tile } aus dem INSPIRE-ATOM-Verzeichnis lässt sich nicht lesen ({ $error }); ihre XYZ-Datei wird geladen ({ $megabytes } MB)
-progress-sh-tile = Kachel { $tile }: { $text }
-progress-sh-download-again = Kachel { $tile }: Der Download lässt sich nicht lesen ({ $message }); er wird noch einmal geladen
-warning-sh-portal-no-date = Das Downloadportal nennt kein Datum für die Kachel { $tile }, { $model }
-warning-sh-dgm-xyz-used = Die DGM1-Kachel { $tile } liegt nicht im INSPIRE-ATOM-Verzeichnis; ihre XYZ-Datei aus dem Downloadportal wurde verwendet
-warning-sh-dgm-xyz-used-unreadable = Die DGM1-Kachel { $tile } aus dem INSPIRE-ATOM-Verzeichnis lässt sich nicht lesen ({ $error }); ihre XYZ-Datei aus dem Downloadportal wurde verwendet
-
 ## Kachellisten und Datumsangaben der Höhenmodelle
 
 warning-model-tile-cells-empty = { $model }, Kachel { $tile }: { $count ->
         [one] 1 Zelle des Kartengebiets hat
        *[other] { $count } Zellen des Kartengebiets haben
     } keine Höhe
-warning-tlbg-surveys-mixed = die Höhen dieses Kartengebiets stammen aus zwei Befliegungen des TLBG: { $older } für { $names }, { $newer } für die übrigen Kacheln; Höhenlinien und nDOM verbinden Höhen, zwischen deren Messung Jahre liegen
 warning-centre-tile-missing = { $model }: Die Kachel { $tile } in der Mitte des Kartengebiets fehlt, deshalb gibt es kein Datum
 warning-centre-tile-unlisted = { $model }: Die Kachelliste nennt die Kachel { $tile } in der Mitte des Kartengebiets nicht, deshalb gibt es kein Datum
-warning-list-unreadable-kept = { $model }: Die Kachelliste ließ sich nicht lesen ({ $error }); die Liste aus einem früheren Lauf wurde verwendet
-warning-portal-list-unreadable-kept = { $model }: Die Kachelliste des Downloadportals ließ sich nicht lesen ({ $error }); die Liste aus einem früheren Lauf wurde verwendet
-warning-surface-much-older = Das { $model } ist vom { $surface }, das Orthophoto vom { $flight }. Im nDSM können neuere Gebäude und Bäume fehlen.
 
 ## Rheinland-Pfalz
 
-warning-rp-list-features-unusable = { $count ->
-        [one] 1 Eintrag der Kachelliste hat
-       *[other] { $count } Einträge der Kachelliste haben
-    } keinen brauchbaren Kachelschlüssel; übersprungen
-warning-rp-list-unreadable-kept = Die Kachelliste von LVermGeo RP ließ sich nicht lesen ({ $error }); die Liste aus einem früheren Lauf wurde verwendet
-warning-rp-metalink-not-kept = Der Metalink von LVermGeo RP wurde nicht aufbewahrt: { $error }
-warning-rp-metalink-unreadable-kept = { $model }: Der Metalink von LVermGeo RP ließ sich nicht lesen ({ $detail }); der Metalink aus einem früheren Lauf wurde verwendet
-warning-rp-metalink-unreadable = { $model }: Der Metalink von LVermGeo RP ließ sich nicht lesen ({ $detail }); die Kacheln, für die die Kachelliste kein Flugjahr nennt, bleiben deshalb ohne Höhen
-warning-rp-tile-without-name = { $model }, Kachel { $tile }: Dieses 1-km-Quadrat hat in der Karte keine Höhen. Die Kachelliste von LVermGeo RP (Laserbefliegung) { $note }, der Dateiname ist deshalb nicht bekannt{ $either ->
-        [metalink] , und auch der Metalink nennt keine Datei für sie
-       *[none] {""}
-    }
-warning-rp-centre-no-date = { $model }: Die Kachel { $tile } hat kein Datum: Die Kachelliste von LVermGeo RP (Laserbefliegung) { $note }
-word-rp-list-neither = nennt für sie weder ein Flugjahr noch Flugtage
-word-rp-list-no-days = nennt für sie keine Flugtage
-word-rp-list-no-year = nennt für sie kein Flugjahr
-word-rp-list-days-unreadable = nennt für sie Flugtage { $days }, die sich nicht lesen lassen
-word-rp-list-disagree = nennt für sie Flugtage { $days } und ein Flugjahr { $year }, die nicht auf ein Jahr passen
-
 ## Hessen
-
-warning-hvbg-undated = Die Metadatenliste hat kein lesbares Bildflugdatum für die Kachel { $tiles }; die Projekteinträge dazu haben kein Flugdatum
-warning-hvbg-undated-more = Die Metadatenliste hat kein lesbares Bildflugdatum für die Kachel { $tiles } und { $more } weitere; die Projekteinträge dazu haben kein Flugdatum
-warning-hvbg-list-unreadable-older = Die neue HVBG-Metadatenliste { $name } ließ sich nicht lesen ({ $detail }); die ältere Liste { $older } wird verwendet
 
 ## Niedersachsen
 
 warning-lgln-no-date-unlisted = { $model }: kein Datum, die STAC-Suche nennt in der Mitte des Kartengebiets keine Kachel
-warning-lgln-no-date = { $model }: kein Datum ({ $error })
 
 ## Mecklenburg-Vorpommern
 
-warning-mv-list-failed-date-kept = { $error }; das gespeicherte Modell behält sein vermerktes Datum
-warning-mv-cells-empty = { $model }: { $count ->
-        [one] 1 Zelle innerhalb der Kacheln von Mecklenburg-Vorpommern hat
-       *[other] { $count } Zellen innerhalb der Kacheln von Mecklenburg-Vorpommern haben
-    } keine Höhe
-warning-mv-centre-no-date = { $model }: kein Datum für die mittlere Kachel { $tile }
-
 ## Nordrhein-Westfalen
-
-warning-list-rows-unusable = { $model }: { $count ->
-        [one] 1 Zeile der Kachelliste hat
-       *[other] { $count } Zeilen der Kachelliste haben
-    } keinen brauchbaren Kachelnamen; übersprungen
-warning-list-rows-undated = { $model }: { $count ->
-        [one] 1 Zeile der Kachelliste hat
-       *[other] { $count } Zeilen der Kachelliste haben
-    } kein lesbares Datum
-warning-nrw-list-older = { $model }: Die Kachelliste des Servers ist vom { $server } und damit älter als die aufbewahrte vom { $kept }; die aufbewahrte wurde verwendet
-warning-nrw-list-no-date = Die Kachelliste nennt kein Datum für die Kachel { $tile }, { $model }
 
 ## Nach `init`
 
@@ -416,9 +301,3 @@ warning-paper-frames-left-out = { $count ->
        *[other] sie
     } auf der Gebietsseite näher an das Kartengebiet
 
-warning-cnig-catalogue = Die CNIG-Dateiliste für { $product } konnte nicht gelesen werden ({ $reason })
-warning-cnig-manual-tiles = Feinere Höhendaten können Sie bei Bedarf im Browser herunterladen ({ $megabytes } MB). Dateien und Zielordner stehen in { $path }
-warning-spain-terrain-kept = das am { $fetched } gespeicherte 2-m-Gelände bleibt
-warning-spain-second-coverage-file = PNOA-Datei der zweiten Abdeckung { $filename } konnte nicht gelesen werden: { $error }
-warning-spain-terrain-fallback = { $percent } % des Geländerasters verwenden das IGN-5-m-Ersatzmodell, weil dort keine gültige MDT02-Zelle vorlag
-progress-spain-second-coverage-used = lokale PNOA-MDT02-Daten aus { $count } Kachel(n) verwendet; das IGN-5-m-Modell füllt fehlende Höhen auf

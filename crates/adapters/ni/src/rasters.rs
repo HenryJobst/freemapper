@@ -344,10 +344,10 @@ impl RasterBackend for NorthernIrishTerrain {
         };
         if lidar == 0 {
             // The heights are coarse everywhere.
-            (env.progress)(note!("warning-terrain-coarse-osni"));
+            (env.progress)(note!(in crate::messages::NOTES, "warning-terrain-coarse-osni"));
         } else if coarse > 0 {
             (env.progress)(note!(
-                "warning-terrain-coarse-osni-share",
+                in crate::messages::NOTES, "warning-terrain-coarse-osni-share",
                 percent = percent(coarse, total)
             ));
         }

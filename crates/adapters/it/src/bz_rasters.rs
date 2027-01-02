@@ -247,7 +247,7 @@ impl RasterBackend for PabRasters {
                 // The surface model is missing where the terrain model is: one warning says both.
                 if coarse > 0 && !surface {
                     progress(note!(
-                        "warning-terrain-coarse-pab-share",
+                        in crate::messages::NOTES, "warning-terrain-coarse-pab-share",
                         percent = format!("{:.1}", f64::from(coarse) / 10.0)
                     ));
                 }

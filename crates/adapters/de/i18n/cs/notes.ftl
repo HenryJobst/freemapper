@@ -1,0 +1,73 @@
+warning-bdom-tile-unavailable = model povrchu (bDOM) pro dlaždici { $tile } není k dispozici ({ $error }); tam žádný podklad nDSM
+warning-bdom-unavailable = model povrchu (bDOM) není k dispozici ({ $error }); žádný podklad nDSM pro { $tiles }
+warning-archive-passed-over = { $model }: archiv nelze přečíst ({ $error }); byl přeskočen a dlaždice území mapy pocházejí z ostatních archivů
+warning-archive-directory-kept = { $model }: archiv nelze přečíst ({ $error }); použije se jeho adresář uchovaný z dřívějšího běhu, takže dlaždice, kterou LVGL mezitím nahradil, nebude zaznamenána
+warning-surface-older-than-orthophoto = model povrchu (bDOM { $surface }) je starší než ortofoto ({ $photo }); v nDSM mohou chybět nové budovy
+progress-orthophoto-in-leaf = ortofoto bylo pořízeno { $date }, když stromy měly listí; jejich koruny zakrývají, co leží pod nimi
+progress-orthophoto-bare = ortofoto bylo pořízeno { $date }, když byly stromy bez listí
+warning-lgln-orthophoto-kept = ortofoto (LGLN WMS): { $reason }; ponecháno uložené ortofoto a datum jeho snímkování { $date }
+warning-lgln-orthophoto-undated = ortofoto (LGLN WMS): bez data snímkování, { $reason }
+word-stac-no-image = STAC neuvádí žádný snímek ve středu území mapy
+word-stac-no-answer = vyhledávání ve STAC nedalo použitelnou odpověď ({ $error })
+warning-downloadcenter-no-file = Downloadcenter nemá soubor pro { $places }
+warning-downloadcenter-no-file-empty = Downloadcenter nemá soubor pro { $places }; { $count ->
+        [one] dlaždice { $names } zůstala prázdná
+       *[other] dlaždice { $names } zůstaly prázdné
+    }
+progress-feinkartierung-none-stored = není uloženo žádné Feinkartierung Hamburku; pro zábradlí, zdi, schody a uliční mobiliář spusťte online `freemapper fetch`
+progress-feinkartierung-removing = odstraňuji uložené Feinkartierung Hamburku: území mapy už není v Hamburku
+progress-feinkartierung-download = stahuji Feinkartierung Hamburku (uliční prostor a veřejná zeleň)
+progress-feinkartierung-features = Feinkartierung { $file }, objektů: { $count }
+warning-feinkartierung-layer-kept = Feinkartierung { $file } není k dispozici ({ $detail }); ponechávám uloženou vrstvu
+warning-feinkartierung-layer-skipped = Feinkartierung { $file } není k dispozici ({ $detail }); vrstva přeskočena
+progress-tile-index-download = stahuji index dlaždic produktu { $product }
+progress-tile-cached = v mezipaměti: { $tile }
+progress-surface-blocks = čtu { $count } z { $total } bloků dlaždice { $tile } modelu povrchu ({ $megabytes } MB)
+progress-surface-whole = dlaždice { $tile } modelu povrchu se stahuje celá: { $reason }
+warning-ndsm-no-cached = pro dlaždici { $tile } není v mezipaměti žádné nDSM
+warning-ndsm-tile-unavailable-cached = dlaždice nDSM { $tile } není k dispozici ({ $reason }); používám soubor z mezipaměti
+warning-ndsm-tile-unavailable-skipped = dlaždice nDSM { $tile } není k dispozici ({ $reason }); přeskočeno
+warning-file-check-failed = nepodařilo se zjistit, zda je { $file } stále aktuální ({ $reason }); používám soubor z mezipaměti a ostatní soubory tohoto serveru z mezipaměti bez dotazu
+warning-ldbv-no-buildings-file = na serveru není soubor s budovami pro dlaždici { $tile }; na mapě tam mohou chybět budovy
+progress-ndsm-not-published = pro dlaždici { $tile } není zveřejněno žádné mračno bodů nDSM
+progress-ndsm-cached = nDSM { $tile } v mezipaměti
+warning-point-cloud-unavailable-cached = mračno bodů { $tile } není k dispozici ({ $reason }); používám soubor z mezipaměti
+warning-osm-nrw-nearest = do 100 m od oblasti není žádný výřez okresu Severního Porýní-Vestfálska; čtu nejbližší, { $district }
+progress-sh-bdom-download = stahuji dlaždici bDOM { $tile } ({ $megabytes } MB, { $index } z { $total })
+progress-sh-dgm-not-in-atom = dlaždice DGM1 { $tile } není v adresáři INSPIRE ATOM; stahuji její XYZ ({ $megabytes } MB)
+progress-sh-dgm-atom-unreadable = dlaždici DGM1 { $tile } z adresáře INSPIRE ATOM nelze přečíst ({ $error }); stahuji její XYZ ({ $megabytes } MB)
+progress-sh-tile = dlaždice { $tile }: { $text }
+progress-sh-download-again = dlaždice { $tile }: stažený soubor nelze přečíst ({ $message }); stahuji ji znovu
+warning-sh-portal-no-date = Downloadportal neuvádí datum pro dlaždici { $tile } ({ $model })
+warning-sh-dgm-xyz-used = dlaždice DGM1 { $tile } není v adresáři INSPIRE ATOM; použit její XYZ z Downloadportalu
+warning-sh-dgm-xyz-used-unreadable = dlaždici DGM1 { $tile } z adresáře INSPIRE ATOM nelze přečíst ({ $error }); použit její XYZ z Downloadportalu
+warning-tlbg-surveys-mixed = výšky tohoto území mapy pocházejí ze dvou mapování TLBG: { $older } pro { $names }, { $newer } pro ostatní dlaždice; vrstevnice a nDSM spojují výšky měřené s odstupem let
+warning-list-unreadable-kept = seznam dlaždic ({ $model }) nelze přečíst ({ $error }); použit seznam uchovaný z dřívějšího běhu
+warning-portal-list-unreadable-kept = seznam dlaždic Downloadportalu ({ $model }) nelze přečíst ({ $error }); použit seznam uchovaný z dřívějšího běhu
+warning-surface-much-older = { $model } je z { $surface }, ortofoto z { $flight }. V nDSM mohou chybět novější budovy a stromy.
+warning-rp-list-features-unusable = prvků seznamu dlaždic bez použitelného klíče dlaždice: { $count }; přeskočeno
+warning-rp-list-unreadable-kept = seznam dlaždic LVermGeo RP nelze přečíst ({ $error }); použit seznam uchovaný z dřívějšího běhu
+warning-rp-metalink-not-kept = Metalink LVermGeo RP nebyl uchován: { $error }
+warning-rp-metalink-unreadable-kept = Metalink LVermGeo RP pro { $model } nelze přečíst ({ $detail }); použit Metalink uchovaný z dřívějšího běhu
+warning-rp-metalink-unreadable = Metalink LVermGeo RP pro { $model } nelze přečíst ({ $detail }), proto zůstanou bez výšek dlaždice, u nichž jejich seznam dlaždic neuvádí rok snímkování
+warning-rp-tile-without-name = { $model }, dlaždice { $tile }: tento čtverec 1 km nemá v mapě žádné výšky. Seznam dlaždic LVermGeo RP (Laserbefliegung) pro něj { $note }, proto není znám název souboru{ $either ->
+        [metalink] , a ani jeho Metalink pro něj žádný soubor neuvádí
+       *[none] {""}
+    }
+warning-rp-centre-no-date = dlaždice { $tile } ({ $model }) nemá datum: seznam dlaždic LVermGeo RP (Laserbefliegung) pro ni { $note }
+word-rp-list-neither = neuvádí ani rok snímkování, ani dny snímkování
+word-rp-list-no-days = neuvádí dny snímkování
+word-rp-list-no-year = neuvádí rok snímkování
+word-rp-list-days-unreadable = uvádí dny snímkování { $days }, které nelze přečíst
+word-rp-list-disagree = uvádí dny snímkování { $days } a rok snímkování { $year }, které se na jednom roce neshodují
+warning-hvbg-undated = seznam metadat nemá čitelné Bildflugdatum pro dlaždice { $tiles }; jejich záznamy v projektu nemají datum snímkování
+warning-hvbg-undated-more = seznam metadat nemá čitelné Bildflugdatum pro dlaždice { $tiles } a dalších { $more }; jejich záznamy v projektu nemají datum snímkování
+warning-hvbg-list-unreadable-older = nový seznam metadat HVBG { $name } nelze přečíst ({ $detail }); používám starší seznam { $older }
+warning-lgln-no-date = { $model }: bez data ({ $error })
+warning-mv-list-failed-date-kept = { $error }; uložený model si ponechává zaznamenané datum
+warning-mv-cells-empty = { $model }: buněk bez výšky uvnitř dlaždic Meklenburska-Předního Pomořanska: { $count }
+warning-mv-centre-no-date = { $model }: bez data pro střední dlaždici { $tile }
+warning-list-rows-unusable = řádků seznamu dlaždic { $model } bez použitelného názvu dlaždice: { $count }; přeskočeno
+warning-list-rows-undated = řádků seznamu dlaždic { $model } bez čitelného data: { $count }
+warning-nrw-list-older = seznam dlaždic { $model } na serveru je z { $server }, tedy starší než uchovaný z { $kept }; použit uchovaný
+warning-nrw-list-no-date = seznam dlaždic neuvádí datum pro dlaždici { $tile } ({ $model })

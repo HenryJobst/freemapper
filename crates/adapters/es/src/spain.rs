@@ -114,17 +114,16 @@ impl Spain {
             info: RegionInfo {
                 id: AdapterId::built_in(SPAIN),
                 provider: AdapterId::built_in(PROVIDER),
-                names: Names {
-                    en: "Spain".into(),
-                    de: "Spanien".into(),
-                    pl: Some("Hiszpania".into()),
-                    cs: Some("Španělsko".into()),
-                    fr: Some("Espagne".into()),
-                    it: Some("Spagna".into()),
-                },
+                names: Names::new("Spain")
+                    .with("de", "Spanien")
+                    .with("pl", "Hiszpania")
+                    .with("cs", "Španělsko")
+                    .with("fr", "Espagne")
+                    .with("it", "Spagna"),
                 // The zone of the capital; `crs_for` picks the one of an area.
                 crs: Crs::Utm30,
                 country: Country::Es,
+                cadastre_label: "INSPIRE",
                 // The rasters and the buildings of the Catastro; the land use is OSM's.
                 coverage: Coverage::Rasters,
                 object_id_prefix: Some(cadastre::OBJECT_ID_PREFIX.into()),
@@ -471,7 +470,7 @@ mod tests {
         assert_eq!(SPAIN, "spain");
         assert_eq!(spain.info().country, Country::Es);
         assert_eq!(Country::Es.code(), "es");
-        assert_eq!(spain.info().names.de, "Spanien");
+        assert_eq!(spain.info().names.in_lang("de"), "Spanien");
         assert_eq!(spain.info().names.en, "Spain");
         assert_eq!(spain.info().coverage, Coverage::Rasters);
         assert_eq!(spain.declared().unwrap().revision, 3);

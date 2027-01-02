@@ -228,14 +228,7 @@ mod tests {
     use super::*;
 
     fn names(en: &str, de: &str) -> Names {
-        Names {
-            en: en.to_string(),
-            de: de.to_string(),
-            pl: None,
-            cs: None,
-            fr: None,
-            it: None,
-        }
+        Names::new(en).with("de", de)
     }
 
     fn lgb() -> PreviewInfo {

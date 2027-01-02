@@ -1,0 +1,9 @@
+progress-bdot-filled = { $count } oggetti BDOT10k ({ $what }) aggiunti dove EGiB non fornisce nulla ({ $powiat })
+warning-bdot-failed = BDOT10k non ha potuto colmare la lacuna di EGiB ({ $what }): { $error }
+warning-bdot-instead = EGiB non è disponibile ({ $error }); al suo posto si usa BDOT10k ({ $what }, { $powiat })
+progress-bdot-roads-none-stored = nessuna strada o sentiero BDOT10k salvato; esegui `freemapper fetch` online per ottenere le strade e i sentieri del registro
+progress-bdot-roads-removing = rimozione delle strade e dei sentieri BDOT10k salvati: l'area della mappa non è più in Polonia
+progress-bdot-roads-download = scaricamento delle strade e dei sentieri BDOT10k
+progress-bdot-roads-features = { $count } oggetti BDOT10k { $file }
+warning-bdot-roads-layer-kept = BDOT10k { $file } non disponibile ({ $detail }); il livello salvato resta
+warning-bdot-roads-layer-skipped = BDOT10k { $file } non disponibile ({ $detail }); livello saltato

@@ -293,7 +293,7 @@ fn geosn_currency_table(
     if mode == FetchMode::Online {
         let url = crate::sources::geosn::index_url(index, product, tiles);
         progress(note!(
-            "progress-tile-index-download",
+            in crate::messages::NOTES, "progress-tile-index-download",
             product = format!("{product}")
         ));
         let index = get_with_retries(fetcher, &url, |answer| {
@@ -311,7 +311,7 @@ fn geosn_currency_table(
         ] {
             if count > 0 {
                 progress(
-                    Note::new(key)
+                    Note::of(&crate::messages::NOTES, key)
                         .with("count", count)
                         .with("model", crate::note::model(&format!("{product}"))),
                 );
@@ -351,7 +351,7 @@ fn fetch_tile(
 ) -> Result<Option<FetchedTile>, FetchError> {
     let mut zip = cache.tile_path(product, tile, currency.published);
     if zip.exists() {
-        progress(note!("progress-tile-cached", tile = tile.name()));
+        progress(note!(in crate::messages::NOTES, "progress-tile-cached", tile = tile.name()));
     } else if mode == FetchMode::Offline {
         match newest_cached_version(&zip, tile) {
             Some((published, older)) => {
@@ -432,7 +432,9 @@ pub fn fetch_ndsm_tiles_at(
                     published,
                     path,
                 }),
-                None => progress(note!("warning-ndsm-no-cached", tile = tile.name())),
+                None => progress(
+                    note!(in crate::messages::NOTES, "warning-ndsm-no-cached", tile = tile.name()),
+                ),
             }
             continue;
         }
@@ -441,13 +443,13 @@ pub fn fetch_ndsm_tiles_at(
             let fallback = cached.first().cloned();
             progress(if fallback.is_some() {
                 note!(
-                    "warning-ndsm-tile-unavailable-cached",
+                    in crate::messages::NOTES, "warning-ndsm-tile-unavailable-cached",
                     tile = tile.name(),
                     reason = reason
                 )
             } else {
                 note!(
-                    "warning-ndsm-tile-unavailable-skipped",
+                    in crate::messages::NOTES, "warning-ndsm-tile-unavailable-skipped",
                     tile = tile.name(),
                     reason = reason
                 )
@@ -457,7 +459,9 @@ pub fn fetch_ndsm_tiles_at(
         let published = match fetcher.last_modified(&url) {
             Ok(date) => date,
             Err(FetchError::NotFound(_)) => {
-                progress(note!("progress-ndsm-not-published", tile = tile.name()));
+                progress(
+                    note!(in crate::messages::NOTES, "progress-ndsm-not-published", tile = tile.name()),
+                );
                 continue;
             }
             Err(e) => {
@@ -474,7 +478,7 @@ pub fn fetch_ndsm_tiles_at(
         };
         let path = cache.ndsm_path(tile, published);
         if path.exists() {
-            progress(note!("progress-ndsm-cached", tile = tile.name()));
+            progress(note!(in crate::messages::NOTES, "progress-ndsm-cached", tile = tile.name()));
         } else {
             progress(note!("progress-downloading", url = &url));
             let bytes = match get_with_retries(fetcher, &url, |b| check_las(&url, b.to_vec())) {

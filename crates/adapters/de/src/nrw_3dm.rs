@@ -240,7 +240,7 @@ impl PointCloudBackend for Nrw3dmBackend {
                 Err(e) => match cached.into_iter().next() {
                     Some(older) => {
                         (env.progress)(note!(
-                            "warning-point-cloud-unavailable-cached",
+                            in crate::messages::NOTES, "warning-point-cloud-unavailable-cached",
                             tile = tile_name(tile),
                             reason = Arg::error(e)
                         ));

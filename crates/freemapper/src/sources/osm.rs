@@ -1738,16 +1738,10 @@ mod tests {
                 info: freemapper_adapter_api::info::RegionInfo {
                     id: AdapterId::built_in("square"),
                     provider: AdapterId::built_in("squares"),
-                    names: freemapper_adapter_api::info::Names {
-                        en: "Square".to_string(),
-                        de: "Quadrat".to_string(),
-                        pl: None,
-                        cs: None,
-                        fr: None,
-                        it: None,
-                    },
+                    names: freemapper_adapter_api::info::Names::new("Square").with("de", "Quadrat"),
                     crs: crate::crs::Crs::Utm33,
                     country: freemapper_adapter_api::info::Country::De,
+                    cadastre_label: "ALKIS",
                     coverage: freemapper_adapter_api::info::Coverage::Full,
                     object_id_prefix: None,
                     osm: (0..extracts)

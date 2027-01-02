@@ -90,6 +90,7 @@ impl SwedenAdapter {
             .expect("the manifest of Sweden declares its point cloud");
         let info = RegionInfo {
             country: Country::Se,
+            cadastre_label: "Lantmäteriet",
             ..manifest.info().clone()
         };
         Self {

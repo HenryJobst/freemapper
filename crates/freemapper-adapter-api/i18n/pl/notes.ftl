@@ -9,18 +9,8 @@ warning-other-crs = obszar mapy leży w innym układzie współrzędnych (EPSG:{
 warning-other-state = obszar mapy leży teraz w danych innego kraju związkowego; freemapper pobiera wszystko ponownie
 warning-no-orthophoto = dla tego obszaru mapy nie ma ortofotomapy; mapa nie ma szablonu z ortofotomapą
 warning-open-sources-buildings = budynki pochodzą z OpenStreetMap: rejestr budynków ma ograniczenie publikacji
-warning-open-sources-orthophoto = mapa nie ma ortofotomapy: jej źródło ma ograniczenie publikacji
 warning-no-terrain = ten region nie ma jeszcze modelu terenu; mapa nie ma szablonu cieniowania, nachylenia, rzeźby ani nDSM, nie ma warstwic ani kandydatów terenowych (skarp, pagórków, zagłębień, ścian skalnych), a schody dostają kierunek od dłuższego boku
 warning-terrain-area-uncovered = { $model } nie ma wysokości dla { $percent } % obszaru mapy (morze, zagranica lub luka w danych); nie ma tam warstwic, cieniowania ani nachylenia
-warning-terrain-general-model = { $percent } % obszaru mapy nie ma modelu terenu z LiDAR HD; wysokości pochodzą tam z ogólnego modelu wysokościowego IGN, który może być mniej dokładny
-warning-terrain-coarse-source = Model terenu Hiszpanii ma oczko 5 m (IGN, z PNOA-LiDAR); warstwice, cieniowanie i nachylenie są mniej szczegółowe niż z modelu 1 m, a małe skarpy, pagórki i zagłębienia giną
-warning-terrain-coarse-rer-share = { $percent } % of the map area has no 0.5 m LiDAR terrain model; the heights there come from the 5 m model of the region, so contours, hillshade and slope are coarser there and small banks, knolls and pits are lost
-warning-terrain-coarse-pab-share = { $percent } % of the map area has no 0.5 m LiDAR terrain model; the heights there come from the 2.5 m model of the province, so contours, hillshade and slope are coarser there and small banks, knolls and pits are lost
-warning-orthophoto-rer-share = { $percent } % of the map area has no open orthophoto of Emilia-Romagna; the orthophoto template is white there
-warning-terrain-coarse-osni = wysokości Irlandii Północnej pochodzą z OSNI 50 m DTM, z jedną wysokością co 50 m; warstwice, cieniowanie i nachylenie pokazują tylko ogólny kształt terenu, a skarpy, pagórki, zagłębienia i małe wzgórza giną
-warning-terrain-coarse-osni-share = { $percent } % obszaru mapy nie ma LiDAR Irlandii Północnej; wysokości pochodzą tam z OSNI 50 m DTM, z jedną wysokością co 50 m, więc warstwice, cieniowanie i nachylenie pokazują tam tylko ogólny kształt terenu, a skarpy, pagórki, zagłębienia i małe wzgórza giną
-warning-terrain-coarse-terrain-fifty-share = { $percent } % obszaru mapy nie ma LiDAR; wysokości pochodzą tam z OS Terrain 50, z jedną wysokością co 50 m, więc warstwice, cieniowanie i nachylenie pokazują tam tylko ogólny kształt terenu, a skarpy, pagórki, zagłębienia i małe wzgórza giną
-warning-catastro-tiles-missing = { $cadastre } nie odpowiedział dla { $percent } % obszaru mapy; może tam brakować budynków
 warning-beyond-coverage = część obszaru mapy leży poza obsługiwanymi krajami związkowymi. Leży za granicą albo na morzu. Brak tam danych, więc ortofotomapa może być biała, a ALKIS nie poda budynków ani użytków gruntowych
 # A warning whose text is an error.
 warning-error = { $error }
@@ -44,8 +34,6 @@ warning-disk-space-unreadable = nie można odczytać wolnego miejsca na dysku dl
 ## Tiles
 
 warning-tile-changed = arkusz { $tile } produktu { $product } zmienił się u źródła ({ $old } → { $new })
-warning-bdom-tile-unavailable = model pokrycia terenu (bDOM) dla arkusza { $tile } niedostępny ({ $error }); brak tam szablonu nDSM
-warning-bdom-unavailable = model pokrycia terenu (bDOM) niedostępny ({ $error }); brak szablonu nDSM dla: { $tiles }
 progress-ndsm-from-bdom = nDSM arkusza { $tile } z modelu pokrycia terenu (bDOM)
 
 ## Height models and orthophotos
@@ -60,8 +48,6 @@ progress-model-read = odczyt: { $model }
 warning-model-unavailable = { $model } niedostępny ({ $error }); brak szablonu nDSM
 warning-model-unavailable-kept = { $model } niedostępny ({ $error }); zachowano model pokrycia terenu pobrany { $fetched }
 warning-model-tile-unavailable = { $model }, arkusz { $tile }: niedostępny ({ $error }); brak tam szablonu nDSM
-warning-archive-passed-over = { $model }: nie można odczytać archiwum ({ $error }); pominięto je, a arkusze obszaru mapy pochodzą z pozostałych archiwów
-warning-archive-directory-kept = { $model }: nie można odczytać archiwum ({ $error }); użyto jego spisu zachowanego z wcześniejszego uruchomienia, więc arkusz, który LVGL od tego czasu wymienił, nie zostanie zauważony
 warning-model-tiles-missing = { $model }: brak { $count ->
         [one] arkusza
         [few] arkuszy
@@ -79,7 +65,6 @@ warning-model-tiles-missing = { $model }: brak { $count ->
        *[other] { $state }
     }; szablony pozostają tam puste
 warning-no-surface-stored = brak zapisanego modelu pokrycia terenu; uruchom `freemapper fetch` online, aby dostać szablon nDSM
-warning-surface-older-than-orthophoto = model pokrycia terenu (bDOM { $surface }) jest starszy niż ortofotomapa ({ $photo }); w nDSM mogą brakować nowych budynków
 warning-orthophoto-gaps = ortofotomapa nie ma obrazu dla { $percent } % obszaru mapy; tam jest biała
 progress-surface-kept = freemapper zachowuje model pokrycia terenu pobrany { $fetched } dla szablonu nDSM
 progress-surface-tiles-kept = freemapper zachowuje z pamięci podręcznej model pokrycia terenu dla { $count ->
@@ -91,19 +76,6 @@ progress-surface-tiles-kept = freemapper zachowuje z pamięci podręcznej model 
 progress-orthophoto-unchanged = ortofotomapa bez zmian
 progress-orthophoto-unchanged-dated = ortofotomapa bez zmian ({ $label } { $date })
 progress-orthophoto-download = pobieranie ortofotomapy z { $provider } { $service }
-progress-orthophoto-in-leaf = ortofotomapę wykonano { $date }, gdy drzewa miały liście; ich korony zasłaniają to, co pod nimi
-progress-orthophoto-bare = ortofotomapę wykonano { $date }, gdy drzewa były bez liści
-warning-lgln-orthophoto-kept = ortofotomapa (LGLN WMS): { $reason }; zachowano zapisaną ortofotomapę i datę jej wykonania { $date }
-warning-lgln-orthophoto-undated = ortofotomapa (LGLN WMS): brak daty wykonania, { $reason }
-word-stac-no-image = STAC nie podaje obrazu w środku obszaru mapy
-word-stac-no-answer = wyszukiwanie w STAC nie dało użytecznej odpowiedzi ({ $error })
-warning-downloadcenter-no-file = Downloadcenter nie ma pliku dla: { $places }
-warning-downloadcenter-no-file-empty = Downloadcenter nie ma pliku dla: { $places }; { $count ->
-        [one] arkusz { $names } pozostał pusty
-        [few] arkusze { $names } pozostały puste
-        [many] arkuszy { $names } pozostało pustych
-       *[other] arkusza { $names } pozostało pustych
-    }
 progress-k-five-unchanged = szablon K5 bez zmian
 progress-k-five-download = pobieranie mapy K5 (1:5000) z WMS Geoportalu Berlina
 warning-k-five-unavailable = szablon mapy K5 niedostępny ({ $detail }); pominięto
@@ -144,9 +116,6 @@ progress-alkis-land-use-parts = części użytków gruntowych { $cadastre }: { $
 warning-alkis-land-use-kept = użytki gruntowe { $cadastre } niedostępne ({ $error }); zachowuję zapisane użytki
 warning-alkis-land-use-removed = użytki gruntowe { $cadastre } niedostępne ({ $error }); zapisane użytki nie pokrywają już obszaru mapy, więc freemapper je usunął
 warning-alkis-land-use-none = użytki gruntowe { $cadastre } niedostępne ({ $error }); brak kandydatów na tereny zakazane
-progress-bdot-filled = dodano { $count } obiektów BDOT10k ({ $what }) tam, gdzie EGiB nic nie podaje ({ $powiat })
-warning-bdot-failed = BDOT10k nie mógł uzupełnić luki w EGiB ({ $what }): { $error }
-warning-bdot-instead = EGiB jest niedostępny ({ $error }); zamiast niego użyto BDOT10k ({ $what }, { $powiat })
 
 ## The Berlin layers
 
@@ -156,18 +125,6 @@ progress-berlin-download = pobieranie struktur ALKIS Berlina, katastru drzew, po
 progress-berlin-features = obiekty Berlina { $file }: { $count }
 warning-berlin-layer-kept = Berlin { $file } niedostępne ({ $detail }); zachowuję zapisaną warstwę
 warning-berlin-layer-skipped = Berlin { $file } niedostępne ({ $detail }); pominięto warstwę
-progress-feinkartierung-none-stored = brak zapisanej Feinkartierung Hamburga; uruchom `freemapper fetch` online, aby dostać balustrady, mury, schody i wyposażenie ulic
-progress-feinkartierung-removing = usuwam zapisaną Feinkartierung Hamburga: obszar mapy nie leży już w Hamburgu
-progress-feinkartierung-download = pobieranie Feinkartierung Hamburga (przestrzeń uliczna i zieleń publiczna)
-progress-feinkartierung-features = obiekty Feinkartierung { $file }: { $count }
-warning-feinkartierung-layer-kept = Feinkartierung { $file } niedostępne ({ $detail }); zachowuję zapisaną warstwę
-warning-feinkartierung-layer-skipped = Feinkartierung { $file } niedostępne ({ $detail }); pominięto warstwę
-progress-bdot-roads-none-stored = brak zapisanych dróg i ścieżek BDOT10k; uruchom `freemapper fetch` online, aby dostać drogi i ścieżki z bazy
-progress-bdot-roads-removing = usuwam zapisane drogi i ścieżki BDOT10k: obszar mapy nie leży już w Polsce
-progress-bdot-roads-download = pobieranie dróg i ścieżek BDOT10k
-progress-bdot-roads-features = obiekty BDOT10k { $file }: { $count }
-warning-bdot-roads-layer-kept = BDOT10k { $file } niedostępne ({ $detail }); zachowuję zapisaną warstwę
-warning-bdot-roads-layer-skipped = BDOT10k { $file } niedostępne ({ $detail }); pominięto warstwę
 error-extra-layer-unknown = to nie jest warstwa { $folder }
 warning-berlin-buildings-missing = brak zapisanych budynków ALKIS dla tego obszaru w Berlinie; uruchom `freemapper fetch`, aby pobrać je z Geoportalu Berlina
 
@@ -220,23 +177,11 @@ progress-downloading = pobieranie { $url }
 progress-retry-wait = usługa jest zajęta; kolejna próba za { $seconds } s
 progress-downloaded = pobrano { $megabytes } MB
 progress-downloaded-of = pobrano { $megabytes } z { $total } MB
-progress-tile-index-download = pobieranie indeksu arkuszy { $product }
-progress-tile-cached = w pamięci podręcznej: { $tile }
-progress-surface-blocks = odczyt { $count } z { $total } bloków arkusza { $tile } modelu pokrycia terenu ({ $megabytes } MB)
-progress-surface-whole = arkusz { $tile } modelu pokrycia terenu pobrano w całości: { $reason }
 warning-tile-cached-older = użyto arkusza { $tile } produktu { $product } z pamięci podręcznej z { $published } (nowszego z { $newer } nie pobrano)
-warning-ndsm-no-cached = brak nDSM w pamięci podręcznej dla arkusza { $tile }
-warning-ndsm-tile-unavailable-cached = arkusz nDSM { $tile } niedostępny ({ $reason }); użyto pliku z pamięci podręcznej
-warning-ndsm-tile-unavailable-skipped = arkusz nDSM { $tile } niedostępny ({ $reason }); pominięto
-warning-file-check-failed = nie można sprawdzić, czy { $file } jest nadal aktualny ({ $reason }); użyto pliku z pamięci podręcznej oraz bez pytania pozostałych plików z pamięci podręcznej tego serwera
-warning-ldbv-no-buildings-file = brak pliku budynków dla arkusza { $tile } na serwerze; na mapie mogą tam brakować budynków
-progress-ndsm-not-published = brak opublikowanej chmury punktów nDSM dla arkusza { $tile }
-progress-ndsm-cached = nDSM { $tile } w pamięci podręcznej
 progress-point-cloud-not-published = brak opublikowanej chmury punktów lasera dla arkusza { $tile }
 progress-point-cloud-cached = chmura punktów { $tile } w pamięci podręcznej
 progress-photo-tiles = model zdjęć lotniczych: kafel { $done } z { $total }
 warning-point-cloud-no-cached = brak chmury punktów w pamięci podręcznej dla arkusza { $tile }; brak tam kandydatów roślinności
-warning-point-cloud-unavailable-cached = chmura punktów { $tile } niedostępna ({ $reason }); użyto pliku z pamięci podręcznej
 warning-point-cloud-unavailable-skipped = chmura punktów { $tile } niedostępna ({ $reason }); brak tam kandydatów roślinności
 warning-point-clouds-unavailable = chmury punktów lasera niedostępne ({ $reason }); kandydaci roślinności korzystają z arkuszy z pamięci podręcznej, jeśli jakieś są
 progress-photo-model = pobieranie modelu zdjęć lotniczych IGN ({ $megabytes } MB, jednorazowo)
@@ -250,7 +195,6 @@ progress-no-point-clouds = brak jeszcze chmur punktów lasera dla roślinności 
 warning-point-clouds-not-fetched = wybrano roślinność, ale nie wczytano chmur punktów; uruchom `freemapper fetch`, aby je wczytać
 warning-point-cloud-unreadable = chmura punktów { $tile } nie daje się odczytać ({ $error }); usuń { $path } i uruchom `freemapper fetch`
 warning-osm-extract-nearest = brak wyciągu OSM w odległości do 100 m od obszaru. Odczytywany jest najbliższy wyciąg, { $extract }
-warning-osm-nrw-nearest = brak wyciągu powiatu Nadrenii Północnej-Westfalii w promieniu 100 m od obszaru; odczytuję najbliższy, { $district }
 warning-osm-disk-full-cached = dysk jest pełny, więc freemapper używa wyciągu OSM z pamięci podręcznej z { $date }. Zwolnij miejsce i uruchom `freemapper fetch` ponownie, aby dostać nowszy
 warning-osm-geofabrik-unavailable = Geofabrik niedostępny ({ $error }); używam wyciągu OSM z pamięci podręcznej z { $date }
 warning-osm-extract-damaged = wyciąg OSM { $file } w pamięci podręcznej jest uszkodzony ({ $error }); freemapper go usunął
@@ -259,66 +203,23 @@ progress-osm-extract-download = pobieranie { $url } (około { $megabytes } MB)
 
 ## Schleswig-Holstein
 
-progress-sh-bdom-download = pobieranie arkusza bDOM { $tile } ({ $megabytes } MB, { $index } z { $total })
-progress-sh-dgm-not-in-atom = arkusza DGM1 { $tile } nie ma w katalogu INSPIRE ATOM; pobieram jego XYZ ({ $megabytes } MB)
-progress-sh-dgm-atom-unreadable = arkusz DGM1 { $tile } z katalogu INSPIRE ATOM nie daje się odczytać ({ $error }); pobieram jego XYZ ({ $megabytes } MB)
-progress-sh-tile = arkusz { $tile }: { $text }
-progress-sh-download-again = arkusz { $tile }: pobrany plik nie daje się odczytać ({ $message }); pobieram go jeszcze raz
-warning-sh-portal-no-date = Downloadportal nie podaje daty dla arkusza { $tile } ({ $model })
-warning-sh-dgm-xyz-used = arkusza DGM1 { $tile } nie ma w katalogu INSPIRE ATOM; użyto jego XYZ z Downloadportal
-warning-sh-dgm-xyz-used-unreadable = arkusz DGM1 { $tile } z katalogu INSPIRE ATOM nie daje się odczytać ({ $error }); użyto jego XYZ z Downloadportal
-
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = { $model }, arkusz { $tile }: komórki obszaru mapy bez wysokości: { $count }
-warning-tlbg-surveys-mixed = wysokości tego obszaru mapy pochodzą z dwóch pomiarów TLBG: { $older } dla { $names }, { $newer } dla pozostałych arkuszy; warstwice i nDSM łączą wysokości mierzone w odstępie lat
 warning-centre-tile-missing = brak arkusza { $tile } ({ $model }) w środku obszaru mapy, więc nie ma daty
 warning-centre-tile-unlisted = lista arkuszy nie wymienia arkusza { $tile } ({ $model }) w środku obszaru mapy, więc nie ma daty
-warning-list-unreadable-kept = nie można odczytać listy arkuszy ({ $model }) ({ $error }); użyto listy zachowanej z wcześniejszego uruchomienia
-warning-portal-list-unreadable-kept = nie można odczytać listy arkuszy Downloadportal ({ $model }) ({ $error }); użyto listy zachowanej z wcześniejszego uruchomienia
-warning-surface-much-older = { $model } pochodzi z { $surface }, ortofotomapa z { $flight }. W nDSM mogą brakować nowszych budynków i drzew.
 
 ## Rhineland-Palatinate
 
-warning-rp-list-features-unusable = obiekty listy arkuszy bez użytecznego klucza arkusza: { $count }; pominięto
-warning-rp-list-unreadable-kept = nie można odczytać listy arkuszy LVermGeo RP ({ $error }); użyto listy zachowanej z wcześniejszego uruchomienia
-warning-rp-metalink-not-kept = nie zachowano Metalinku LVermGeo RP: { $error }
-warning-rp-metalink-unreadable-kept = nie można odczytać Metalinku LVermGeo RP dla { $model } ({ $detail }); użyto Metalinku zachowanego z wcześniejszego uruchomienia
-warning-rp-metalink-unreadable = nie można odczytać Metalinku LVermGeo RP dla { $model } ({ $detail }), więc arkusze, dla których jego lista nie podaje roku nalotu, pozostają bez wysokości
-warning-rp-tile-without-name = { $model }, arkusz { $tile }: ten kwadrat 1 km nie ma na mapie wysokości. Lista arkuszy LVermGeo RP (Laserbefliegung) { $note }, więc nazwa pliku nie jest znana{ $either ->
-        [metalink] , a jego Metalink też nie podaje dla niego pliku
-       *[none] {""}
-    }
-warning-rp-centre-no-date = { $model }, arkusz { $tile }, nie ma daty: lista arkuszy LVermGeo RP (Laserbefliegung) { $note }
-word-rp-list-neither = nie podaje ani roku nalotu, ani dni nalotu
-word-rp-list-no-days = nie podaje dni nalotu
-word-rp-list-no-year = nie podaje roku nalotu
-word-rp-list-days-unreadable = podaje dni nalotu { $days }, których nie można odczytać
-word-rp-list-disagree = podaje dni nalotu { $days } i rok nalotu { $year }, które nie zgadzają się co do jednego roku
-
 ## Hesse
-
-warning-hvbg-undated = lista metadanych nie ma czytelnego Bildflugdatum dla arkusza { $tiles }; ich rekordy projektu nie mają daty nalotu
-warning-hvbg-undated-more = lista metadanych nie ma czytelnego Bildflugdatum dla arkusza { $tiles } i jeszcze { $more }; ich rekordy projektu nie mają daty nalotu
-warning-hvbg-list-unreadable-older = nie można odczytać nowej listy metadanych HVBG { $name } ({ $detail }); używam starszej listy { $older }
 
 ## Lower Saxony
 
 warning-lgln-no-date-unlisted = { $model }: brak daty, STAC nie podaje arkusza w środku obszaru mapy
-warning-lgln-no-date = { $model }: brak daty ({ $error })
 
 ## Mecklenburg-Vorpommern
 
-warning-mv-list-failed-date-kept = { $error }; zapisany model zachowuje swoją zapisaną datę
-warning-mv-cells-empty = { $model }: komórki bez wysokości w arkuszach Meklemburgii-Pomorza Przedniego: { $count }
-warning-mv-centre-no-date = { $model }: brak daty dla arkusza środkowego { $tile }
-
 ## North Rhine-Westphalia
-
-warning-list-rows-unusable = wiersze listy arkuszy ({ $model }) bez użytecznej nazwy arkusza: { $count }; pominięto
-warning-list-rows-undated = wiersze listy arkuszy ({ $model }) bez czytelnej daty: { $count }
-warning-nrw-list-older = lista arkuszy serwera dla { $model } pochodzi z { $server }, jest starsza niż zachowana z { $kept }; użyto zachowanej
-warning-nrw-list-no-date = lista arkuszy nie podaje daty dla arkusza { $tile } ({ $model })
 
 ## After `init`
 
@@ -359,10 +260,3 @@ warning-stored-raster-unreadable = { $path } nie daje się odczytać ({ $error }
 warning-ocad-no-paper-frames = projekt startowy OCAD nie ma jeszcze ramek papieru; są w templates/paper-frame.omap, szablonie dla OOM
 warning-paper-frames-left-out = ramki papieru pominięte w templates/paper-frame.omap: { $count }; leżą za daleko od mapy dla mapy OOM; przesuń je na stronie obszaru bliżej obszaru mapy
 
-warning-cnig-catalogue = Nie udało się odczytać listy plików CNIG dla { $product } ({ $reason })
-warning-cnig-manual-tiles = Dokładniejsze dane wysokościowe można pobrać w przeglądarce ({ $megabytes } MB). Lista plików i folderów docelowych jest w { $path }
-# English fallback for PNOA second-coverage notices.
-warning-spain-terrain-kept = zachowano model terenu 2 m zapisany { $fetched }
-warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
-warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
-progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback

@@ -6,6 +6,10 @@
 //!
 //! Terms follow `docs/glossary.md`.
 
+/// The messages only this adapter has.
+mod messages {
+    freemapper_adapter_api::adapter_catalog!();
+}
 pub mod cadastre;
 pub mod rasters;
 pub mod spain;
@@ -13,3 +17,14 @@ pub mod spain;
 pub use spain::{register, register_with_hosts};
 
 mod manual;
+
+#[cfg(test)]
+mod catalog_tests {
+    #[test]
+    fn the_messages_of_the_adapter_are_complete_and_used() {
+        freemapper_adapter_api::testing::assert_catalog(
+            &crate::messages::NOTES,
+            env!("CARGO_MANIFEST_DIR"),
+        );
+    }
+}

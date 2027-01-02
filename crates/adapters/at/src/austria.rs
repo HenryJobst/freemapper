@@ -92,17 +92,16 @@ impl Austria {
                     id: AUSTRIA,
                     // The rasters are those of the BEV ([`BevRasters`]).
                     provider: PROVIDER,
-                    names: Names {
-                        en: "Austria".into(),
-                        de: "Österreich".into(),
-                        pl: Some("Austria".into()),
-                        cs: Some("Rakousko".into()),
-                        fr: Some("Autriche".into()),
-                        it: Some("Austria".into()),
-                    },
+                    names: Names::new("Austria")
+                        .with("de", "Österreich")
+                        .with("pl", "Austria")
+                        .with("cs", "Rakousko")
+                        .with("fr", "Autriche")
+                        .with("it", "Austria"),
                     // The zone of a map is chosen by its centre ([`RegionAdapter::crs_for`]).
                     crs: Crs::Utm33,
                     country: Country::At,
+                    cadastre_label: "BEV/Tirol/Wien",
                     // The rasters; buildings, paths and land use are those of OSM (ADR 0215), the
                     // buildings of Tirol and Vienna those of their services (ADR 0223).
                     coverage: Coverage::Rasters,

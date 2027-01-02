@@ -70,16 +70,15 @@ impl Norway {
                 RegionFacts {
                     id: NORWAY,
                     provider: PROVIDER,
-                    names: Names {
-                        en: "Norway".into(),
-                        de: "Norwegen".into(),
-                        pl: Some("Norwegia".into()),
-                        cs: Some("Norsko".into()),
-                        fr: Some("Norvège".into()),
-                        it: Some("Norvegia".into()),
-                    },
+                    names: Names::new("Norway")
+                        .with("de", "Norwegen")
+                        .with("pl", "Norwegia")
+                        .with("cs", "Norsko")
+                        .with("fr", "Norvège")
+                        .with("it", "Norvegia"),
                     crs: Crs::Utm33,
                     country: Country::No,
+                    cadastre_label: "OpenStreetMap",
                     // The rasters; buildings and land use come from OSM.
                     coverage: Coverage::Rasters,
                     object_id_prefix: None,
@@ -287,7 +286,7 @@ mod tests {
         let no = Norway::new(&[]);
         assert_eq!(no.info().id.as_str(), "norway");
         assert_eq!(no.info().country, Country::No);
-        assert_eq!(no.info().names.de, "Norwegen");
+        assert_eq!(no.info().names.in_lang("de"), "Norwegen");
         let keys: Vec<_> = no.permit_sources().iter().map(|s| s.info().key).collect();
         assert_eq!(keys, ["md-naturvern", "kartverket-administrative-enheter"]);
         assert_eq!(

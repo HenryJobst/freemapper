@@ -1,0 +1,73 @@
+warning-bdom-tile-unavailable = surface model (bDOM) of tile { $tile } unavailable ({ $error }); no nDSM template there
+warning-bdom-unavailable = surface model (bDOM) unavailable ({ $error }); no nDSM template for { $tiles }
+warning-archive-passed-over = { $model }: an archive could not be read ({ $error }); it was passed over, and the tiles of the map area come from the other archives
+warning-archive-directory-kept = { $model }: an archive could not be read ({ $error }); its directory kept from an earlier run is used, so a tile the LVGL replaced since is not noticed
+warning-surface-older-than-orthophoto = the surface model (bDOM { $surface }) is older than the orthophoto ({ $photo }); new buildings may be missing in the nDSM
+progress-orthophoto-in-leaf = the orthophoto was flown on { $date }, with the trees in leaf; their crowns hide what lies below them
+progress-orthophoto-bare = the orthophoto was flown on { $date }, with the trees bare
+warning-lgln-orthophoto-kept = orthophoto (LGLN WMS): { $reason }; kept the stored orthophoto and its flight date { $date }
+warning-lgln-orthophoto-undated = orthophoto (LGLN WMS): no flight date, { $reason }
+word-stac-no-image = the STAC lists no image at the centre of the map area
+word-stac-no-answer = the STAC search gave no usable answer ({ $error })
+warning-downloadcenter-no-file = the Downloadcenter has no file for { $places }
+warning-downloadcenter-no-file-empty = the Downloadcenter has no file for { $places }; { $count ->
+        [one] tile
+       *[other] tiles
+    } { $names } stayed empty
+progress-feinkartierung-none-stored = no Hamburg Feinkartierung stored; run `freemapper fetch` online for railings, walls, stairs and street furniture
+progress-feinkartierung-removing = removing the stored Hamburg Feinkartierung: the map area is no longer in Hamburg
+progress-feinkartierung-download = downloading the Hamburg Feinkartierung (street space and public green)
+progress-feinkartierung-features = { $count } Feinkartierung { $file } features
+warning-feinkartierung-layer-kept = Feinkartierung { $file } unavailable ({ $detail }); keeping the stored layer
+warning-feinkartierung-layer-skipped = Feinkartierung { $file } unavailable ({ $detail }); layer skipped
+progress-tile-index-download = downloading the { $product } tile index
+progress-tile-cached = cached { $tile }
+progress-surface-blocks = reading { $count } of the { $total } blocks of the surface model tile { $tile } ({ $megabytes } MB)
+progress-surface-whole = the surface model tile { $tile } is downloaded whole: { $reason }
+warning-ndsm-no-cached = no cached nDSM for tile { $tile }
+warning-ndsm-tile-unavailable-cached = nDSM tile { $tile } unavailable ({ $reason }); using the cached file
+warning-ndsm-tile-unavailable-skipped = nDSM tile { $tile } unavailable ({ $reason }); skipped
+warning-file-check-failed = could not check whether { $file } is still current ({ $reason }); using the cached file, and the other cached files of this server without asking
+warning-ldbv-no-buildings-file = no building file for tile { $tile } on the server; the map may lack buildings there
+progress-ndsm-not-published = no nDSM point cloud published for tile { $tile }
+progress-ndsm-cached = cached nDSM { $tile }
+warning-point-cloud-unavailable-cached = point cloud { $tile } unavailable ({ $reason }); using the cached file
+warning-osm-nrw-nearest = no North Rhine-Westphalia district extract within 100 m of the area; reading the nearest, { $district }
+progress-sh-bdom-download = downloading bDOM tile { $tile } ({ $megabytes } MB, { $index } of { $total })
+progress-sh-dgm-not-in-atom = DGM1 tile { $tile } is not in the INSPIRE ATOM directory; downloading its XYZ ({ $megabytes } MB)
+progress-sh-dgm-atom-unreadable = DGM1 tile { $tile } from the INSPIRE ATOM directory does not read ({ $error }); downloading its XYZ ({ $megabytes } MB)
+progress-sh-tile = tile { $tile }: { $text }
+progress-sh-download-again = tile { $tile }: the download does not read ({ $message }); downloading it once more
+warning-sh-portal-no-date = the Downloadportal gives no date for the { $model } tile { $tile }
+warning-sh-dgm-xyz-used = DGM1 tile { $tile } is not in the INSPIRE ATOM directory; used its XYZ from the Downloadportal
+warning-sh-dgm-xyz-used-unreadable = DGM1 tile { $tile } from the INSPIRE ATOM directory does not read ({ $error }); used its XYZ from the Downloadportal
+warning-tlbg-surveys-mixed = the heights of this map area come from two surveys of the TLBG: { $older } for { $names }, { $newer } for the other tiles; contours and the nDSM join heights that were measured years apart
+warning-list-unreadable-kept = the tile list of the { $model } could not be read ({ $error }); used the one kept from an earlier run
+warning-portal-list-unreadable-kept = the Downloadportal's tile list of the { $model } could not be read ({ $error }); used the one kept from an earlier run
+warning-surface-much-older = the { $model } is from { $surface }, the orthophoto from { $flight }. The nDSM may lack newer buildings and trees.
+warning-rp-list-features-unusable = { $count } features of the tile list have no usable tile key; skipped
+warning-rp-list-unreadable-kept = the LVermGeo RP tile list could not be read ({ $error }); used the one kept from an earlier run
+warning-rp-metalink-not-kept = the LVermGeo RP Metalink was not kept: { $error }
+warning-rp-metalink-unreadable-kept = the LVermGeo RP Metalink of the { $model } could not be read ({ $detail }); used the one kept from an earlier run
+warning-rp-metalink-unreadable = the LVermGeo RP Metalink of the { $model } could not be read ({ $detail }), so the tiles its tile list gives no flight year for stay without heights
+warning-rp-tile-without-name = { $model } tile { $tile }: this 1 km square has no heights in the map. LVermGeo RP's tile list (Laserbefliegung) { $note } for it, so the file name is not known{ $either ->
+        [metalink] , and its Metalink names no file for it either
+       *[none] {""}
+    }
+warning-rp-centre-no-date = the { $model } tile { $tile } has no date: LVermGeo RP's tile list (Laserbefliegung) { $note } for it
+word-rp-list-neither = gives neither a flight year nor flight days
+word-rp-list-no-days = gives no flight days
+word-rp-list-no-year = gives no flight year
+word-rp-list-days-unreadable = gives flight days { $days } that cannot be read
+word-rp-list-disagree = gives flight days { $days } and a flight year { $year } that do not agree on one year
+warning-hvbg-undated = the metadata list has no readable Bildflugdatum for tile { $tiles }; their project records have no flight date
+warning-hvbg-undated-more = the metadata list has no readable Bildflugdatum for tile { $tiles } and { $more } more; their project records have no flight date
+warning-hvbg-list-unreadable-older = the new HVBG metadata list { $name } could not be read ({ $detail }); using the older list { $older }
+warning-lgln-no-date = { $model }: no date ({ $error })
+warning-mv-list-failed-date-kept = { $error }; the stored model keeps its recorded date
+warning-mv-cells-empty = { $model }: { $count } cells inside the Mecklenburg-Vorpommern tiles have no height
+warning-mv-centre-no-date = { $model }: no date for the centre tile { $tile }
+warning-list-rows-unusable = { $count } rows of the { $model } tile list have no usable tile name; skipped
+warning-list-rows-undated = { $count } rows of the { $model } tile list have no readable date
+warning-nrw-list-older = the server's tile list of the { $model } dates from { $server }, older than the kept one from { $kept }; used the kept one
+warning-nrw-list-no-date = the tile list gives no date for the { $model } tile { $tile }

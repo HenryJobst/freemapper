@@ -1,0 +1,73 @@
+warning-bdom-tile-unavailable = ruudun { $tile } pintamalli (bDOM) ei ole saatavilla ({ $error }); ei nDSM-pohjaa siellä
+warning-bdom-unavailable = pintamalli (bDOM) ei ole saatavilla ({ $error }); ei nDSM-pohjaa kohteille { $tiles }
+warning-archive-passed-over = { $model }: arkistoa ei voitu lukea ({ $error }); se ohitettiin, ja kartta-alueen ruudut tulevat muista arkistoista
+warning-archive-directory-kept = { $model }: arkistoa ei voitu lukea ({ $error }); käytetään sen aiemmasta ajosta säilytettyä hakemistoa, joten LVGL:n sittemmin korvaamaa ruutua ei huomata
+warning-surface-older-than-orthophoto = pintamalli (bDOM { $surface }) on ortokuvaa ({ $photo }) vanhempi; uusia rakennuksia voi puuttua nDSM:stä
+progress-orthophoto-in-leaf = ortokuva on lennetty { $date }, puut lehdessä; niiden latvukset peittävät alla olevan
+progress-orthophoto-bare = ortokuva on lennetty { $date }, puut paljaina
+warning-lgln-orthophoto-kept = ortokuva (LGLN WMS): { $reason }; säilytettiin tallennettu ortokuva ja sen lentopäivä { $date }
+warning-lgln-orthophoto-undated = ortokuva (LGLN WMS): ei lentopäivää, { $reason }
+word-stac-no-image = STAC ei luettele kuvaa kartta-alueen keskipisteessä
+word-stac-no-answer = STAC-haku ei antanut käyttökelpoista vastausta ({ $error })
+warning-downloadcenter-no-file = Downloadcenterissa ei ole tiedostoa kohteelle { $places }
+warning-downloadcenter-no-file-empty = Downloadcenterissa ei ole tiedostoa kohteelle { $places }; { $count ->
+        [one] ruutu
+       *[other] ruudut
+    } { $names } jäi tyhjäksi
+progress-feinkartierung-none-stored = Hampurin Feinkartierungia ei ole tallennettu; aja `freemapper fetch` verkossa kaiteita, muureja, portaita ja katukalusteita varten
+progress-feinkartierung-removing = poistetaan tallennettu Hampurin Feinkartierung: kartta-alue ei ole enää Hampurissa
+progress-feinkartierung-download = ladataan Hampurin Feinkartierung (katutila ja yleinen vihreä)
+progress-feinkartierung-features = { $count } Feinkartierung-kohdetta ({ $file })
+warning-feinkartierung-layer-kept = Feinkartierung { $file } ei saatavilla ({ $detail }); säilytetään tallennettu taso
+warning-feinkartierung-layer-skipped = Feinkartierung { $file } ei saatavilla ({ $detail }); taso ohitettu
+progress-tile-index-download = ladataan ruutuindeksi: { $product }
+progress-tile-cached = välimuistissa { $tile }
+progress-surface-blocks = luetaan { $count } / { $total } lohkoa pintamallin ruudusta { $tile } ({ $megabytes } MB)
+progress-surface-whole = pintamallin ruutu { $tile } ladataan kokonaisena: { $reason }
+warning-ndsm-no-cached = ruudulle { $tile } ei ole nDSM:ää välimuistissa
+warning-ndsm-tile-unavailable-cached = nDSM-ruutu { $tile } ei saatavilla ({ $reason }); käytetään välimuistissa olevaa tiedostoa
+warning-ndsm-tile-unavailable-skipped = nDSM-ruutu { $tile } ei saatavilla ({ $reason }); ohitettu
+warning-file-check-failed = ei voitu tarkistaa, onko { $file } yhä ajan tasalla ({ $reason }); käytetään välimuistissa olevaa tiedostoa ja tämän palvelimen muita välimuistissa olevia tiedostoja kysymättä
+warning-ldbv-no-buildings-file = ruudulle { $tile } ei ole rakennustiedostoa palvelimella; kartalta voi puuttua rakennuksia siellä
+progress-ndsm-not-published = ruudulle { $tile } ei ole julkaistu nDSM-pistepilveä
+progress-ndsm-cached = nDSM { $tile } välimuistissa
+warning-point-cloud-unavailable-cached = pistepilvi { $tile } ei saatavilla ({ $reason }); käytetään välimuistissa olevaa tiedostoa
+warning-osm-nrw-nearest = alueen 100 metrin sisällä ei ole Nordrhein-Westfalenin piiriotetta; luetaan lähin, { $district }
+progress-sh-bdom-download = ladataan bDOM-ruutu { $tile } ({ $megabytes } MB, { $index } / { $total })
+progress-sh-dgm-not-in-atom = DGM1-ruutu { $tile } ei ole INSPIRE ATOM -hakemistossa; ladataan sen XYZ ({ $megabytes } MB)
+progress-sh-dgm-atom-unreadable = DGM1-ruutu { $tile } INSPIRE ATOM -hakemistosta ei ole luettavissa ({ $error }); ladataan sen XYZ ({ $megabytes } MB)
+progress-sh-tile = ruutu { $tile }: { $text }
+progress-sh-download-again = ruutu { $tile }: lataus ei ole luettavissa ({ $message }); ladataan se vielä kerran
+warning-sh-portal-no-date = Downloadportal ei anna päivämäärää ruudulle { $tile } ({ $model })
+warning-sh-dgm-xyz-used = DGM1-ruutu { $tile } ei ole INSPIRE ATOM -hakemistossa; käytettiin sen XYZ:ää Downloadportalista
+warning-sh-dgm-xyz-used-unreadable = DGM1-ruutu { $tile } INSPIRE ATOM -hakemistosta ei ole luettavissa ({ $error }); käytettiin sen XYZ:ää Downloadportalista
+warning-tlbg-surveys-mixed = tämän kartta-alueen korkeudet ovat kahdesta TLBG:n keilauksesta: { $older } ruuduille { $names }, { $newer } muille ruuduille; korkeuskäyrät ja nDSM yhdistävät korkeuksia, joiden mittausten välillä on vuosia
+warning-list-unreadable-kept = mallin { $model } ruutuluetteloa ei voitu lukea ({ $error }); käytettiin aiemmasta ajosta säilytettyä
+warning-portal-list-unreadable-kept = Downloadportalin ruutuluetteloa mallille { $model } ei voitu lukea ({ $error }); käytettiin aiemmasta ajosta säilytettyä
+warning-surface-much-older = { $model } on vuodelta { $surface }, ortokuva vuodelta { $flight }. nDSM:stä voi puuttua uudempia rakennuksia ja puita.
+warning-rp-list-features-unusable = { $count } ruutuluettelon kohteella ei ole käyttökelpoista ruutuavainta; ohitettu
+warning-rp-list-unreadable-kept = LVermGeo RP:n ruutuluetteloa ei voitu lukea ({ $error }); käytettiin aiemmasta ajosta säilytettyä
+warning-rp-metalink-not-kept = LVermGeo RP:n Metalinkiä ei säilytetty: { $error }
+warning-rp-metalink-unreadable-kept = LVermGeo RP:n Metalinkiä mallille { $model } ei voitu lukea ({ $detail }); käytettiin aiemmasta ajosta säilytettyä
+warning-rp-metalink-unreadable = LVermGeo RP:n Metalinkiä mallille { $model } ei voitu lukea ({ $detail }), joten ruudut, joille sen ruutuluettelo ei anna lentovuotta, jäävät ilman korkeuksia
+warning-rp-tile-without-name = { $model }, ruutu { $tile }: tällä 1 km:n neliöllä ei ole korkeuksia kartassa. LVermGeo RP:n ruutuluettelo (Laserbefliegung) { $note }, joten tiedoston nimi ei ole tiedossa{ $either ->
+        [metalink] {", "}eikä sen Metalink nimeä sille tiedostoa myöskään
+       *[none] {""}
+    }
+warning-rp-centre-no-date = { $model }-ruudulla { $tile } ei ole päivämäärää: LVermGeo RP:n ruutuluettelo (Laserbefliegung) { $note }
+word-rp-list-neither = ei anna sille lentovuotta eikä lentopäiviä
+word-rp-list-no-days = ei anna sille lentopäiviä
+word-rp-list-no-year = ei anna sille lentovuotta
+word-rp-list-days-unreadable = antaa sille lentopäivät { $days }, joita ei voi lukea
+word-rp-list-disagree = antaa sille lentopäivät { $days } ja lentovuoden { $year }, jotka eivät täsmää samaan vuoteen
+warning-hvbg-undated = metatietoluettelossa ei ole luettavaa Bildflugdatumia ruuduille { $tiles }; niiden projektitiedoissa ei ole lentopäivää
+warning-hvbg-undated-more = metatietoluettelossa ei ole luettavaa Bildflugdatumia ruuduille { $tiles } ja { $more } muulle; niiden projektitiedoissa ei ole lentopäivää
+warning-hvbg-list-unreadable-older = uutta HVBG:n metatietoluetteloa { $name } ei voitu lukea ({ $detail }); käytetään vanhempaa luetteloa { $older }
+warning-lgln-no-date = { $model }: ei päivämäärää ({ $error })
+warning-mv-list-failed-date-kept = { $error }; tallennettu malli säilyttää kirjatun päivämääränsä
+warning-mv-cells-empty = { $model }: { $count } Mecklenburg-Vorpommernin ruutujen sisällä olevalla solulla ei ole korkeutta
+warning-mv-centre-no-date = { $model }: ei päivämäärää keskiruudulle { $tile }
+warning-list-rows-unusable = { $count } mallin { $model } ruutuluettelon riviltä puuttuu käyttökelpoinen ruudun nimi; ohitettu
+warning-list-rows-undated = { $count } mallin { $model } ruutuluettelon rivillä ei ole luettavaa päivämäärää
+warning-nrw-list-older = palvelimen ruutuluettelo mallille { $model } on päivältä { $server }, vanhempi kuin säilytetty päivältä { $kept }; käytettiin säilytettyä
+warning-nrw-list-no-date = ruutuluettelo ei anna päivämäärää mallin { $model } ruudulle { $tile }
