@@ -17,6 +17,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Ein Objekt der Karte trägt denselben Tag-Schlüssel nicht mehr doppelt (`freemapper:generalized`, `freemapper:ticks`, `freemapper:rock-seen`); die Werte stehen mit „; “ verbunden in einem Tag. OpenOrienteering Mapper behält beim Speichern je Schlüssel nur einen Wert, bisher gingen die übrigen dabei verloren (#775).
+- `freemapper share` zählt Objekte nicht mehr als neu und weggefallen, deren Tags OpenOrienteering Mapper beim Speichern nur bereinigt hat (#775).
 - Kacheln der Punktwolken im Cache: Zwei Läufe zugleich schreiben nicht mehr in dieselbe Teildatei, ein Ordner am Platz einer Kachel zählt nicht mehr als vorhanden, die Schätzung für Schweden nennt die schon vorhandenen Kacheln, und ein Kachelverzeichnis, das einmal nicht antwortet, wird erneut gefragt (ADR 0336).
 - Karten in UTM 35N und 36N (Finnland, Estland, Norwegen) bestehen die gemeinsame Vertragsprüfung der Suite, und der OCAD-Leser kennt ihre Gittercodes (freemapper-core 0.58.2).
 - Genehmigungshinweise aus ArcGIS-Diensten (Deutschland): Eine lange Liste endet nicht mehr still nach 20 Seiten, und liefert der Server weniger als eine volle Seite, überspringt freemapper keine Objekte mehr.

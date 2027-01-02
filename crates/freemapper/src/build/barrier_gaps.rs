@@ -194,15 +194,7 @@ pub fn move_points_off_barriers(
     for ((l, i), mut names) in named {
         names.sort_unstable();
         names.dedup();
-        let o = &mut lists[l][i];
-        let joined = names.join("; ");
-        match o.tags.iter_mut().find(|(k, _)| k == tags::GENERALIZED_KEY) {
-            Some((_, v)) => {
-                v.push_str("; ");
-                v.push_str(&joined);
-            }
-            None => o.tags.push((tags::GENERALIZED_KEY.to_string(), joined)),
-        }
+        lists[l][i].add_tag(tags::GENERALIZED_KEY, &names.join("; "));
     }
     // Drop the removed points, from the back so the indices stay valid.
     let mut gone: Vec<(usize, usize)> = points

@@ -591,13 +591,7 @@ fn open_ground(
             continue;
         };
         let mut tags = object.tags.clone();
-        match tags.iter_mut().find(|(k, _)| k == GENERALIZED_KEY) {
-            Some((_, v)) => {
-                v.push_str("; ");
-                v.push_str(TREE_COVER);
-            }
-            None => tags.push((GENERALIZED_KEY.to_string(), TREE_COVER.to_string())),
-        }
+        crate::omap::add_tag(&mut tags, GENERALIZED_KEY, TREE_COVER);
         let drawn: Result<Vec<MapObject>, _> = pieces
             .iter()
             .map(|piece| area_object(piece, open_land, tags.clone(), georef))
@@ -1425,15 +1419,7 @@ fn barrier_along(
 
 /// Adds `value` to the `freemapper:generalized` tag of `object`.
 pub(crate) fn add_generalized(object: &mut MapObject, value: &str) {
-    match object.tags.iter_mut().find(|(k, _)| k == GENERALIZED_KEY) {
-        Some((_, v)) => {
-            v.push_str("; ");
-            v.push_str(value);
-        }
-        None => object
-            .tags
-            .push((GENERALIZED_KEY.to_string(), value.to_string())),
-    }
+    object.add_tag(GENERALIZED_KEY, value);
 }
 
 /// Step 9, last: the ways (roads, paths, stairways) that meet end to end are joined again, so a

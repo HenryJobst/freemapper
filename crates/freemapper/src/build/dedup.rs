@@ -238,14 +238,7 @@ pub(crate) fn source_and_id(object: &MapObject) -> String {
 
 /// Adds `also` to the `freemapper:also` tag (`; `-separated, no duplicates).
 pub(crate) fn add_also(tags: &mut Vec<(String, String)>, also: &str) {
-    match tags.iter_mut().find(|(k, _)| k == tags::ALSO_KEY) {
-        Some((_, v)) if !v.split("; ").any(|x| x == also) => {
-            v.push_str("; ");
-            v.push_str(also);
-        }
-        Some(_) => {}
-        None => tags.push((tags::ALSO_KEY.to_string(), also.to_string())),
-    }
+    crate::omap::add_tag(tags, tags::ALSO_KEY, also);
 }
 
 /// Drops the `losers` lines (`LINE_DEDUP_CODES`) that follow a line with the same symbol among

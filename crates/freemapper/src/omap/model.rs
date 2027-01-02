@@ -69,9 +69,30 @@ impl MapObject {
             .map(|(_, v)| v.as_str())
     }
 
-    /// Whether any tag is `key` with `value`; a key may stand more than once.
+    /// Whether the tag `key` has `value`.
     pub fn has_tag(&self, key: &str, value: &str) -> bool {
         self.tags.iter().any(|(k, v)| k == key && v == value)
+    }
+
+    /// Adds `value` to the tag `key`, see [`add_tag`].
+    pub fn add_tag(&mut self, key: &str, value: &str) {
+        add_tag(&mut self.tags, key, value);
+    }
+}
+
+/// Adds `value` to the tag `key`. Values of one key are joined with "; ", and one that is already
+/// there is not added again: OOM keeps only one tag per key when it saves a map, so a second tag
+/// with the same key would lose the first (#775).
+pub fn add_tag(tags: &mut Vec<(String, String)>, key: &str, value: &str) {
+    let Some((_, there)) = tags.iter_mut().find(|(k, _)| k == key) else {
+        tags.push((key.to_string(), value.to_string()));
+        return;
+    };
+    for one in value.split("; ") {
+        if !there.split("; ").any(|v| v == one) {
+            there.push_str("; ");
+            there.push_str(one);
+        }
     }
 }
 
@@ -141,6 +162,16 @@ mod tests {
             coords,
             tags: vec![("freemapper:source".into(), "osm".into())],
         }
+    }
+
+    #[test]
+    fn a_tag_key_stands_once_and_its_values_are_joined() {
+        let mut tags = vec![("k".to_string(), "a".to_string())];
+        add_tag(&mut tags, "k", "b; c");
+        add_tag(&mut tags, "k", "a; d");
+        add_tag(&mut tags, "other", "a");
+        let expected = [("k", "a; b; c; d"), ("other", "a")];
+        assert_eq!(tags, expected.map(|(k, v)| (k.to_string(), v.to_string())));
     }
 
     #[test]

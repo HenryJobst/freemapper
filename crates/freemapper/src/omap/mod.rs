@@ -13,7 +13,7 @@ pub mod writer;
 
 pub use coord::MapCoord;
 pub use model::{
-    MapDocument, MapObject, MapObjectKind, MapPart, TemplateKind, TemplateRef, closed_ring,
+    MapDocument, MapObject, MapObjectKind, MapPart, TemplateKind, TemplateRef, add_tag, closed_ring,
 };
 pub use symbol_set::{SymbolCode, SymbolSet};
 pub use writer::{XmlFormat, write_map};

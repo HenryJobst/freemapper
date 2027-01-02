@@ -365,10 +365,7 @@ pub fn resolve_barrier_overlaps(
             add_also(&mut tags, &n);
         }
         if along_building[k] {
-            tags.push((
-                tags::GENERALIZED_KEY.to_string(),
-                ALONG_BUILDING.to_string(),
-            ));
+            crate::omap::add_tag(&mut tags, tags::GENERALIZED_KEY, ALONG_BUILDING);
         }
         let objects = pieces[k]
             .take()
@@ -482,9 +479,7 @@ fn drop_trees_on_lines(
         let (list, index) = owners[owner];
         names.sort_unstable();
         names.dedup();
-        lists[list][index]
-            .tags
-            .push((tags::GENERALIZED_KEY.to_string(), names.join("; ")));
+        lists[list][index].add_tag(tags::GENERALIZED_KEY, &names.join("; "));
     }
     let [osm, cadastre] = lists;
     let keep = |objects: Vec<MapObject>, dropped: &[bool]| -> Vec<MapObject> {
