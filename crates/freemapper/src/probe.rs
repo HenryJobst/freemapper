@@ -247,25 +247,10 @@ pub fn probe(fetcher: &dyn Fetcher, targets: &[Target], hosts: &[String]) -> Vec
     targets
         .iter()
         .map(|target| {
-            let started = clock::now();
+            let mut started = clock::now();
             let request = request_of(target);
             let folder = matches!(request, Request::Folder(_));
-            let answer = match request {
-                Request::Head(url) | Request::Folder(url) => {
-                    fetcher.last_modified(&url).map(|_| ())
-                }
-                Request::Get(url) => fetcher.get(&url).map(|_| ()),
-                Request::ArcGisLayer(url) => fetcher.get(&url).and_then(|bytes| {
-                    let is_layer =
-                        serde_json::from_slice::<serde_json::Value>(&bytes).is_ok_and(|value| {
-                            value["type"] == "Feature Layer" && value.get("error").is_none()
-                        });
-                    is_layer.then_some(()).ok_or(FetchError::Http {
-                        url,
-                        message: "the service did not return ArcGIS feature layer metadata".into(),
-                    })
-                }),
-            };
+            let answer = asked_again(&mut started, || ask(fetcher, &request));
             let took = clock::now().duration_since(started).unwrap_or_default();
             if folder && matches!(answer, Err(FetchError::NotFound(_))) {
                 // A folder of files has no listing on most servers; the server answers.
@@ -276,6 +261,48 @@ pub fn probe(fetcher: &dyn Fetcher, targets: &[Target], hosts: &[String]) -> Vec
             outcome(target, answer, took)
         })
         .collect()
+}
+
+/// The pauses before a service that answered an error is asked again.
+const AGAIN_AFTER: [Duration; 2] = [Duration::from_secs(5), Duration::from_secs(15)];
+
+/// Sends `request` once.
+fn ask(fetcher: &dyn Fetcher, request: &Request) -> Result<(), FetchError> {
+    match request {
+        Request::Head(url) | Request::Folder(url) => fetcher.last_modified(url).map(|_| ()),
+        Request::Get(url) => fetcher.get(url).map(|_| ()),
+        Request::ArcGisLayer(url) => fetcher.get(url).and_then(|bytes| {
+            let is_layer = serde_json::from_slice::<serde_json::Value>(&bytes).is_ok_and(|value| {
+                value["type"] == "Feature Layer" && value.get("error").is_none()
+            });
+            is_layer.then_some(()).ok_or(FetchError::Http {
+                url: url.clone(),
+                message: "the service did not return ArcGIS feature layer metadata".into(),
+            })
+        }),
+    }
+}
+
+/// `once` again after each of [`AGAIN_AFTER`] while the service answers an error, so that a
+/// short outage does not count as a bad night (ADR 0347). A missing address, a refusal and a
+/// connection that never came about stay as they are. `started` becomes the start of the last ask.
+fn asked_again(
+    started: &mut std::time::SystemTime,
+    mut once: impl FnMut() -> Result<(), FetchError>,
+) -> Result<(), FetchError> {
+    let mut answer = once();
+    for pause in AGAIN_AFTER {
+        if !matches!(&answer, Err(FetchError::Http { message, .. }) if !no_connection(message)) {
+            break;
+        }
+        // The tests ask a fake service: nothing to wait for.
+        if !cfg!(test) {
+            std::thread::sleep(pause);
+        }
+        *started = clock::now();
+        answer = once();
+    }
+    answer
 }
 
 /// What to ask for a service address of a manifest.
@@ -492,23 +519,36 @@ mod tests {
     use super::*;
     use std::cell::RefCell;
 
-    /// Answers by URL with the error it is given, or with success.
+    /// Answers by URL with the error it is given, or with success. A server error stays, as a
+    /// service that is down does.
     struct Scripted(RefCell<BTreeMap<String, FetchError>>);
+
+    impl Scripted {
+        fn error(&self, url: &str) -> Option<FetchError> {
+            let error = self.0.borrow_mut().remove(url)?;
+            if let FetchError::Http {
+                url: asked,
+                message,
+            } = &error
+            {
+                let again = FetchError::Http {
+                    url: asked.clone(),
+                    message: message.clone(),
+                };
+                self.0.borrow_mut().insert(url.to_string(), again);
+            }
+            Some(error)
+        }
+    }
 
     impl Fetcher for Scripted {
         fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
             let asked = url.split('?').next().unwrap_or(url);
-            match self.0.borrow_mut().remove(asked) {
-                Some(error) => Err(error),
-                None => Ok(Vec::new()),
-            }
+            self.error(asked).map_or(Ok(Vec::new()), Err)
         }
 
         fn last_modified(&self, url: &str) -> Result<Option<chrono::NaiveDate>, FetchError> {
-            match self.0.borrow_mut().remove(url) {
-                Some(error) => Err(error),
-                None => Ok(None),
-            }
+            self.error(url).map_or(Ok(None), Err)
         }
     }
 
@@ -826,6 +866,54 @@ url = "https://a.example.org/las"
         }
     }
 
+    /// Fails the first `failures` asks with `message`, then answers.
+    struct Flaky {
+        failures: std::cell::Cell<u32>,
+        asked: std::cell::Cell<u32>,
+        message: &'static str,
+    }
+
+    impl Fetcher for Flaky {
+        fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+            self.asked.set(self.asked.get() + 1);
+            if self.failures.get() == 0 {
+                return Ok(Vec::new());
+            }
+            self.failures.set(self.failures.get() - 1);
+            Err(FetchError::Http {
+                url: url.to_string(),
+                message: self.message.to_string(),
+            })
+        }
+    }
+
+    #[test]
+    fn an_error_of_the_service_is_asked_again_before_it_counts() {
+        let target = Target {
+            url: "https://a.example.org/x".into(),
+            adapters: vec!["demo".into()],
+            places: Vec::new(),
+            kind: Some(EndpointKind::Api),
+        };
+        let hosts = ["a.example.org".to_string()];
+        for (failures, message, status, asked) in [
+            (1, "http status: 503", Status::Ok, 2),
+            (2, "io: Connection reset by peer", Status::Ok, 3),
+            (3, "http status: 500", Status::Error, 3),
+            // A connection that never came about counts as no outage; asking again only waits.
+            (3, "timeout: connect", Status::Unreachable, 1),
+        ] {
+            let fetcher = Flaky {
+                failures: failures.into(),
+                asked: 0.into(),
+                message,
+            };
+            let outcomes = probe(&fetcher, std::slice::from_ref(&target), &hosts);
+            assert_eq!(outcomes[0].status, status, "{message}");
+            assert_eq!(fetcher.asked.get(), asked, "{message}");
+        }
+    }
+
     #[test]
     fn the_kind_of_an_address_says_how_to_ask_it() {
         let ask = |kind, url: &str| {
@@ -915,7 +1003,8 @@ url = "https://a.example.org/las"
                 expected
             );
         }
-        assert_eq!(fetcher.log.borrow().len(), 5);
+        // The four answers that are errors are each asked three times.
+        assert_eq!(fetcher.log.borrow().len(), 13);
         assert!(fetcher.log.borrow().iter().all(|asked| *asked == url));
     }
 
