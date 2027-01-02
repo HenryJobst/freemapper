@@ -12,7 +12,7 @@
 <!-- badges:end -->
 
 <!-- claude-cost:start -->
-[![KI-Aufwand (Claude API): 5.853 $](https://img.shields.io/badge/KI--Aufwand%20%28Claude%20API%29-5.853%20%24-8A2BE2)](docs/ai-cost/history.csv)
+[![KI-Aufwand (Claude API): 5.912 $](https://img.shields.io/badge/KI--Aufwand%20%28Claude%20API%29-5.912%20%24-8A2BE2)](docs/ai-cost/history.csv)
 <!-- claude-cost:end -->
 
 [![Support via GitHub Sponsors or Ko-fi](https://img.shields.io/badge/Support-GitHub%20Sponsors%20%C2%B7%20Ko--fi-EA4AAA?logo=githubsponsors&logoColor=white)](#support-the-project)
