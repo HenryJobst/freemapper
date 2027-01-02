@@ -48,27 +48,27 @@ impl PermitConfig {
             (
                 &ASSI,
                 Service::ArcGis(self.niea_assi),
-                site(ProtectedObjectKind::AreaOfSpecialScientificInterest),
+                site(crate::kinds::AREA_OF_SPECIAL_SCIENTIFIC_INTEREST),
             ),
             (
                 &SAC,
                 Service::ArcGis(self.niea_sac),
-                site(ProtectedObjectKind::SpecialAreaOfConservation),
+                site(crate::kinds::SPECIAL_AREA_OF_CONSERVATION),
             ),
             (
                 &SPA,
                 Service::ArcGis(self.niea_spa),
-                site(ProtectedObjectKind::SpecialProtectionArea),
+                site(crate::kinds::SPECIAL_PROTECTION_AREA),
             ),
             (
                 &RAMSAR,
                 Service::File(self.niea_ramsar),
-                site(ProtectedObjectKind::RamsarSite),
+                site(crate::kinds::RAMSAR_SITE),
             ),
             (
                 &NATURE_RESERVES,
                 Service::File(self.niea_nature_reserves),
-                site(ProtectedObjectKind::NatureReserveNi),
+                site(crate::kinds::NATURE_RESERVE_NI),
             ),
             (
                 &SCHEDULED,
@@ -806,23 +806,19 @@ mod tests {
             (
                 "niea-assi",
                 "assi",
-                ProtectedObjectKind::AreaOfSpecialScientificInterest,
+                crate::kinds::AREA_OF_SPECIAL_SCIENTIFIC_INTEREST,
             ),
             (
                 "niea-sac",
                 "sac",
-                ProtectedObjectKind::SpecialAreaOfConservation,
+                crate::kinds::SPECIAL_AREA_OF_CONSERVATION,
             ),
-            (
-                "niea-spa",
-                "spa",
-                ProtectedObjectKind::SpecialProtectionArea,
-            ),
-            ("niea-ramsar", "ramsar", ProtectedObjectKind::RamsarSite),
+            ("niea-spa", "spa", crate::kinds::SPECIAL_PROTECTION_AREA),
+            ("niea-ramsar", "ramsar", crate::kinds::RAMSAR_SITE),
             (
                 "niea-nature-reserves",
                 "reserves",
-                ProtectedObjectKind::NatureReserveNi,
+                crate::kinds::NATURE_RESERVE_NI,
             ),
         ] {
             let source = source(key);

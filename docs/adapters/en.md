@@ -94,6 +94,9 @@ The crate holds:
   the program (`crates/freemapper-cli/i18n/<language>/freemapper.ftl`). The program adds the operators of
   parks and schools from OpenStreetMap itself. An adapter whose sources give administrative units with a code
   names the register in `RegionAdapter::admin_code_label`.
+- `src/kinds.rs`, if the permit sources find kinds of protected object that German law does not have: one
+  `RegionalKind` each, with a name that the catalogs of the program translate (`permits-object-kind`) and an
+  `order` that no other adapter uses.
 - `i18n/<language>/notes.ftl`, if the adapter has messages of its own: one file for each language of the
   program, declared once with `freemapper_adapter_api::adapter_catalog!()` in a module `messages` and
   named by each note: `note!(in crate::messages::NOTES, "warning-…")`. A test calls

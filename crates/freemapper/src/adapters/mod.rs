@@ -723,6 +723,127 @@ mod tests {
         ),
     ];
 
+    /// The kinds of protected object, their names in `permits.json`, their order in the notes
+    /// and whether the nature authority looks after them. A new kind gets a line here.
+    #[test]
+    fn the_kinds_of_protected_object_keep_their_names_and_order() {
+        use freemapper_adapter_api::permits::ProtectedObjectKind as Kind;
+        let mut kinds = vec![
+            Kind::NaturalMonument,
+            Kind::ProtectedLandscapePart,
+            Kind::Biotope,
+            Kind::SpecialRules,
+        ];
+        for all in [
+            freemapper_adapters_at::kinds::ALL,
+            freemapper_adapters_be::kinds::ALL,
+            freemapper_adapters_ch::kinds::ALL,
+            freemapper_adapters_cz::kinds::ALL,
+            freemapper_adapters_dk::kinds::ALL,
+            freemapper_adapters_ee::kinds::ALL,
+            freemapper_adapters_fi::kinds::ALL,
+            freemapper_adapters_fr::kinds::ALL,
+            freemapper_adapters_gb::kinds::ALL,
+            freemapper_adapters_it::kinds::ALL,
+            freemapper_adapters_ni::kinds::ALL,
+            freemapper_adapters_nl::kinds::ALL,
+            freemapper_adapters_no::kinds::ALL,
+            freemapper_adapters_pl::kinds::ALL,
+            freemapper_adapters_se::kinds::ALL,
+        ] {
+            kinds.extend_from_slice(all);
+        }
+        kinds.sort();
+        let found: Vec<(&str, bool)> = kinds
+            .iter()
+            .map(|k| (k.key(), k.needs_nature_authority()))
+            .collect();
+        let expected = [
+            ("natural-monument", true),
+            ("protected-landscape-part", true),
+            ("biotope", true),
+            ("special-rules", false),
+            ("national-park", true),
+            ("park-buffer-zone", true),
+            ("landscape-park", true),
+            ("nature-reserve", true),
+            ("protected-landscape-area", true),
+            ("natura2000-habitats", true),
+            ("natura2000-birds", true),
+            ("ecological-site", true),
+            ("landscape-complex", true),
+            ("documentation-site", true),
+            ("natural-monument-pl", true),
+            ("national-park-cz", true),
+            ("protected-landscape-area-cz", true),
+            ("national-nature-reserve", true),
+            ("national-nature-monument", true),
+            ("nature-reserve-cz", true),
+            ("nature-monument-cz", true),
+            ("protective-zone-cz", true),
+            ("nature-zone-cz", true),
+            ("natura2000-habitats-cz", true),
+            ("natura2000-birds-cz", true),
+            ("memorial-tree", true),
+            ("national-park-se", true),
+            ("nature-reserve-se", true),
+            ("culture-reserve-se", true),
+            ("nature-monument-se", true),
+            ("biotope-protection-se", true),
+            ("animal-plant-protection-se", true),
+            ("landscape-image-protection-se", true),
+            ("water-protection-area-se", true),
+            ("interim-ban-se", true),
+            ("national-park-ch", true),
+            ("nature-park-ch", true),
+            ("federal-inventory-ch", true),
+            ("game-reserve-ch", true),
+            ("forest-reserve-ch", true),
+            ("emerald-site-ch", true),
+            ("wildlife-quiet-zone-ch", true),
+            ("national-park-at", true),
+            ("nature-reserve-at", true),
+            ("european-protected-area-at", true),
+            ("landscape-protection-at", true),
+            ("protected-landscape-part-at", true),
+            ("nature-park-at", true),
+            ("biosphere-reserve-at", true),
+            ("other-protected-area-at", true),
+            ("site-of-special-scientific-interest", true),
+            ("national-park-fr", true),
+            ("national-nature-reserve-fr", true),
+            ("regional-nature-reserve-fr", true),
+            ("natura2000-habitats-fr", true),
+            ("natura2000-birds-fr", true),
+            ("znieff1-fr", false),
+            ("znieff2-fr", false),
+            ("biotope-order-fr", true),
+            ("regional-nature-park-fr", true),
+            ("coastal-conservatory-fr", true),
+            ("biological-reserve-fr", true),
+            ("state-forest-fr", false),
+            ("public-forest-fr", false),
+            ("area-of-special-scientific-interest", true),
+            ("special-area-of-conservation", true),
+            ("special-protection-area", true),
+            ("ramsar-site", true),
+            ("nature-reserve-ni", true),
+            ("natura2000-nl", true),
+            ("natura2000-dk", true),
+            ("protected-area-no", true),
+            ("natura2000-fi", true),
+            ("protected-area-fi", true),
+            ("natura2000-ee", true),
+            ("protected-area-ee", true),
+            ("natura2000-it", true),
+            ("park-tn", true),
+            ("reserve-tn", true),
+            ("natura2000-be", true),
+            ("protected-area-be", true),
+        ];
+        assert_eq!(found, expected);
+    }
+
     #[test]
     fn every_country_with_permit_sources_brings_its_hints() {
         use freemapper_adapter_api::hints::{ForestOffice, HintFacts, Municipality};

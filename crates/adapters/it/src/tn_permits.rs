@@ -18,7 +18,7 @@ use freemapper_adapter_api::fetch::{Fetcher, get_limited_with_retries};
 use freemapper_adapter_api::info::Country;
 use freemapper_adapter_api::permits::{
     AdminUnitLevel, FindingKind, PermitFinding, PermitSection, PermitSource, PermitSourceInfo,
-    ProtectedObjectKind, Wording,
+    Wording,
 };
 use freemapper_georef::crs::Crs;
 use freemapper_sources::geojson_page::{geometry_of, property, read_page, slim};
@@ -316,10 +316,10 @@ fn finding_kind(layer: &str, feature: &Value) -> Option<FindingKind> {
                     Some(code) => format!("{name} ({code})"),
                     None => name,
                 });
-            object(ProtectedObjectKind::Natura2000It, name)
+            object(crate::kinds::NATURA2000_IT, name)
         }
-        "parks" => object(ProtectedObjectKind::ParkTn, property(feature, "nome")),
-        "reserves" => object(ProtectedObjectKind::ReserveTn, property(feature, "nome")),
+        "parks" => object(crate::kinds::PARK_TN, property(feature, "nome")),
+        "reserves" => object(crate::kinds::RESERVE_TN, property(feature, "nome")),
         "monuments" => monument("Bene architettonico"),
         "sites" => {
             let respect = property(feature, "spec_disp")
@@ -473,31 +473,34 @@ mod tests {
         zipped(&fetcher, RESERVES, &[&[("nome", "CANNETO DI LEVICO")]]);
         let layers = fetch(0, &fetcher);
         let source = &sources()[0];
-        let found = |layer: &str, i: usize| -> Vec<(ProtectedObjectKind, String)> {
-            source
-                .findings(layer, &layers[i])
-                .into_iter()
-                .map(|f| match f.kind {
-                    FindingKind::ProtectedObject { kind, name, .. } => (kind, name.unwrap()),
-                    other => panic!("{other:?}"),
-                })
-                .collect()
-        };
-        use ProtectedObjectKind::{Natura2000It, ParkTn, ReserveTn};
+        let found =
+            |layer: &str,
+             i: usize|
+             -> Vec<(freemapper_adapter_api::permits::ProtectedObjectKind, String)> {
+                source
+                    .findings(layer, &layers[i])
+                    .into_iter()
+                    .map(|f| match f.kind {
+                        FindingKind::ProtectedObject { kind, name, .. } => (kind, name.unwrap()),
+                        other => panic!("{other:?}"),
+                    })
+                    .collect()
+            };
+        use crate::kinds::{NATURA2000_IT, PARK_TN, RESERVE_TN};
         assert_eq!(
             found("natura", 0),
             [
-                (Natura2000It, "Palu' Longa (IT3120020)".to_string()),
-                (Natura2000It, "Inghiaie".to_string()),
+                (NATURA2000_IT, "Palu' Longa (IT3120020)".to_string()),
+                (NATURA2000_IT, "Inghiaie".to_string()),
             ]
         );
         assert_eq!(
             found("parks", 1),
-            [(ParkTn, "PARCO NATURALE ADAMELLO BRENTA".to_string())]
+            [(PARK_TN, "PARCO NATURALE ADAMELLO BRENTA".to_string())]
         );
         assert_eq!(
             found("reserves", 2),
-            [(ReserveTn, "CANNETO DI LEVICO".to_string())]
+            [(RESERVE_TN, "CANNETO DI LEVICO".to_string())]
         );
     }
 

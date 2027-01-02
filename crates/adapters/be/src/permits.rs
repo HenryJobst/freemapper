@@ -176,7 +176,7 @@ fn object(kind: ProtectedObjectKind, name: Option<String>) -> Option<FindingKind
 /// A Natura 2000 area, whichever region and layer.
 fn natura(f: &Value, _: &str) -> Option<FindingKind> {
     object(
-        ProtectedObjectKind::Natura2000Be,
+        crate::kinds::NATURA2000_BE,
         first(f, &["gebnaam", "naam", "nom", "NOM"]),
     )
 }
@@ -184,7 +184,7 @@ fn natura(f: &Value, _: &str) -> Option<FindingKind> {
 /// A nature reserve, nature area, national park or Ramsar site, whichever region and layer.
 fn reserve(f: &Value, _: &str) -> Option<FindingKind> {
     object(
-        ProtectedObjectKind::ProtectedAreaBe,
+        crate::kinds::PROTECTED_AREA_BE,
         first(f, &["resnaam", "naam", "naam_", "nom", "NOM"]),
     )
 }
@@ -195,7 +195,7 @@ fn sonian_forest(f: &Value, _: &str) -> Option<FindingKind> {
         Some(zone) => format!("Forêt de Soignes / Zoniënwoud ({zone})"),
         None => "Forêt de Soignes / Zoniënwoud".to_string(),
     };
-    object(ProtectedObjectKind::ProtectedAreaBe, Some(name))
+    object(crate::kinds::PROTECTED_AREA_BE, Some(name))
 }
 
 /// A protected monument, site or landscape of Flanders, with its page in the inventory.
@@ -1093,10 +1093,10 @@ mod tests {
     fn a_nature_area_is_a_protected_object_with_the_name_of_its_service() {
         let natura = |layer: &Layer, p: Value| match found(layer, p) {
             FindingKind::ProtectedObject {
-                kind: ProtectedObjectKind::Natura2000Be,
+                kind,
                 name,
                 citation: None,
-            } => name,
+            } if kind == crate::kinds::NATURA2000_BE => name,
             other => panic!("{other:?}"),
         };
         assert_eq!(
@@ -1121,11 +1121,11 @@ mod tests {
         );
         assert_eq!(natura(&WALLONIA_NATURE[0], json!({})), None);
         let reserve = |layer: &Layer, p: Value| match found(layer, p) {
-            FindingKind::ProtectedObject {
-                kind: ProtectedObjectKind::ProtectedAreaBe,
-                name,
-                ..
-            } => name,
+            FindingKind::ProtectedObject { kind, name, .. }
+                if kind == crate::kinds::PROTECTED_AREA_BE =>
+            {
+                name
+            }
             other => panic!("{other:?}"),
         };
         for (layer, properties, name) in [
@@ -1166,10 +1166,10 @@ mod tests {
     fn the_protected_zone_of_the_sonian_forest_names_its_zone() {
         let zone = |p: Value| match found(&BRUSSELS_NATURE[2], p) {
             FindingKind::ProtectedObject {
-                kind: ProtectedObjectKind::ProtectedAreaBe,
+                kind,
                 name: Some(name),
                 ..
-            } => name,
+            } if kind == crate::kinds::PROTECTED_AREA_BE => name,
             other => panic!("{other:?}"),
         };
         assert_eq!(

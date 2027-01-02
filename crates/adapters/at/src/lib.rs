@@ -13,6 +13,7 @@ pub mod austria;
 pub mod boundaries;
 pub mod buildings;
 pub mod hints;
+pub mod kinds;
 pub mod laea;
 pub mod orthophoto;
 pub mod permits;

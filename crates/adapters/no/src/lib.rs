@@ -9,6 +9,7 @@
 //! Terms follow `docs/glossary.md`.
 
 pub mod hints;
+pub mod kinds;
 pub mod norway;
 pub mod permits;
 pub mod rasters;

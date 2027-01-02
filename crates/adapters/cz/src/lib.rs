@@ -9,6 +9,7 @@
 pub mod cadastre;
 pub mod cesko;
 pub mod hints;
+pub mod kinds;
 pub mod permits;
 pub mod rasters;
 

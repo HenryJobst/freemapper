@@ -387,3 +387,4 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0339](0339-an-adapter-brings-what-is-its-own.md) | An adapter brings its names, its cadastre label and its messages | Accepted | 2027-01-01 |
 | [0340](0340-the-nztm-frame.md) | A check frame for New Zealand | Accepted, extends ADR 0335 | 2027-01-01 |
 | [0341](0341-an-adapter-writes-its-hints.md) | An adapter writes the hints of its country | Accepted, extends ADR 0339 | 2027-01-02 |
+| [0342](0342-an-adapter-declares-its-kinds-of-protected-object.md) | An adapter declares its kinds of protected object | Accepted, extends ADR 0341 | 2027-01-02 |

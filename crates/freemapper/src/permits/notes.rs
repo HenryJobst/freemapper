@@ -3663,7 +3663,7 @@ mod tests {
                 "gdos",
                 PermitSection::ProtectedObjects,
                 vec![polish_object(
-                    ProtectedObjectKind::NationalPark,
+                    freemapper_adapters_pl::kinds::NATIONAL_PARK,
                     "Kampinoski Park Narodowy",
                     square(12.9, 51.9, 13.2, 52.2),
                 )],
@@ -3713,7 +3713,10 @@ mod tests {
             args(&[("office", "known")])
         );
         let objects = found.regional[0].protected_objects.as_ref().unwrap();
-        assert_eq!(objects[0].kind, ProtectedObjectKind::NationalPark);
+        assert_eq!(
+            objects[0].kind,
+            freemapper_adapters_pl::kinds::NATIONAL_PARK
+        );
         assert!(objects[0].percent.is_some_and(|p| p > 99.0));
         // The notes read back from their JSON are the same.
         let back: PermitNotes =
@@ -3764,7 +3767,7 @@ mod tests {
             "gdos",
             PermitSection::ProtectedObjects,
             vec![polish_object(
-                ProtectedObjectKind::NaturalMonumentPl,
+                freemapper_adapters_pl::kinds::NATURAL_MONUMENT_PL,
                 "Wojtek",
                 square(13.0, 52.0, 13.001, 52.001),
             )],
@@ -3809,10 +3812,10 @@ mod tests {
         };
         let whole = || square(12.9, 51.9, 13.2, 52.2);
         for kind in [
-            ProtectedObjectKind::NaturalMonumentPl,
-            ProtectedObjectKind::EcologicalSite,
-            ProtectedObjectKind::LandscapeComplex,
-            ProtectedObjectKind::DocumentationSite,
+            freemapper_adapters_pl::kinds::NATURAL_MONUMENT_PL,
+            freemapper_adapters_pl::kinds::ECOLOGICAL_SITE,
+            freemapper_adapters_pl::kinds::LANDSCAPE_COMPLEX,
+            freemapper_adapters_pl::kinds::DOCUMENTATION_SITE,
         ] {
             let found = notes(
                 MapKind::Sprint,
@@ -3975,12 +3978,18 @@ mod tests {
         };
         let found = notes(
             MapKind::Sprint,
-            &polish(vec![], vec![park(ProtectedObjectKind::NationalPark)]),
+            &polish(
+                vec![],
+                vec![park(freemapper_adapters_pl::kinds::NATIONAL_PARK)],
+            ),
         );
         assert_eq!(keys(&found), [hint_key::PROTECTED_AREAS_PL]);
         let found = notes(
             MapKind::Sprint,
-            &polish(vec![], vec![park(ProtectedObjectKind::NaturalMonumentPl)]),
+            &polish(
+                vec![],
+                vec![park(freemapper_adapters_pl::kinds::NATURAL_MONUMENT_PL)],
+            ),
         );
         assert_eq!(
             keys(&found),
@@ -4405,7 +4414,7 @@ mod tests {
             &czech(
                 vec![],
                 vec![
-                    czech_object(ProtectedObjectKind::NationalNatureReserve),
+                    czech_object(freemapper_adapters_cz::kinds::NATIONAL_NATURE_RESERVE),
                     czech_monuments(2),
                     czech_units(&[("Broumov", 0.07), ("Náchod", 0.03)]),
                 ],
@@ -4476,17 +4485,17 @@ mod tests {
     #[test]
     fn every_czech_kind_brings_the_hint_on_protected_areas() {
         for kind in [
-            ProtectedObjectKind::NationalParkCz,
-            ProtectedObjectKind::ProtectedLandscapeAreaCz,
-            ProtectedObjectKind::NationalNatureReserve,
-            ProtectedObjectKind::NationalNatureMonument,
-            ProtectedObjectKind::NatureReserveCz,
-            ProtectedObjectKind::NatureMonumentCz,
-            ProtectedObjectKind::ProtectiveZoneCz,
-            ProtectedObjectKind::NatureZoneCz,
-            ProtectedObjectKind::Natura2000HabitatsCz,
-            ProtectedObjectKind::Natura2000BirdsCz,
-            ProtectedObjectKind::MemorialTree,
+            freemapper_adapters_cz::kinds::NATIONAL_PARK_CZ,
+            freemapper_adapters_cz::kinds::PROTECTED_LANDSCAPE_AREA_CZ,
+            freemapper_adapters_cz::kinds::NATIONAL_NATURE_RESERVE,
+            freemapper_adapters_cz::kinds::NATIONAL_NATURE_MONUMENT,
+            freemapper_adapters_cz::kinds::NATURE_RESERVE_CZ,
+            freemapper_adapters_cz::kinds::NATURE_MONUMENT_CZ,
+            freemapper_adapters_cz::kinds::PROTECTIVE_ZONE_CZ,
+            freemapper_adapters_cz::kinds::NATURE_ZONE_CZ,
+            freemapper_adapters_cz::kinds::NATURA2000_HABITATS_CZ,
+            freemapper_adapters_cz::kinds::NATURA2000_BIRDS_CZ,
+            freemapper_adapters_cz::kinds::MEMORIAL_TREE,
         ] {
             let found = notes(MapKind::Sprint, &czech(vec![], vec![czech_object(kind)]));
             assert_eq!(keys(&found), [hint_key::PROTECTED_AREAS_CZ], "{kind:?}");
@@ -4499,7 +4508,7 @@ mod tests {
                     "gdos",
                     PermitSection::ProtectedObjects,
                     vec![polish_object(
-                        ProtectedObjectKind::NationalPark,
+                        freemapper_adapters_pl::kinds::NATIONAL_PARK,
                         "Kampinoski",
                         square(13.0, 52.0, 13.1, 52.1),
                     )],
@@ -4563,15 +4572,15 @@ mod tests {
     #[test]
     fn every_swedish_kind_brings_the_hint_on_protected_areas() {
         for kind in [
-            ProtectedObjectKind::NationalParkSe,
-            ProtectedObjectKind::NatureReserveSe,
-            ProtectedObjectKind::CultureReserveSe,
-            ProtectedObjectKind::NatureMonumentSe,
-            ProtectedObjectKind::BiotopeProtectionSe,
-            ProtectedObjectKind::AnimalPlantProtectionSe,
-            ProtectedObjectKind::LandscapeImageProtectionSe,
-            ProtectedObjectKind::WaterProtectionAreaSe,
-            ProtectedObjectKind::InterimBanSe,
+            freemapper_adapters_se::kinds::NATIONAL_PARK_SE,
+            freemapper_adapters_se::kinds::NATURE_RESERVE_SE,
+            freemapper_adapters_se::kinds::CULTURE_RESERVE_SE,
+            freemapper_adapters_se::kinds::NATURE_MONUMENT_SE,
+            freemapper_adapters_se::kinds::BIOTOPE_PROTECTION_SE,
+            freemapper_adapters_se::kinds::ANIMAL_PLANT_PROTECTION_SE,
+            freemapper_adapters_se::kinds::LANDSCAPE_IMAGE_PROTECTION_SE,
+            freemapper_adapters_se::kinds::WATER_PROTECTION_AREA_SE,
+            freemapper_adapters_se::kinds::INTERIM_BAN_SE,
         ] {
             let found = notes(MapKind::Forest, &polish(vec![], vec![swedish_object(kind)]));
             assert_eq!(keys(&found), [hint_key::PROTECTED_AREAS_SE], "{kind:?}");
@@ -4633,7 +4642,7 @@ mod tests {
             &polish(
                 vec![],
                 vec![
-                    swedish_object(ProtectedObjectKind::NatureReserveSe),
+                    swedish_object(freemapper_adapters_se::kinds::NATURE_RESERVE_SE),
                     swedish_monuments(&["Möjlig fornlämning"]),
                 ],
             ),
@@ -4705,13 +4714,13 @@ mod tests {
     #[test]
     fn every_swiss_kind_brings_the_hint_on_protected_areas() {
         for kind in [
-            ProtectedObjectKind::NationalParkCh,
-            ProtectedObjectKind::NatureParkCh,
-            ProtectedObjectKind::FederalInventoryCh,
-            ProtectedObjectKind::GameReserveCh,
-            ProtectedObjectKind::ForestReserveCh,
-            ProtectedObjectKind::EmeraldSiteCh,
-            ProtectedObjectKind::WildlifeQuietZoneCh,
+            freemapper_adapters_ch::kinds::NATIONAL_PARK_CH,
+            freemapper_adapters_ch::kinds::NATURE_PARK_CH,
+            freemapper_adapters_ch::kinds::FEDERAL_INVENTORY_CH,
+            freemapper_adapters_ch::kinds::GAME_RESERVE_CH,
+            freemapper_adapters_ch::kinds::FOREST_RESERVE_CH,
+            freemapper_adapters_ch::kinds::EMERALD_SITE_CH,
+            freemapper_adapters_ch::kinds::WILDLIFE_QUIET_ZONE_CH,
         ] {
             // On a sprint map with OSM read and no forest, only the protected areas count.
             let found = notes(MapKind::Sprint, &polish(vec![], vec![swiss_object(kind)]));
@@ -4731,7 +4740,7 @@ mod tests {
             MapKind::Forest,
             &polish(
                 vec![],
-                vec![swiss_object(ProtectedObjectKind::GameReserveCh)],
+                vec![swiss_object(freemapper_adapters_ch::kinds::GAME_RESERVE_CH)],
             ),
         );
         assert_eq!(
@@ -4795,14 +4804,14 @@ mod tests {
     #[test]
     fn every_austrian_kind_brings_the_hint_on_protected_areas() {
         for kind in [
-            ProtectedObjectKind::NationalParkAt,
-            ProtectedObjectKind::NatureReserveAt,
-            ProtectedObjectKind::EuropeanProtectedAreaAt,
-            ProtectedObjectKind::LandscapeProtectionAt,
-            ProtectedObjectKind::ProtectedLandscapePartAt,
-            ProtectedObjectKind::NatureParkAt,
-            ProtectedObjectKind::BiosphereReserveAt,
-            ProtectedObjectKind::OtherProtectedAreaAt,
+            freemapper_adapters_at::kinds::NATIONAL_PARK_AT,
+            freemapper_adapters_at::kinds::NATURE_RESERVE_AT,
+            freemapper_adapters_at::kinds::EUROPEAN_PROTECTED_AREA_AT,
+            freemapper_adapters_at::kinds::LANDSCAPE_PROTECTION_AT,
+            freemapper_adapters_at::kinds::PROTECTED_LANDSCAPE_PART_AT,
+            freemapper_adapters_at::kinds::NATURE_PARK_AT,
+            freemapper_adapters_at::kinds::BIOSPHERE_RESERVE_AT,
+            freemapper_adapters_at::kinds::OTHER_PROTECTED_AREA_AT,
         ] {
             let found = notes(
                 MapKind::Forest,
@@ -4882,7 +4891,7 @@ mod tests {
     fn northern_ireland_brings_its_hints_on_sites_forest_and_monuments() {
         let site = || {
             polish_object(
-                ProtectedObjectKind::AreaOfSpecialScientificInterest,
+                freemapper_adapters_ni::kinds::AREA_OF_SPECIAL_SCIENTIFIC_INTEREST,
                 "Belvoir Park",
                 square(13.0, 52.0, 13.1, 52.1),
             )
@@ -4965,15 +4974,15 @@ mod tests {
     #[test]
     fn every_french_protection_brings_the_hint_on_protected_areas() {
         for kind in [
-            ProtectedObjectKind::NationalParkFr,
-            ProtectedObjectKind::NationalNatureReserveFr,
-            ProtectedObjectKind::RegionalNatureReserveFr,
-            ProtectedObjectKind::Natura2000HabitatsFr,
-            ProtectedObjectKind::Natura2000BirdsFr,
-            ProtectedObjectKind::BiotopeOrderFr,
-            ProtectedObjectKind::RegionalNatureParkFr,
-            ProtectedObjectKind::CoastalConservatoryFr,
-            ProtectedObjectKind::BiologicalReserveFr,
+            freemapper_adapters_fr::kinds::NATIONAL_PARK_FR,
+            freemapper_adapters_fr::kinds::NATIONAL_NATURE_RESERVE_FR,
+            freemapper_adapters_fr::kinds::REGIONAL_NATURE_RESERVE_FR,
+            freemapper_adapters_fr::kinds::NATURA2000_HABITATS_FR,
+            freemapper_adapters_fr::kinds::NATURA2000_BIRDS_FR,
+            freemapper_adapters_fr::kinds::BIOTOPE_ORDER_FR,
+            freemapper_adapters_fr::kinds::REGIONAL_NATURE_PARK_FR,
+            freemapper_adapters_fr::kinds::COASTAL_CONSERVATORY_FR,
+            freemapper_adapters_fr::kinds::BIOLOGICAL_RESERVE_FR,
         ] {
             let found = notes(MapKind::Sprint, &polish(vec![], vec![french_object(kind)]));
             assert_eq!(
@@ -4988,8 +4997,8 @@ mod tests {
     #[test]
     fn a_znieff_alone_brings_no_hint() {
         for kind in [
-            ProtectedObjectKind::Znieff1Fr,
-            ProtectedObjectKind::Znieff2Fr,
+            freemapper_adapters_fr::kinds::ZNIEFF1_FR,
+            freemapper_adapters_fr::kinds::ZNIEFF2_FR,
         ] {
             let found = notes(MapKind::Sprint, &polish(vec![], vec![french_object(kind)]));
             assert_eq!(keys(&found), [hint_key::MONUMENTS_FR], "{kind:?}");
@@ -5005,8 +5014,8 @@ mod tests {
     #[test]
     fn a_french_forest_brings_its_hint_with_the_public_forest_where_there_is_one() {
         for kind in [
-            ProtectedObjectKind::StateForestFr,
-            ProtectedObjectKind::PublicForestFr,
+            freemapper_adapters_fr::kinds::STATE_FOREST_FR,
+            freemapper_adapters_fr::kinds::PUBLIC_FOREST_FR,
         ] {
             let found = notes(MapKind::Sprint, &polish(vec![], vec![french_object(kind)]));
             assert_eq!(
@@ -5031,8 +5040,8 @@ mod tests {
             &polish(
                 vec![],
                 vec![
-                    french_object(ProtectedObjectKind::Natura2000BirdsFr),
-                    french_object(ProtectedObjectKind::StateForestFr),
+                    french_object(freemapper_adapters_fr::kinds::NATURA2000_BIRDS_FR),
+                    french_object(freemapper_adapters_fr::kinds::STATE_FOREST_FR),
                 ],
             ),
         );
@@ -5167,7 +5176,7 @@ mod tests {
             "mst-natura2000",
             PermitSection::ProtectedObjects,
             vec![polish_object(
-                ProtectedObjectKind::Natura2000Dk,
+                freemapper_adapters_dk::kinds::NATURA2000_DK,
                 "Vestamager",
                 square(13.0, 52.0, 13.1, 52.1),
             )],
@@ -5236,7 +5245,7 @@ mod tests {
     #[test]
     fn a_norwegian_map_area_gets_only_what_applies() {
         let area = norwegian_input(vec![polish_object(
-            ProtectedObjectKind::ProtectedAreaNo,
+            freemapper_adapters_no::kinds::PROTECTED_AREA_NO,
             "Maridalen (landskapsvernområde)",
             square(13.0, 52.0, 13.1, 52.1),
         )]);
@@ -5310,7 +5319,7 @@ mod tests {
             "pat-natura",
             PermitSection::ProtectedObjects,
             vec![polish_object(
-                ProtectedObjectKind::ParkTn,
+                freemapper_adapters_it::kinds::PARK_TN,
                 "Adamello Brenta",
                 square(13.0, 52.0, 13.1, 52.1),
             )],
@@ -5355,7 +5364,7 @@ mod tests {
             "eelis-kaitsealad",
             PermitSection::ProtectedObjects,
             vec![polish_object(
-                ProtectedObjectKind::Natura2000Ee,
+                freemapper_adapters_ee::kinds::NATURA2000_EE,
                 "Ahja jõe ürgoru",
                 square(13.0, 52.0, 13.1, 52.1),
             )],
@@ -5404,7 +5413,7 @@ mod tests {
             "syke-suojelualueet",
             PermitSection::ProtectedObjects,
             vec![polish_object(
-                ProtectedObjectKind::Natura2000Fi,
+                freemapper_adapters_fi::kinds::NATURA2000_FI,
                 "Nuuksio",
                 square(13.0, 52.0, 13.1, 52.1),
             )],
@@ -5486,7 +5495,7 @@ mod tests {
             "vl-natuur",
             PermitSection::ProtectedObjects,
             vec![polish_object(
-                ProtectedObjectKind::Natura2000Be,
+                freemapper_adapters_be::kinds::NATURA2000_BE,
                 "Zwin",
                 square(13.0, 52.0, 13.1, 52.1),
             )],
@@ -5546,7 +5555,7 @@ mod tests {
             "rvo-natura2000",
             PermitSection::ProtectedObjects,
             vec![polish_object(
-                ProtectedObjectKind::Natura2000Nl,
+                freemapper_adapters_nl::kinds::NATURA2000_NL,
                 "Oostelijke Vechtplassen",
                 square(13.0, 52.0, 13.1, 52.1),
             )],

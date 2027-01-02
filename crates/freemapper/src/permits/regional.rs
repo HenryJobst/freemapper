@@ -558,21 +558,14 @@ fn one_adapter(
             .iter()
             .flatten()
             .any(|o| o.kind.needs_nature_authority()),
-        public_forest: protected_objects.iter().flatten().any(|o| {
-            matches!(
-                o.kind,
-                ProtectedObjectKind::StateForestFr | ProtectedObjectKind::PublicForestFr
-            )
-        }),
-        gmina_nature_forms: protected_objects.iter().flatten().any(|o| {
-            matches!(
-                o.kind,
-                ProtectedObjectKind::NaturalMonumentPl
-                    | ProtectedObjectKind::EcologicalSite
-                    | ProtectedObjectKind::LandscapeComplex
-                    | ProtectedObjectKind::DocumentationSite
-            )
-        }),
+        public_forest: protected_objects
+            .iter()
+            .flatten()
+            .any(|o| o.kind.is_public_forest()),
+        gmina_nature_forms: protected_objects
+            .iter()
+            .flatten()
+            .any(|o| o.kind.is_gmina_form()),
         municipalities: municipalities(admin_units.iter().flatten()),
         register_monuments: register_monuments.as_ref().map_or(0, |m| m.total),
         register_archaeology: register_archaeology.as_ref().map_or(0, |m| m.total),

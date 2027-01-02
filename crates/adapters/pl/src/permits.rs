@@ -110,57 +110,53 @@ const GDOS_LAYERS: [(&str, &str, ProtectedObjectKind); 11] = [
     (
         "parki-narodowe",
         "GDOS:ParkiNarodowe",
-        ProtectedObjectKind::NationalPark,
+        crate::kinds::NATIONAL_PARK,
     ),
     (
         "parki-krajobrazowe",
         "GDOS:ParkiKrajobrazowe",
-        ProtectedObjectKind::LandscapePark,
+        crate::kinds::LANDSCAPE_PARK,
     ),
-    (
-        "rezerwaty",
-        "GDOS:Rezerwaty",
-        ProtectedObjectKind::NatureReserve,
-    ),
+    ("rezerwaty", "GDOS:Rezerwaty", crate::kinds::NATURE_RESERVE),
     (
         "obszary-chronionego-krajobrazu",
         "GDOS:ObszaryChronionegoKrajobrazu",
-        ProtectedObjectKind::ProtectedLandscapeArea,
+        crate::kinds::PROTECTED_LANDSCAPE_AREA,
     ),
     (
         "natura2000-ptaki",
         "GDOS:ObszarySpecjalnejOchrony",
-        ProtectedObjectKind::Natura2000Birds,
+        crate::kinds::NATURA2000_BIRDS,
     ),
     (
         "natura2000-siedliska",
         "GDOS:SpecjalneObszaryOchrony",
-        ProtectedObjectKind::Natura2000Habitats,
+        crate::kinds::NATURA2000_HABITATS,
     ),
     (
         "pomniki-powierzchniowe",
         "GDOS:PomnikiPrzyrodyPowierzchniowe",
-        ProtectedObjectKind::NaturalMonumentPl,
+        crate::kinds::NATURAL_MONUMENT_PL,
     ),
     (
         "pomniki-punktowe",
         "GDOS:PomnikiPrzyrodyPunktowe",
-        ProtectedObjectKind::NaturalMonumentPl,
+        crate::kinds::NATURAL_MONUMENT_PL,
     ),
     (
         "uzytki-ekologiczne",
         "GDOS:UzytkiEkologiczne",
-        ProtectedObjectKind::EcologicalSite,
+        crate::kinds::ECOLOGICAL_SITE,
     ),
     (
         "zespoly-przyrodniczo-krajobrazowe",
         "GDOS:ZespolyPrzyrodniczoKrajobrazowe",
-        ProtectedObjectKind::LandscapeComplex,
+        crate::kinds::LANDSCAPE_COMPLEX,
     ),
     (
         "stanowiska-dokumentacyjne",
         "GDOS:StanowiskaDokumentacyjne",
-        ProtectedObjectKind::DocumentationSite,
+        crate::kinds::DOCUMENTATION_SITE,
     ),
 ];
 
@@ -408,12 +404,10 @@ fn is_buffer_zone(name: &str) -> bool {
 
 /// The kind of a feature: the layer's, except for the buffer zone of a park.
 fn object_kind(kind: ProtectedObjectKind, feature: &Value) -> ProtectedObjectKind {
-    let buffer = matches!(
-        kind,
-        ProtectedObjectKind::NationalPark | ProtectedObjectKind::LandscapePark
-    ) && property(feature, "nazwa").is_some_and(|name| is_buffer_zone(&name));
+    let buffer = [crate::kinds::NATIONAL_PARK, crate::kinds::LANDSCAPE_PARK].contains(&kind)
+        && property(feature, "nazwa").is_some_and(|name| is_buffer_zone(&name));
     if buffer {
-        ProtectedObjectKind::ParkBufferZone
+        crate::kinds::PARK_BUFFER_ZONE
     } else {
         kind
     }
@@ -423,7 +417,7 @@ fn object_kind(kind: ProtectedObjectKind, feature: &Value) -> ProtectedObjectKin
 /// (`Lipa drobnolistna - Tilia cordata`), as the German sources do for a tree.
 fn object_name(kind: ProtectedObjectKind, feature: &Value) -> Option<String> {
     property(feature, "nazwa").or_else(|| {
-        (kind == ProtectedObjectKind::NaturalMonumentPl)
+        (kind == crate::kinds::NATURAL_MONUMENT_PL)
             .then(|| property(feature, "gatunek"))
             .flatten()
     })
@@ -1401,24 +1395,21 @@ mod tests {
     fn each_layer_of_the_gdos_gives_its_kind_and_the_name_of_the_data() {
         let source = gdos();
         let expected = [
-            ("rezerwaty", ProtectedObjectKind::NatureReserve),
+            ("rezerwaty", crate::kinds::NATURE_RESERVE),
             (
                 "obszary-chronionego-krajobrazu",
-                ProtectedObjectKind::ProtectedLandscapeArea,
+                crate::kinds::PROTECTED_LANDSCAPE_AREA,
             ),
-            ("natura2000-ptaki", ProtectedObjectKind::Natura2000Birds),
-            (
-                "natura2000-siedliska",
-                ProtectedObjectKind::Natura2000Habitats,
-            ),
-            ("uzytki-ekologiczne", ProtectedObjectKind::EcologicalSite),
+            ("natura2000-ptaki", crate::kinds::NATURA2000_BIRDS),
+            ("natura2000-siedliska", crate::kinds::NATURA2000_HABITATS),
+            ("uzytki-ekologiczne", crate::kinds::ECOLOGICAL_SITE),
             (
                 "zespoly-przyrodniczo-krajobrazowe",
-                ProtectedObjectKind::LandscapeComplex,
+                crate::kinds::LANDSCAPE_COMPLEX,
             ),
             (
                 "stanowiska-dokumentacyjne",
-                ProtectedObjectKind::DocumentationSite,
+                crate::kinds::DOCUMENTATION_SITE,
             ),
         ];
         for (layer, kind) in expected {
@@ -1455,15 +1446,9 @@ mod tests {
             "parki-krajobrazowe",
             &[park("Mazowiecki Park Krajobrazowy")],
         );
-        assert_eq!(
-            unwrap_object(&found[0]).0,
-            ProtectedObjectKind::LandscapePark
-        );
+        assert_eq!(unwrap_object(&found[0]).0, crate::kinds::LANDSCAPE_PARK);
         let found = gdos().findings("parki-narodowe", &[park("Kampinoski Park Narodowy")]);
-        assert_eq!(
-            unwrap_object(&found[0]).0,
-            ProtectedObjectKind::NationalPark
-        );
+        assert_eq!(unwrap_object(&found[0]).0, crate::kinds::NATIONAL_PARK);
     }
 
     /// The buffer zone of a park is a feature named "… - otulina": its own kind.
@@ -1478,11 +1463,11 @@ mod tests {
             kinds,
             [
                 (
-                    ProtectedObjectKind::NationalPark,
+                    crate::kinds::NATIONAL_PARK,
                     "Roztoczański Park Narodowy".to_string()
                 ),
                 (
-                    ProtectedObjectKind::ParkBufferZone,
+                    crate::kinds::PARK_BUFFER_ZONE,
                     "Kampinoski Park Narodowy - otulina".to_string()
                 ),
             ]
@@ -1491,7 +1476,7 @@ mod tests {
         assert!(
             found
                 .iter()
-                .all(|f| unwrap_object(f).0 == ProtectedObjectKind::ParkBufferZone)
+                .all(|f| unwrap_object(f).0 == crate::kinds::PARK_BUFFER_ZONE)
         );
     }
 
@@ -1503,12 +1488,12 @@ mod tests {
         assert_eq!(points.len(), 2);
         assert_eq!(
             unwrap_object(&points[0]),
-            (ProtectedObjectKind::NaturalMonumentPl, Some("Wojtek"))
+            (crate::kinds::NATURAL_MONUMENT_PL, Some("Wojtek"))
         );
         assert_eq!(
             unwrap_object(&points[1]),
             (
-                ProtectedObjectKind::NaturalMonumentPl,
+                crate::kinds::NATURAL_MONUMENT_PL,
                 Some("Lipa drobnolistna - Tilia cordata")
             )
         );
