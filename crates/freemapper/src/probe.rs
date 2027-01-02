@@ -153,6 +153,7 @@ pub fn builtin_targets() -> (Vec<Target>, Vec<String>) {
     let mut manifests = freemapper_adapters_de::states::manifest_texts();
     manifests.push(freemapper_adapters_gb::SOURCES_TOML);
     manifests.push(freemapper_adapters_ni::SOURCES_TOML);
+    manifests.push(freemapper_adapters_se::MANIFEST);
     let (mut targets, mut hosts) = targets(&manifests);
     let registry = crate::adapters::builtin();
     for adapter in registry.adapters() {
@@ -226,7 +227,18 @@ fn collect_urls(place: &str, value: &toml::Value, urls: &mut Vec<(String, String
 
 /// Asks every target once, within the hosts `hosts` and in the order given.
 pub fn probe(fetcher: &dyn Fetcher, targets: &[Target], hosts: &[String]) -> Vec<Outcome> {
-    let policy = UrlPolicy::new(hosts.iter().map(String::as_str));
+    let policy = UrlPolicy::new(hosts.iter().map(String::as_str)).map(|policy| {
+        // A service on a port of its own (the STAC catalogue of the DGT of Portugal).
+        targets
+            .iter()
+            .fold(policy, |policy, t| match port_of(&t.url) {
+                Some(port) => policy
+                    .clone()
+                    .with_port(&host_of(&t.url), port)
+                    .unwrap_or(policy),
+                None => policy,
+            })
+    });
     let bound = policy.as_ref().ok().map(|p| PolicyFetcher::new(fetcher, p));
     let fetcher: &dyn Fetcher = match &bound {
         Some(bound) => bound,
@@ -425,10 +437,19 @@ fn no_connection(message: &str) -> bool {
 
 fn host_of(url: &str) -> String {
     url.trim_start_matches("https://")
-        .split(['/', '?'])
+        .split(['/', '?', ':'])
         .next()
         .unwrap_or_default()
         .to_string()
+}
+
+/// The port an address names, when it names one.
+fn port_of(url: &str) -> Option<u16> {
+    let authority = url
+        .trim_start_matches("https://")
+        .split(['/', '?'])
+        .next()?;
+    authority.rsplit_once(':')?.1.parse().ok()
 }
 
 /// The result as JSON: `{"results": [{url, host, adapters, status, detail, millis}]}`.
@@ -782,13 +803,15 @@ url = "https://a.example.org/las"
     fn the_addresses_an_adapter_declares_are_probed_on_its_hosts() {
         let (targets, hosts) = builtin_targets();
         let registry = crate::adapters::builtin();
-        for id in ["denmark", "finland", "netherlands", "norway"] {
-            let adapter = registry
-                .adapters()
-                .find(|a| a.info().id.as_str() == id)
-                .unwrap();
-            assert!(!adapter.endpoints().is_empty(), "{id}");
-            let policy = adapter.policy().unwrap();
+        for adapter in registry.adapters() {
+            let id = adapter.info().id.as_str();
+            // The rest state their addresses in a manifest.
+            let manifest = freemapper_adapters_de::states::State::ALL
+                .iter()
+                .any(|s| s.id() == id)
+                || ["greatbritain", "northernireland"].contains(&id);
+            assert_eq!(adapter.endpoints().is_empty(), manifest, "{id}");
+            let policy = adapter.policy();
             for endpoint in adapter.endpoints() {
                 let target = targets
                     .iter()
@@ -797,7 +820,7 @@ url = "https://a.example.org/las"
                 assert_eq!(target.kind, Some(endpoint.kind), "{}", endpoint.url);
                 assert!(target.places.iter().any(|p| p == endpoint.name));
                 let host = host_of(endpoint.url);
-                assert!(policy.hosts().any(|h| h == host), "{id}: {host}");
+                assert!(policy.is_none_or(|p| p.allows_host(&host)), "{id}: {host}");
                 assert!(hosts.contains(&host), "{id}: {host}");
             }
         }

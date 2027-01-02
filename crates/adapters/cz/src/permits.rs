@@ -46,18 +46,18 @@ pub const RUIAN_CREDIT: &str = "© ČÚZK (CC BY 4.0)";
 pub const NPU_CREDIT: &str = "© Národní památkový ústav (CC BY-SA 4.0)";
 
 /// The map services of the AOPK.
-const AOPK_PROTECTION: &str =
+pub(crate) const AOPK_PROTECTION: &str =
     "https://gis.nature.cz/arcgis/rest/services/UzemniOchrana/ChranUzemi/MapServer";
-const AOPK_NATURA: &str =
+pub(crate) const AOPK_NATURA: &str =
     "https://gis.nature.cz/arcgis/rest/services/UzemniOchrana/Natura2000/MapServer";
-const AOPK_TREES: &str =
+pub(crate) const AOPK_TREES: &str =
     "https://gis.nature.cz/arcgis/rest/services/PamatneStromy/PamatneStromy/MapServer";
 
 /// RÚIAN, as [`crate::cadastre::RUIAN`].
 const RUIAN: &str = crate::cadastre::RUIAN;
 
 /// The INSPIRE service of the protected sites of the NPÚ (layer 0: monuments and areas).
-const NPU_SITES: &str =
+pub(crate) const NPU_SITES: &str =
     "https://geoportal.npu.cz/arcgis/rest/services/INSPIRE/ProtectedSites/MapServer";
 
 /// Features asked for per page; the services answer 1000 to 2000.

@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
+use freemapper_adapter_api::endpoints::{Endpoint, EndpointKind};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::hints::HintRules;
 use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, RegionInfo};
@@ -95,6 +96,25 @@ impl Estonia {
     }
 }
 
+/// What the adapter asks, for the service check.
+const ENDPOINTS: [Endpoint; 3] = [
+    Endpoint {
+        name: "buildings",
+        url: crate::cadastre::WFS,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "permits",
+        url: crate::permits::WFS,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "sheets",
+        url: crate::sheets::PORTAL,
+        kind: EndpointKind::Api,
+    },
+];
+
 impl RegionAdapter for Estonia {
     fn info(&self) -> &RegionInfo {
         &self.shell.info
@@ -102,6 +122,10 @@ impl RegionAdapter for Estonia {
 
     fn declared(&self) -> Option<&Declared> {
         Some(&self.shell.declared)
+    }
+
+    fn endpoints(&self) -> &[Endpoint] {
+        &ENDPOINTS
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {

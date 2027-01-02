@@ -34,7 +34,7 @@ pub const NATURVARDSVERKET_HOST: &str = "geodata.naturvardsverket.se";
 pub const CREDIT: &str = "Källa: Naturvårdsverket (CC0)";
 
 /// The WFS of the register.
-const WFS: &str = "https://geodata.naturvardsverket.se/naturvardsregistret/wfs";
+pub(crate) const WFS: &str = "https://geodata.naturvardsverket.se/naturvardsregistret/wfs";
 
 /// The feature type of the areas. The type of the points (`SkyddadePunkter`) holds no feature.
 const TYPE_NAME: &str = "Naturvardsregistret_WFS:SkyddadeOmraden";

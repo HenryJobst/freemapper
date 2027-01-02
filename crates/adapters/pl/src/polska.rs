@@ -16,6 +16,7 @@ use std::sync::Arc;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::{AlkisPart, AlkisSource, FetchArea};
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
+use freemapper_adapter_api::endpoints::{Endpoint, EndpointKind};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, Remedy};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
@@ -245,6 +246,60 @@ impl Polska {
     }
 }
 
+/// What the adapter asks, for the service check.
+const ENDPOINTS: [Endpoint; 10] = [
+    Endpoint {
+        name: "orthophoto.index",
+        url: "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WFS/Skorowidze",
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "terrain.index",
+        url: "https://mapy.geoportal.gov.pl/wss/service/PZGIK/NumerycznyModelTerenuEVRF2007/WFS/Skorowidze",
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "surface.index",
+        url: "https://mapy.geoportal.gov.pl/wss/service/PZGIK/NumerycznyModelPokryciaTerenuEVRF2007/WFS/Skorowidze",
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "buildings.bdot10k",
+        url: crate::bdot10k::INDEX_ENDPOINT,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "buildings.egib",
+        url: crate::egib::ENDPOINT,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "permits.nature",
+        url: crate::permits::GDOS_WFS,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "permits.units",
+        url: crate::permits::PRG_WFS,
+        kind: EndpointKind::Wfs,
+    },
+    Endpoint {
+        name: "permits.monuments",
+        url: crate::permits::NID_WMS,
+        kind: EndpointKind::Wms,
+    },
+    Endpoint {
+        name: "permits.archaeology",
+        url: crate::permits::NID_ARCHAEOLOGY_WMS,
+        kind: EndpointKind::Wms,
+    },
+    Endpoint {
+        name: "permits.history",
+        url: crate::permits::NID_HISTORY_WFS,
+        kind: EndpointKind::Wfs,
+    },
+];
+
 impl RegionAdapter for Polska {
     fn info(&self) -> &RegionInfo {
         &self.info
@@ -252,6 +307,10 @@ impl RegionAdapter for Polska {
 
     fn declared(&self) -> Option<&Declared> {
         Some(&self.declared)
+    }
+
+    fn endpoints(&self) -> &[Endpoint] {
+        &ENDPOINTS
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {

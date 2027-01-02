@@ -31,7 +31,7 @@ pub const PERMITS_HOST: &str = "api3.geo.admin.ch";
 pub const CREDIT: &str = "Quelle: Bundesamt für Umwelt BAFU";
 
 /// The identify service of the federal geoportal.
-const IDENTIFY: &str = "https://api3.geo.admin.ch/rest/services/api/MapServer/identify";
+pub(crate) const IDENTIFY: &str = "https://api3.geo.admin.ch/rest/services/api/MapServer/identify";
 
 /// The features the service gives per answer at most; an answer of this size may be cut off.
 const PAGE: usize = 200;

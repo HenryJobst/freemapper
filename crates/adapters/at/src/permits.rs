@@ -36,7 +36,7 @@ pub const CREDIT: &str =
     "© Umweltbundesamt, Zusammenstellung der INSPIRE-Dienste der Länder (CC BY 4.0)";
 
 /// The WFS of the collection of April 2025.
-const WFS: &str =
+pub(crate) const WFS: &str =
     "https://dservices7.arcgis.com/JhrnFQUbVgiJfOG5/arcgis/services/SG_AT_2025_v_April/WFSServer";
 
 /// The namespace of the feature types of the service.

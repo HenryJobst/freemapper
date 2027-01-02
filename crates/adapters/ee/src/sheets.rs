@@ -9,7 +9,8 @@ use freemapper_georef::crs::BoundingBox;
 /// The host of the files.
 pub const PORTAL_HOST: &str = "geoportaal.maaruum.ee";
 
-const PORTAL: &str = "https://geoportaal.maaruum.ee/index.php?lang_id=2&plugin_act=otsing";
+pub(crate) const PORTAL: &str =
+    "https://geoportaal.maaruum.ee/index.php?lang_id=2&plugin_act=otsing";
 
 /// A product of the geoportal: its page and its data type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

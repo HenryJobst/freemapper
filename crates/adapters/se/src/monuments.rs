@@ -40,7 +40,7 @@ pub const RAA_HOST: &str = "pub.raa.se";
 pub const CREDIT: &str = "Källa: Riksantikvarieämbetet (Public Domain)";
 
 /// The folder of the municipality files.
-const FOLDER: &str = "https://pub.raa.se/nedladdning/datauttag/lamningar_v1/kommun/";
+pub(crate) const FOLDER: &str = "https://pub.raa.se/nedladdning/datauttag/lamningar_v1/kommun/";
 
 /// The start of the name of a municipality file.
 const FILE_PREFIX: &str = "lämningar_kommun_";

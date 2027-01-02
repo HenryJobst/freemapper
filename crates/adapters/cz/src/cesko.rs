@@ -16,6 +16,7 @@ use std::collections::BTreeMap;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
+use freemapper_adapter_api::endpoints::{Endpoint, EndpointKind};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::hints::HintRules;
 use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, PreviewInfo, RegionInfo};
@@ -113,6 +114,55 @@ impl Cesko {
     }
 }
 
+/// What the adapter asks, for the service check.
+const ENDPOINTS: [Endpoint; 9] = [
+    Endpoint {
+        name: "buildings",
+        url: crate::cadastre::RUIAN,
+        kind: EndpointKind::Api,
+    },
+    Endpoint {
+        name: "topography",
+        url: crate::cadastre::ZABAGED,
+        kind: EndpointKind::Api,
+    },
+    Endpoint {
+        name: "permits.protection",
+        url: crate::permits::AOPK_PROTECTION,
+        kind: EndpointKind::Api,
+    },
+    Endpoint {
+        name: "permits.natura2000",
+        url: crate::permits::AOPK_NATURA,
+        kind: EndpointKind::Api,
+    },
+    Endpoint {
+        name: "permits.trees",
+        url: crate::permits::AOPK_TREES,
+        kind: EndpointKind::Api,
+    },
+    Endpoint {
+        name: "permits.heritage",
+        url: crate::permits::NPU_SITES,
+        kind: EndpointKind::Api,
+    },
+    Endpoint {
+        name: "terrain",
+        url: crate::rasters::DMR5G,
+        kind: EndpointKind::Api,
+    },
+    Endpoint {
+        name: "surface",
+        url: crate::rasters::DMP1G,
+        kind: EndpointKind::Api,
+    },
+    Endpoint {
+        name: "orthophoto",
+        url: "https://ags.cuzk.gov.cz/arcgis1/services/ORTOFOTO/MapServer/WMSServer",
+        kind: EndpointKind::Wms,
+    },
+];
+
 impl RegionAdapter for Cesko {
     fn info(&self) -> &RegionInfo {
         &self.shell.info
@@ -120,6 +170,10 @@ impl RegionAdapter for Cesko {
 
     fn declared(&self) -> Option<&Declared> {
         Some(&self.shell.declared)
+    }
+
+    fn endpoints(&self) -> &[Endpoint] {
+        &ENDPOINTS
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {

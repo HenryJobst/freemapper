@@ -32,18 +32,18 @@ pub const TIROL_HOST: &str = "dservices3.arcgis.com";
 pub const WIEN_HOST: &str = "data.wien.gv.at";
 
 /// The WFS 2.0 of the roofs of Tirol.
-const TIROL_WFS: &str =
+pub(crate) const TIROL_WFS: &str =
     "https://dservices3.arcgis.com/hG7UfxX49PQ8XkXh/arcgis/services/Gebaeude/WFSServer";
 
 /// The WFS 1.1 of Vienna and its layer of the multi-purpose map.
-const WIEN_WFS: &str = "https://data.wien.gv.at/daten/geo";
+pub(crate) const WIEN_WFS: &str = "https://data.wien.gv.at/daten/geo";
 
 /// The `LAYER` of a building in the multi-purpose map of Vienna (it also holds canopies, passages
 /// and kiosks, which are no buildings here).
 const WIEN_BUILDING: &str = "Gebäude";
 
 /// The WMS of the BEV (GeoServer) and its layer of the building areas of the DLM.
-const BEV_WMS: &str = "https://data.bev.gv.at/geoserver/BEVdataDLM/wms";
+pub(crate) const BEV_WMS: &str = "https://data.bev.gv.at/geoserver/BEVdataDLM/wms";
 const BEV_LAYER: &str = "BWK_8100_BAUWERK_F";
 
 /// The side of a window asked of the BEV (metres): an answer of a city window is a few MB.

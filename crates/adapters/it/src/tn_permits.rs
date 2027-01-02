@@ -31,10 +31,10 @@ use serde_json::Value;
 pub const CREDIT: &str = "Provincia autonoma di Trento (CC BY 4.0)";
 
 /// The zips of the province's catalogue, one per data set.
-const ZIPS: &str = "https://siatservices.provincia.tn.it/idt/vector/p_TN_";
+pub(crate) const ZIPS: &str = "https://siatservices.provincia.tn.it/idt/vector/p_TN_";
 
 /// The public GeoServer.
-const WFS: &str = "https://siat.provincia.tn.it/geoserver/wfs";
+pub(crate) const WFS: &str = "https://siat.provincia.tn.it/geoserver/wfs";
 
 /// The municipalities.
 const UNITS_LAYER: &str = "stem:ammcom";

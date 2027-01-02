@@ -17,7 +17,8 @@ use freemapper_sources::raster::Raster;
 use crate::rasters::{box_in_crs, boxes_intersect};
 
 pub(crate) const HOST: &str = "centrodedescargas.cnig.es";
-const FILES: &str = "https://centrodedescargas.cnig.es/CentroDescargas/archivosTotalesSerieVisor";
+pub(crate) const FILES: &str =
+    "https://centrodedescargas.cnig.es/CentroDescargas/archivosTotalesSerieVisor";
 /// The folder in the project that 0.36.0 and 0.37.0 also named; files there still serve.
 const FORMER_DIR: &str = "data/second-coverage";
 /// The list those versions wrote beside `terrain-tiles.md`.

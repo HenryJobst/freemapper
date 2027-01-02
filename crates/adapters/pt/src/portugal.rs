@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
+use freemapper_adapter_api::endpoints::{Endpoint, EndpointKind};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, PreviewInfo, RegionInfo};
 use freemapper_adapter_api::policy::UrlPolicy;
@@ -107,6 +108,30 @@ impl Portugal {
     }
 }
 
+/// What the adapter asks, for the service check.
+const ENDPOINTS: [Endpoint; 4] = [
+    Endpoint {
+        name: "land_cover",
+        url: crate::cos::COS_URL,
+        kind: EndpointKind::Wms,
+    },
+    Endpoint {
+        name: "orthophoto",
+        url: crate::orthophoto::WMS_URL,
+        kind: EndpointKind::Wms,
+    },
+    Endpoint {
+        name: "terrain.index",
+        url: crate::tiles::STAC_URL,
+        kind: EndpointKind::Api,
+    },
+    Endpoint {
+        name: "terrain.pages",
+        url: crate::tiles::PAGE_URL,
+        kind: EndpointKind::Api,
+    },
+];
+
 impl RegionAdapter for Portugal {
     fn info(&self) -> &RegionInfo {
         &self.shell.info
@@ -114,6 +139,10 @@ impl RegionAdapter for Portugal {
 
     fn declared(&self) -> Option<&Declared> {
         Some(&self.shell.declared)
+    }
+
+    fn endpoints(&self) -> &[Endpoint] {
+        &ENDPOINTS
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {
