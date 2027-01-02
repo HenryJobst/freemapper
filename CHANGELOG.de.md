@@ -23,6 +23,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- Intern: Ein Länderadapter schreibt jetzt auch die Genehmigungshinweise seines Landes selbst (ADR 0341). Die Hinweise bleiben gleich.
 - Intern: Ein Länderadapter bringt jetzt seine Namen, den Namen seines Katasters und seine Meldungen selbst mit; eine neue Warnung eines Adapters ändert den gemeinsamen Vertrag nicht mehr (ADR 0339). Keine Karte und keine Meldung ändert sich.
 - Intern: Eine Karte kann jetzt im neuseeländischen Gitter NZTM2000 (EPSG:2193) entstehen, belegt durch einen Test mit eigenem Adapter. Eine Region in Neuseeland hat das Programm noch nicht. Keine andere Karte ändert sich (#637, ADR 0340).
 - Die beiden Badges für GitHub Sponsors und Ko-fi in der README sind jetzt einer: „Unterstützen: GitHub Sponsors · Ko-fi“.

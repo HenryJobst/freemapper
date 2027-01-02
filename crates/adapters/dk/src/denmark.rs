@@ -19,6 +19,7 @@ use freemapper_adapter_api::credit::{CreditLine, UsedSources};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::AdapterError;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
+use freemapper_adapter_api::hints::HintRules;
 use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, RegionInfo};
 use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::policy::UrlPolicy;
@@ -135,6 +136,10 @@ impl RegionAdapter for Denmark {
     }
 
     /// The Natura 2000 areas and the protected ancient monuments (ADR 0273).
+    fn hint_rules(&self) -> Option<HintRules> {
+        Some(crate::hints::RULES)
+    }
+
     fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
         &self.permits
     }

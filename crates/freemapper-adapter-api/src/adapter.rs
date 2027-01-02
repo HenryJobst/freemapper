@@ -11,6 +11,7 @@ use crate::credit::{CreditLine, UsedSources};
 use crate::estimate::{EstimateArea, EstimateEnv};
 use crate::extras::{ExtraSet, NasService, RasterTemplate, TreeDataset};
 use crate::geometry::Frame;
+use crate::hints::HintRules;
 use crate::info::{Declared, RegionInfo};
 use crate::note::Note;
 use crate::permits::PermitSource;
@@ -99,6 +100,12 @@ pub trait RegionAdapter: Send + Sync {
     /// region, behind [`Self::policy`].
     fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
         &[]
+    }
+
+    /// How the permit notes advise for a map area of the region without the German national
+    /// sources (ADR 0341); `None`, as for most: the region writes no hints of its own.
+    fn hint_rules(&self) -> Option<HintRules> {
+        None
     }
 
     /// The id of the warning for a map area on the ground of the region whose project has no

@@ -17,6 +17,7 @@ use freemapper_adapter_api::auth::AuthSpec;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
 use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
+use freemapper_adapter_api::hints::HintRules;
 use freemapper_adapter_api::info::{Country, Declared, RegionInfo};
 use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::pointcloud::PointCloudBackend;
@@ -169,6 +170,10 @@ impl RegionAdapter for SwedenAdapter {
 
     /// The protected areas of the nature conservation register (ADR 0218) and the monuments of
     /// the register of the National Heritage Board (ADR 0219).
+    fn hint_rules(&self) -> Option<HintRules> {
+        Some(crate::hints::RULES)
+    }
+
     fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
         &self.permits
     }

@@ -21,6 +21,7 @@ use freemapper_adapter_api::error::{AdapterError, Remedy};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::extras::ExtraSet;
 use freemapper_adapter_api::fetch::{FetchMode, Fetcher};
+use freemapper_adapter_api::hints::HintRules;
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
 };
@@ -261,6 +262,10 @@ impl RegionAdapter for Polska {
     }
 
     /// The protected areas of the GDOŚ and the forest districts of the PRG (ADR 0175).
+    fn hint_rules(&self) -> Option<HintRules> {
+        Some(crate::hints::RULES)
+    }
+
     fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
         &self.permits
     }

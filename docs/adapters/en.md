@@ -88,6 +88,11 @@ The crate holds:
   (`cadastre_label`).
 - The backends: a `RasterBackend` for orthophoto and height models, an `AlkisSource` if there is a
   cadastre, a `PointCloudBackend` and `PermitSource`s if the country has them.
+- `src/hints.rs`, if the adapter has permit sources: what the notes advise for a map area of the country,
+  as `HintRules` that `RegionAdapter::hint_rules` returns. The rules name the country that the sources name
+  (`PermitSource::country`) and list every id they can write; the texts of those ids go into the catalogs of
+  the program (`crates/freemapper-cli/i18n/<language>/freemapper.ftl`). The program adds the operators of
+  parks and schools from OpenStreetMap itself.
 - `i18n/<language>/notes.ftl`, if the adapter has messages of its own: one file for each language of the
   program, declared once with `freemapper_adapter_api::adapter_catalog!()` in a module `messages` and
   named by each note: `note!(in crate::messages::NOTES, "warning-…")`. A test calls

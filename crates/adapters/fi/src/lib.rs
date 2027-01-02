@@ -9,6 +9,7 @@
 
 pub mod cloud;
 pub mod finland;
+pub mod hints;
 pub mod keyed;
 pub mod maastotiedot;
 pub mod permits;

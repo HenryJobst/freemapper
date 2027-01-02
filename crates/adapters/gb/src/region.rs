@@ -8,6 +8,7 @@ use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
 use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
+use freemapper_adapter_api::hints::HintRules;
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
 };
@@ -186,6 +187,10 @@ impl RegionAdapter for GreatBritain {
             ));
         }
         lines
+    }
+
+    fn hint_rules(&self) -> Option<HintRules> {
+        Some(crate::hints::RULES)
     }
 
     fn permit_sources(&self) -> &[Box<dyn PermitSource>] {

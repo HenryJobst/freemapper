@@ -20,6 +20,7 @@ use freemapper_adapter_api::credit::{CreditLine, UsedSources};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::AdapterError;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
+use freemapper_adapter_api::hints::HintRules;
 use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, RegionInfo};
 use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::pointcloud::{
@@ -178,6 +179,10 @@ impl RegionAdapter for Finland {
     }
 
     /// The protected areas of Syke and the protected heritage of Museovirasto (ADR 0279).
+    fn hint_rules(&self) -> Option<HintRules> {
+        Some(crate::hints::RULES)
+    }
+
     fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
         &self.permits
     }

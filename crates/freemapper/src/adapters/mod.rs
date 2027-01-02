@@ -723,6 +723,69 @@ mod tests {
         ),
     ];
 
+    #[test]
+    fn every_country_with_permit_sources_brings_its_hints() {
+        use freemapper_adapter_api::hints::{ForestOffice, HintFacts, Municipality};
+        use freemapper_adapter_api::info::Country;
+        let registry = builtin();
+        let rules: Vec<Option<Country>> = registry
+            .adapters()
+            .filter_map(|a| a.hint_rules().map(|r| r.country))
+            .collect();
+        for adapter in registry.adapters() {
+            for source in adapter.permit_sources() {
+                let Some(country) = source.country().filter(|c| *c != Country::De) else {
+                    continue;
+                };
+                assert!(
+                    rules.contains(&Some(country)),
+                    "{}: no hints for {country:?}",
+                    adapter.info().id.as_str()
+                );
+            }
+        }
+        // The general hints of the region without a country of its own (Poland).
+        assert!(rules.contains(&None));
+        // Every hint a region writes is listed, so that the catalogs are checked for it.
+        let codes = [
+            None,
+            Some("gb"),
+            Some("gb-nir"),
+            Some("cz"),
+            Some("se"),
+            Some("ch"),
+        ];
+        let facts: Vec<HintFacts> = codes
+            .iter()
+            .map(|code| HintFacts {
+                country: code.map(String::from),
+                authority_districts: vec!["a".into()],
+                monuments: 1,
+                nature_objects: true,
+                public_forest: true,
+                gmina_nature_forms: true,
+                municipalities: vec![Municipality {
+                    name: "m".into(),
+                    percent: 1.0,
+                }],
+                register_monuments: 1,
+                register_archaeology: 1,
+                register_history: 1,
+                forest_offices: vec![ForestOffice {
+                    administration: "a".into(),
+                    office: "o".into(),
+                    units: Vec::new(),
+                }],
+            })
+            .collect();
+        for rules in registry.adapters().filter_map(|a| a.hint_rules()) {
+            let written = (rules.write)(true, &facts);
+            for hint in written.lead.iter().chain(&written.trail) {
+                assert!(rules.ids.contains(&hint.key.as_str()), "{}", hint.key);
+            }
+        }
+    }
+
     /// The engine asks the adapters of the registry and decides nothing by the name of a
     /// region (ADR 0082, ADR 0114). Outside the draw rules (`build/`, which read the layers of
     /// Berlin by name until adapters bring rules), its code that is no test names no region

@@ -2525,7 +2525,6 @@ mod poland {
 mod czechia {
     use super::*;
     use crate::fetch::test_support::MapFetcher;
-    use crate::permits::notes::hint_key;
     use crate::permits::store::write_permit_notes;
     use crate::project::{MapKind, init_project};
     use freemapper_adapter_api::permits::ProtectedObjectKind;
@@ -2707,10 +2706,10 @@ mod czechia {
         assert_eq!(
             keys,
             [
-                hint_key::PROTECTED_AREAS_CZ,
-                hint_key::MONUMENTS_CZ,
-                hint_key::FOREST_OWNER_CZ,
-                hint_key::ROADS_CZ,
+                "permits-hint-protected-areas-cz",
+                crate::permits::notes::hint_key::MONUMENTS_CZ,
+                crate::permits::notes::hint_key::FOREST_OWNER_CZ,
+                crate::permits::notes::hint_key::ROADS_CZ,
             ]
         );
         assert_eq!(notes.hints[2].args["orp"], "ORP Broumov");
@@ -2736,7 +2735,6 @@ mod czechia {
 mod sweden {
     use super::*;
     use crate::fetch::test_support::MapFetcher;
-    use crate::permits::notes::hint_key;
     use crate::permits::store::write_permit_notes;
     use crate::project::{MapKind, init_project};
     use freemapper_adapter_api::permits::ProtectedObjectKind;
@@ -2878,7 +2876,7 @@ mod sweden {
             assert!(kinds.contains(&kind), "{kinds:?}");
         }
         let keys: Vec<&str> = notes.hints.iter().map(|h| h.key.as_str()).collect();
-        assert_eq!(keys, [hint_key::PROTECTED_AREAS_SE]);
+        assert_eq!(keys, ["permits-hint-protected-areas-se"]);
         let stored = std::fs::read_to_string(dir.path().join("permits.json")).unwrap();
         assert!(
             !stored.contains("vg250") && !stored.contains("bfn"),
@@ -2932,7 +2930,7 @@ mod sweden {
                 .all(|l| l.starts_with("https://pub.raa.se/visa/objekt/lamning/"))
         );
         let keys: Vec<&str> = notes.hints.iter().map(|h| h.key.as_str()).collect();
-        assert_eq!(keys, [hint_key::MONUMENTS_SE]);
+        assert_eq!(keys, ["permits-hint-monuments-se"]);
         let offline = fetch(&project, dir.path(), &MapFetcher::default(), true).unwrap();
         let again = write_permit_notes(dir.path(), &project, &offline, today).unwrap();
         assert_eq!(again, notes);
@@ -2968,7 +2966,6 @@ mod sweden {
 mod switzerland {
     use super::*;
     use crate::fetch::test_support::MapFetcher;
-    use crate::permits::notes::hint_key;
     use crate::permits::store::write_permit_notes;
     use crate::project::{MapKind, init_project};
     use freemapper_adapter_api::permits::ProtectedObjectKind;
@@ -3152,7 +3149,10 @@ mod switzerland {
         // Two cultural properties, the townscape and the World Heritage site.
         assert_eq!(notes.regional[0].monuments.as_ref().unwrap().total, 4);
         let keys: Vec<&str> = notes.hints.iter().map(|h| h.key.as_str()).collect();
-        assert_eq!(keys, [hint_key::PROTECTED_AREAS_CH, hint_key::FOREST_CH]);
+        assert_eq!(
+            keys,
+            ["permits-hint-protected-areas-ch", "permits-hint-forest-ch"]
+        );
         let stored = std::fs::read_to_string(dir.path().join("permits.json")).unwrap();
         assert!(
             !stored.contains("vg250") && !stored.contains("bfn"),
@@ -3176,7 +3176,6 @@ mod switzerland {
 mod austria {
     use super::*;
     use crate::fetch::test_support::MapFetcher;
-    use crate::permits::notes::hint_key;
     use crate::permits::store::write_permit_notes;
     use crate::project::{MapKind, init_project};
     use freemapper_adapter_api::permits::{AdminUnitLevel, ProtectedObjectKind};
@@ -3352,7 +3351,13 @@ mod austria {
         }
         assert_eq!(kinds.len(), 3, "{kinds:?}");
         let keys: Vec<&str> = notes.hints.iter().map(|h| h.key.as_str()).collect();
-        assert_eq!(keys, [hint_key::PROTECTED_AREAS_AT, hint_key::MONUMENTS_AT]);
+        assert_eq!(
+            keys,
+            [
+                "permits-hint-protected-areas-at",
+                "permits-hint-monuments-at"
+            ]
+        );
         let units: Vec<(AdminUnitLevel, &str)> = notes.regional[0]
             .admin_units
             .as_ref()
@@ -3392,7 +3397,6 @@ mod austria {
 mod france {
     use super::*;
     use crate::fetch::test_support::MapFetcher;
-    use crate::permits::notes::hint_key;
     use crate::permits::store::write_permit_notes;
     use crate::project::{MapKind, init_project};
     use freemapper_adapter_api::permits::{AdminUnitLevel, ProtectedObjectKind};
@@ -3610,10 +3614,10 @@ mod france {
         assert_eq!(
             keys,
             [
-                hint_key::PROTECTED_AREAS_FR,
-                hint_key::FOREST_FR,
-                hint_key::MONUMENTS_FR,
-                hint_key::COMMUNES_FR
+                "permits-hint-protected-areas-fr",
+                "permits-hint-forest-fr",
+                "permits-hint-monuments-fr",
+                "permits-hint-communes-fr"
             ]
         );
         assert_eq!(

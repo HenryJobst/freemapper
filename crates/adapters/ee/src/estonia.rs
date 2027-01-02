@@ -14,6 +14,7 @@ use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
+use freemapper_adapter_api::hints::HintRules;
 use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, RegionInfo};
 use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::pointcloud::PointCloudBackend;
@@ -143,6 +144,10 @@ impl RegionAdapter for Estonia {
             .into_iter()
             .map(|text| CreditLine::with_licence(text, LICENCE))
             .collect()
+    }
+
+    fn hint_rules(&self) -> Option<HintRules> {
+        Some(crate::hints::RULES)
     }
 
     fn permit_sources(&self) -> &[Box<dyn PermitSource>] {

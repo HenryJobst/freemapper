@@ -10,6 +10,7 @@
 //! Terms follow `docs/glossary.md`.
 
 pub mod cloud;
+pub mod hints;
 pub mod lv95;
 pub mod permits;
 pub mod rasters;
