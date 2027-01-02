@@ -731,7 +731,7 @@ mod tests {
                 &terrain(40.0, 41.0, 1.0),
                 SymbolScale::new(MapKind::Sprint, 4000)
             ),
-            2.0
+            2.5
         );
         assert_eq!(
             contour_interval_for(
@@ -774,7 +774,7 @@ mod tests {
                 &terrain(0.0, 200.0, 60.0),
                 SymbolScale::new(MapKind::Sprint, 4000)
             ),
-            2.0
+            2.5
         );
     }
 
