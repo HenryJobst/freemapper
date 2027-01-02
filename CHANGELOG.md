@@ -28,6 +28,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- A busy service (503, 429, 408) gets 5 and 15 seconds before the next attempt, also for small requests, and the service check asks a failing service again before it counts (ADR 0347).
 - Internal: a country adapter now declares its own kinds of protected object (ADR 0342). The notes and `permits.json` stay the same.
 - Internal: the permit sources of Denmark, Finland, the Netherlands and Norway share one table-driven source (ADR 0343). The notes stay the same.
 - The service check (`adapters probe`) now asks the services and the OSM extract of every region, also outside Germany and Great Britain (ADR 0344).

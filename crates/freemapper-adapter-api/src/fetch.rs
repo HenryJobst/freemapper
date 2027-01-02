@@ -403,8 +403,7 @@ pub fn is_ogc_report(body: &[u8]) -> bool {
 pub const ATTEMPTS: u32 = 3;
 /// The pause before the second attempt; the third waits twice as long.
 const RETRY_DELAY: Duration = Duration::from_secs(2);
-/// The pauses of a [`Patience::Long`] request that met a busy service (503, 429, 408), before the second and the third
-/// attempt.
+/// The pauses of a request that met a busy service (503, 429, 408), before the second and the third attempt.
 const BUSY_PAUSES: [u64; 2] = [5, 15];
 /// The longest pause a `Retry-After` header of the service can make a request wait.
 const LONGEST_PAUSE_SECS: u64 = 60;
@@ -414,8 +413,8 @@ const LONGEST_BRIEF_PAUSE_SECS: u64 = 10;
 /// How long a request waits between its attempts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Patience {
-    /// Small requests a person may wait for (place search, lists): 2 s and 4 s, a `Retry-After` of the service up to
-    /// 10 s.
+    /// Small requests a person may wait for (place search, lists, the queries of a run): 5 s and 15 s when the
+    /// service is busy (503, 429, 408), a `Retry-After` up to 10 s, else 2 s and 4 s.
     Brief,
     /// Downloads of a run: 5 s and 15 s when the service is busy (503, 429, 408), a `Retry-After` up to 60 s, else 2 s
     /// and 4 s.
@@ -436,9 +435,7 @@ fn pause_secs(patience: Patience, attempt: u32, error: &FetchError) -> Option<u6
     match (patience, asked) {
         (Patience::Brief, Some(asked)) => Some(asked.min(LONGEST_BRIEF_PAUSE_SECS)),
         (Patience::Long, Some(asked)) => Some(asked.min(LONGEST_PAUSE_SECS)),
-        (Patience::Long, None) if busy => {
-            Some(BUSY_PAUSES[(attempt as usize - 1).min(BUSY_PAUSES.len() - 1)])
-        }
+        (_, None) if busy => Some(BUSY_PAUSES[(attempt as usize - 1).min(BUSY_PAUSES.len() - 1)]),
         _ => None,
     }
 }
@@ -669,11 +666,12 @@ mod patience_tests {
     }
 
     #[test]
-    fn a_busy_download_waits_longer_than_a_small_request() {
+    fn a_busy_service_gets_longer_pauses() {
         let busy = http("http status: 503");
         assert_eq!(pause_secs(Patience::Long, 1, &busy), Some(5));
         assert_eq!(pause_secs(Patience::Long, 2, &busy), Some(15));
-        assert_eq!(pause_secs(Patience::Brief, 1, &busy), None);
+        assert_eq!(pause_secs(Patience::Brief, 1, &busy), Some(5));
+        assert_eq!(pause_secs(Patience::Brief, 2, &busy), Some(15));
         let limited = http("http status: 429");
         assert_eq!(pause_secs(Patience::Long, 1, &limited), Some(5));
     }
