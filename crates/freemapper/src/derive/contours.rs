@@ -767,7 +767,7 @@ mod tests {
             contour_interval_for(MapKind::Forest, &terrain(40.0, 50.0, 60.0), scale),
             2.5
         );
-        // The sprint map keeps its 2 m on any slope.
+        // The sprint map keeps its 2.5 m on any slope.
         assert_eq!(
             contour_interval_for(
                 MapKind::Sprint,
