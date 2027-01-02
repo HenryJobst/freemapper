@@ -30,6 +30,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- The READMEs link to the freemapper accounts on Instagram and Facebook.
 - New sprint maps get contours every 2.5 m instead of 2 m (ADR 0346). Existing sprint projects keep 2 m until you set another interval, for example with `--contour-interval 2.5` (#774).
 - A busy service (503, 429, 408) gets 5 and 15 seconds before the next attempt, also for small requests, and the service check asks a failing service again before it counts (ADR 0347).
 - Internal: a country adapter now declares its own kinds of protected object (ADR 0342). The notes and `permits.json` stay the same.
