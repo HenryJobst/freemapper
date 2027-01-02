@@ -1,0 +1,5023 @@
+{
+  "updated": "2027-01-02",
+  "services": {
+    "https://admin.opendatani.gov.uk/dataset/56396b26-d99c-4349-9ca3-d3906ab89567/resource/8fe81f8f-091b-4ad8-ae1d-7ba7a6167f14/download/ramsarsites-updated-27aug2020.geojson": {
+      "host": "admin.opendatani.gov.uk",
+      "adapters": [
+        "northernireland"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://admin.opendatani.gov.uk/dataset/bc53911b-6004-4534-a678-c738951fb305/resource/2bcbdb07-1896-4ff2-ace1-ba7d7e70a0dc/download/national-nature-reserves-updated-27aug2020.geojson": {
+      "host": "admin.opendatani.gov.uk",
+      "adapters": [
+        "northernireland"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://admin.opendatani.gov.uk/dataset/c7c2c3ea-4953-443f-9c3a-24136be6792e/resource/16bea203-d4e1-4cb6-80bd-fc8415853244/download/osni_opendata_50m_dtm.zip": {
+      "host": "admin.opendatani.gov.uk",
+      "adapters": [
+        "northernireland"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://ags.cuzk.gov.cz/arcgis/rest/services/RUIAN/MapServer": {
+      "host": "ags.cuzk.gov.cz",
+      "adapters": [
+        "cesko"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://ags.cuzk.gov.cz/arcgis/rest/services/ZABAGED_POLOHOPIS/MapServer": {
+      "host": "ags.cuzk.gov.cz",
+      "adapters": [
+        "cesko"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://ags.cuzk.gov.cz/arcgis1/services/ORTOFOTO/MapServer/WMSServer": {
+      "host": "ags.cuzk.gov.cz",
+      "adapters": [
+        "cesko"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://ags.cuzk.gov.cz/arcgis2/rest/services/dmp1g/ImageServer": {
+      "host": "ags.cuzk.gov.cz",
+      "adapters": [
+        "cesko"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://ags.cuzk.gov.cz/arcgis2/rest/services/dmr5g/ImageServer": {
+      "host": "ags.cuzk.gov.cz",
+      "adapters": [
+        "cesko"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://api.hamburg.de/datasets/v1/alkis_vereinfacht/collections/GebaeudeBauwerk/items": {
+      "host": "api.hamburg.de",
+      "adapters": [
+        "hamburg"
+      ],
+      "status": "unreachable",
+      "detail": "io: Network is unreachable (os error 101)",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://api.hamburg.de/datasets/v1/alkis_vereinfacht/collections/NutzungFlurstueck/items": {
+      "host": "api.hamburg.de",
+      "adapters": [
+        "hamburg"
+      ],
+      "status": "unreachable",
+      "detail": "io: Network is unreachable (os error 101)",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://api.hamburg.de/datasets/v1/strassenbaumkataster/collections/strassenbaumkataster_hh/items": {
+      "host": "api.hamburg.de",
+      "adapters": [
+        "hamburg"
+      ],
+      "status": "unreachable",
+      "detail": "io: Network is unreachable (os error 101)",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://api.lantmateriet.se/stac-bild/v1": {
+      "host": "api.lantmateriet.se",
+      "adapters": [
+        "sweden"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://api.lantmateriet.se/stac-hojd/v1": {
+      "host": "api.lantmateriet.se",
+      "adapters": [
+        "sweden"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://api.lantmateriet.se/stac-hojd/v1/": {
+      "host": "api.lantmateriet.se",
+      "adapters": [
+        "sweden"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://api.lantmateriet.se/stac-vektor/v1": {
+      "host": "api.lantmateriet.se",
+      "adapters": [
+        "sweden"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://api.os.uk/downloads/v1/products/Terrain50/downloads?area=GB&format=ASCII+Grid+and+GML+%28Grid%29&redirect": {
+      "host": "api.os.uk",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://api.pdok.nl/lv/bgt/ogc/v1": {
+      "host": "api.pdok.nl",
+      "adapters": [
+        "netherlands"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://api3.geo.admin.ch/rest/services/api/MapServer/identify": {
+      "host": "api3.geo.admin.ch",
+      "adapters": [
+        "switzerland"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://archiv.transparenz.hamburg.de/hmbtgarchive/HMDK/dgm1_hh_2022-04-30_258334_snap_1.zip": {
+      "host": "archiv.transparenz.hamburg.de",
+      "adapters": [
+        "hamburg"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://arealeditering-dist-geo.miljoeportal.dk/geoserver/wfs": {
+      "host": "arealeditering-dist-geo.miljoeportal.dk",
+      "adapters": [
+        "denmark"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://avoin-karttakuva.maanmittauslaitos.fi/avoin/wmts/1.0.0/ortokuva/default/ETRS-TM35FIN": {
+      "host": "avoin-karttakuva.maanmittauslaitos.fi",
+      "adapters": [
+        "finland"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://avoin-paikkatieto.maanmittauslaitos.fi/maastotiedot/features/v1/collections": {
+      "host": "avoin-paikkatieto.maanmittauslaitos.fi",
+      "adapters": [
+        "finland"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://avoin-paikkatieto.maanmittauslaitos.fi/tiedostopalvelu/ogcproc/v1": {
+      "host": "avoin-paikkatieto.maanmittauslaitos.fi",
+      "adapters": [
+        "finland"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://b5m.gipuzkoa.eus/inspire/wfs/gipuzkoa_wfs_bu": {
+      "host": "b5m.gipuzkoa.eus",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://basisdata.nl/hwh-ahn/AHN_POTREE": {
+      "host": "basisdata.nl",
+      "adapters": [
+        "netherlands"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://cardomap3.idu.de/lfds/public/ogc.ashx?PKGID=5": {
+      "host": "cardomap3.idu.de",
+      "adapters": [
+        "saxony"
+      ],
+      "status": "error",
+      "detail": "io: Connection reset by peer (os error 104)",
+      "bad_nights": 3,
+      "down": true,
+      "down_since": "2027-01-01",
+      "changed": false
+    },
+    "https://cdd.dgterritorio.gov.pt/dgt-be/v1/collections/MDT-2m/items": {
+      "host": "cdd.dgterritorio.gov.pt",
+      "adapters": [
+        "portugal"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://cdn.proj.org/uk_os_OSTN15_NTv2_OSGBtoETRS.tif": {
+      "host": "cdn.proj.org",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://centrodedescargas.cnig.es/CentroDescargas/archivosTotalesSerieVisor": {
+      "host": "centrodedescargas.cnig.es",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://data.bev.gv.at/download/ALS": {
+      "host": "data.bev.gv.at",
+      "adapters": [
+        "austria"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://data.bev.gv.at/geoserver/BEVdataDLM/wms": {
+      "host": "data.bev.gv.at",
+      "adapters": [
+        "austria"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://data.geo.admin.ch/api/stac/v0.9": {
+      "host": "data.geo.admin.ch",
+      "adapters": [
+        "switzerland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://data.geobasis-bb.de/geobasis/daten": {
+      "host": "data.geobasis-bb.de",
+      "adapters": [
+        "brandenburg",
+        "berlin"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://data.geobasis-bb.de/geobasis/daten/als/laz/": {
+      "host": "data.geobasis-bb.de",
+      "adapters": [
+        "brandenburg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://data.geobasis-bb.de/geobasis/information/aktualitaeten": {
+      "host": "data.geobasis-bb.de",
+      "adapters": [
+        "brandenburg",
+        "berlin"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://data.geobasis-bb.de/geobasis/information/aktualitaeten/bb_laserscandaten_aktualitaet.csv": {
+      "host": "data.geobasis-bb.de",
+      "adapters": [
+        "brandenburg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://data.geobasis-bb.de/geofachdaten/Wasser/Gewaesserbewirtschaftung/wsg.zip": {
+      "host": "data.geobasis-bb.de",
+      "adapters": [
+        "brandenburg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://data.geopf.fr/wfs/ows": {
+      "host": "data.geopf.fr",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://data.geopf.fr/wms-r/wms": {
+      "host": "data.geopf.fr",
+      "adapters": [
+        "france"
+      ],
+      "status": "slow",
+      "detail": "46 s",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://data.wien.gv.at/daten/geo": {
+      "host": "data.wien.gv.at",
+      "adapters": [
+        "austria"
+      ],
+      "status": "error",
+      "detail": "http status: 500",
+      "bad_nights": 1,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://datamap.gov.wales/geoserver/inspire-nrw/wfs": {
+      "host": "datamap.gov.wales",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://datamap.gov.wales/geoserver/inspire-wg/wfs": {
+      "host": "datamap.gov.wales",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://dgm.stac.lgln.niedersachsen.de": {
+      "host": "dgm.stac.lgln.niedersachsen.de",
+      "adapters": [
+        "niedersachsen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://dgt-be.a.incd.pt:8081/collections/MDT-2m/items": {
+      "host": "dgt-be.a.incd.pt",
+      "adapters": [
+        "portugal"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://dienste.gdi-sh.de/WFS_SH_ALKIS_VWG_OpenGBD": {
+      "host": "dienste.gdi-sh.de",
+      "adapters": [
+        "schleswigholstein"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://dienste.gdi-sh.de/WFS_SH_ATKIS_BDLM_SF_OpenGBD": {
+      "host": "dienste.gdi-sh.de",
+      "adapters": [
+        "schleswigholstein"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://dienste.gdi-sh.de/WMS_SH_DOP20col_OpenGBD": {
+      "host": "dienste.gdi-sh.de",
+      "adapters": [
+        "schleswigholstein"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://dmwproductionblob.blob.core.windows.net/cogs/lidar/wales_dtm_32bit_cog.tif": {
+      "host": "dmwproductionblob.blob.core.windows.net",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://dom.stac.lgln.niedersachsen.de": {
+      "host": "dom.stac.lgln.niedersachsen.de",
+      "adapters": [
+        "niedersachsen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://dop.stac.lgln.niedersachsen.de": {
+      "host": "dop.stac.lgln.niedersachsen.de",
+      "adapters": [
+        "niedersachsen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/africa/canary-islands/canary-islands-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/austria/austria-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "austria"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/belgium/belgium-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "belgium"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/czech-republic/czech-republic-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "cesko"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/denmark/denmark-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "denmark"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/estonia/estonia-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "estonia"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/finland/finland-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "finland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/alsace/alsace-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/aquitaine/aquitaine-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/auvergne/auvergne-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/basse-normandie/basse-normandie-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/bourgogne/bourgogne-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/bretagne/bretagne-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/centre/centre-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/champagne-ardenne/champagne-ardenne-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/corse/corse-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/franche-comte/franche-comte-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/haute-normandie/haute-normandie-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/ile-de-france/ile-de-france-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/languedoc-roussillon/languedoc-roussillon-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/limousin/limousin-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/lorraine/lorraine-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/midi-pyrenees/midi-pyrenees-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/nord-pas-de-calais/nord-pas-de-calais-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/pays-de-la-loire/pays-de-la-loire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/picardie/picardie-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/poitou-charentes/poitou-charentes-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/provence-alpes-cote-d-azur/provence-alpes-cote-d-azur-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/france/rhone-alpes/rhone-alpes-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "france"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/baden-wuerttemberg/freiburg-regbez/freiburg-regbez-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "badenwuerttemberg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/baden-wuerttemberg/karlsruhe-regbez/karlsruhe-regbez-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "badenwuerttemberg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/baden-wuerttemberg/stuttgart-regbez/stuttgart-regbez-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "badenwuerttemberg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/baden-wuerttemberg/tuebingen-regbez/tuebingen-regbez-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "badenwuerttemberg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/bayern/mittelfranken/mittelfranken-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "bayern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/bayern/niederbayern/niederbayern-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "bayern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/bayern/oberbayern/oberbayern-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "bayern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/bayern/oberfranken/oberfranken-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "bayern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/bayern/oberpfalz/oberpfalz-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "bayern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/bayern/schwaben/schwaben-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "bayern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/bayern/unterfranken/unterfranken-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "bayern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/brandenburg/brandenburg-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "brandenburg",
+        "berlin"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/bremen/bremen-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "bremen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/hamburg/hamburg-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "hamburg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/hessen/hessen-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "hessen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/mecklenburg-vorpommern/mecklenburg-vorpommern-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "mecklenburgvorpommern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/niedersachsen/niedersachsen-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "niedersachsen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/nordrhein-westfalen/arnsberg-regbez/arnsberg-regbez-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "nordrheinwestfalen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/nordrhein-westfalen/detmold-regbez/detmold-regbez-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "nordrheinwestfalen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/nordrhein-westfalen/duesseldorf-regbez/duesseldorf-regbez-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "nordrheinwestfalen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/nordrhein-westfalen/koeln-regbez/koeln-regbez-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "nordrheinwestfalen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/nordrhein-westfalen/muenster-regbez/muenster-regbez-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "nordrheinwestfalen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/rheinland-pfalz/rheinland-pfalz-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "rheinlandpfalz"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/saarland/saarland-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "saarland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/sachsen-anhalt/sachsen-anhalt-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "saxonyanhalt"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/sachsen/sachsen-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "saxony"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/schleswig-holstein/schleswig-holstein-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "schleswigholstein"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/germany/thueringen/thueringen-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "thueringen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/ireland-and-northern-ireland/ireland-and-northern-ireland-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "northernireland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/italy/nord-est/nord-est-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "emiliaromagna",
+        "trentino",
+        "southtyrol"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/liechtenstein/liechtenstein-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "switzerland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/netherlands/netherlands-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "netherlands"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/norway/norway-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "norway"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/poland/dolnoslaskie/dolnoslaskie-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "polska"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/poland/kujawsko-pomorskie/kujawsko-pomorskie-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "polska"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/poland/lodzkie/lodzkie-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "polska"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/poland/lubelskie/lubelskie-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "polska"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/poland/lubuskie/lubuskie-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "polska"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/poland/malopolskie/malopolskie-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "polska"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/poland/mazowieckie/mazowieckie-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "polska"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/poland/opolskie/opolskie-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "polska"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/poland/podkarpackie/podkarpackie-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "polska"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/poland/podlaskie/podlaskie-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "polska"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/poland/pomorskie/pomorskie-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "polska"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/poland/slaskie/slaskie-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "polska"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/poland/swietokrzyskie/swietokrzyskie-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "polska"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/poland/warminsko-mazurskie/warminsko-mazurskie-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "polska"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/poland/wielkopolskie/wielkopolskie-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "polska"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/poland/zachodniopomorskie/zachodniopomorskie-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "polska"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/portugal/portugal-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "portugal"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/spain/andalucia/andalucia-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/spain/aragon/aragon-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/spain/asturias/asturias-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/spain/cantabria/cantabria-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/spain/castilla-la-mancha/castilla-la-mancha-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/spain/castilla-y-leon/castilla-y-leon-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/spain/cataluna/cataluna-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/spain/extremadura/extremadura-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/spain/galicia/galicia-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/spain/islas-baleares/islas-baleares-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/spain/la-rioja/la-rioja-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/spain/madrid/madrid-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/spain/murcia/murcia-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/spain/navarra/navarra-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/spain/pais-vasco/pais-vasco-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/spain/valencia/valencia-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/sweden/sweden-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "sweden"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/switzerland/switzerland-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "switzerland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/bedfordshire/bedfordshire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/berkshire/berkshire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/bristol/bristol-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/buckinghamshire/buckinghamshire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/cambridgeshire/cambridgeshire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/cheshire/cheshire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/cornwall/cornwall-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/cumbria/cumbria-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/derbyshire/derbyshire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/devon/devon-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/dorset/dorset-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/durham/durham-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/east-sussex/east-sussex-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/east-yorkshire-with-hull/east-yorkshire-with-hull-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/essex/essex-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/gloucestershire/gloucestershire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/greater-london/greater-london-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/greater-manchester/greater-manchester-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/hampshire/hampshire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/herefordshire/herefordshire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/hertfordshire/hertfordshire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/isle-of-wight/isle-of-wight-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/kent/kent-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/lancashire/lancashire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/leicestershire/leicestershire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/lincolnshire/lincolnshire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/merseyside/merseyside-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/norfolk/norfolk-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/north-yorkshire/north-yorkshire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/northamptonshire/northamptonshire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/northumberland/northumberland-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/nottinghamshire/nottinghamshire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/oxfordshire/oxfordshire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/rutland/rutland-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/shropshire/shropshire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/somerset/somerset-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/south-yorkshire/south-yorkshire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/staffordshire/staffordshire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/suffolk/suffolk-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/surrey/surrey-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/tyne-and-wear/tyne-and-wear-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/warwickshire/warwickshire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/west-midlands/west-midlands-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/west-sussex/west-sussex-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/west-yorkshire/west-yorkshire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/wiltshire/wiltshire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/england/worcestershire/worcestershire-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/scotland/scotland-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download.geofabrik.de/europe/united-kingdom/wales/wales-latest.osm.pbf": {
+      "host": "download.geofabrik.de",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://download1.bayernwolke.de/a": {
+      "host": "download1.bayernwolke.de",
+      "adapters": [
+        "bayern"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://dservices3.arcgis.com/hG7UfxX49PQ8XkXh/arcgis/services/Gebaeude/WFSServer": {
+      "host": "dservices3.arcgis.com",
+      "adapters": [
+        "austria"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://dservices7.arcgis.com/JhrnFQUbVgiJfOG5/arcgis/services/SG_AT_2025_v_April/WFSServer": {
+      "host": "dservices7.arcgis.com",
+      "adapters": [
+        "austria"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://environment.data.gov.uk/spatialdata/lidar-composite-digital-terrain-model-dtm-1m/wcs": {
+      "host": "environment.data.gov.uk",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://gdi.berlin.de/data/a_als/atom/": {
+      "host": "gdi.berlin.de",
+      "adapters": [
+        "berlin"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://gdi.berlin.de/services/wfs/alkis_bezirke": {
+      "host": "gdi.berlin.de",
+      "adapters": [
+        "berlin"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://gdi.berlin.de/services/wfs/denkmale": {
+      "host": "gdi.berlin.de",
+      "adapters": [
+        "berlin"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://gdi.berlin.de/services/wfs/forstverwalt": {
+      "host": "gdi.berlin.de",
+      "adapters": [
+        "berlin"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://gdi.berlin.de/services/wfs/gruenanlagen": {
+      "host": "gdi.berlin.de",
+      "adapters": [
+        "berlin"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://gdi.berlin.de/services/wfs/liegenschaftsplan": {
+      "host": "gdi.berlin.de",
+      "adapters": [
+        "berlin"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://gdi.berlin.de/services/wfs/schutzgebiete": {
+      "host": "gdi.berlin.de",
+      "adapters": [
+        "berlin"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://gdi.berlin.de/services/wfs/ua_biotoptypen_2024": {
+      "host": "gdi.berlin.de",
+      "adapters": [
+        "berlin"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://gdi.berlin.de/services/wfs/wsg": {
+      "host": "gdi.berlin.de",
+      "adapters": [
+        "berlin"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://gdi2.geo.bremen.de/inspire/download": {
+      "host": "gdi2.geo.bremen.de",
+      "adapters": [
+        "bremen"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://gds.hessen.de/INTERSHOP/rest/WFS/HLBG-Geodaten-Site/-/downloadcenter": {
+      "host": "gds.hessen.de",
+      "adapters": [
+        "hessen"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geo.api.vlaanderen.be/DHMV/wcs": {
+      "host": "geo.api.vlaanderen.be",
+      "adapters": [
+        "belgium"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geo.api.vlaanderen.be/GRB/wfs": {
+      "host": "geo.api.vlaanderen.be",
+      "adapters": [
+        "belgium"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geo.api.vlaanderen.be/OMW/wms": {
+      "host": "geo.api.vlaanderen.be",
+      "adapters": [
+        "belgium"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geo.api.vlaanderen.be/VRBG/wfs": {
+      "host": "geo.api.vlaanderen.be",
+      "adapters": [
+        "belgium"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geo.araba.eus/WFS_INSPIRE_BU": {
+      "host": "geo.araba.eus",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geo.bizkaia.eus/arcgisserverinspire/rest/services/Catastro/Buildings/MapServer/exts/InspireFeatureDownload/service": {
+      "host": "geo.bizkaia.eus",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geo.dgterritorio.gov.pt/wms/ortos2025": {
+      "host": "geo.dgterritorio.gov.pt",
+      "adapters": [
+        "portugal"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geo2.dgterritorio.gov.pt/geoserver/COS-S2/wms": {
+      "host": "geo2.dgterritorio.gov.pt",
+      "adapters": [
+        "portugal"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geo4.service24.rlp.de/wms/rp_dop20.fcgi": {
+      "host": "geo4.service24.rlp.de",
+      "adapters": [
+        "rheinlandpfalz"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geo5.service24.rlp.de/wfs/alkis_rp.fcgi": {
+      "host": "geo5.service24.rlp.de",
+      "adapters": [
+        "rheinlandpfalz"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geo5.service24.rlp.de/wfs/basisdlm_shape_rp.fcgi": {
+      "host": "geo5.service24.rlp.de",
+      "adapters": [
+        "rheinlandpfalz"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geo5.service24.rlp.de/wfs/blattschnitt_rp.fcgi": {
+      "host": "geo5.service24.rlp.de",
+      "adapters": [
+        "rheinlandpfalz"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geobasis-rlp.de/data": {
+      "host": "geobasis-rlp.de",
+      "adapters": [
+        "rheinlandpfalz"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geobasis-rlp.de/data/las/current/": {
+      "host": "geobasis-rlp.de",
+      "adapters": [
+        "rheinlandpfalz"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geobasis-rlp.de/data/las/current/meta4/las_las_07.meta4": {
+      "host": "geobasis-rlp.de",
+      "adapters": [
+        "rheinlandpfalz"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geocloud.landesvermessung.sachsen.de/public.php/dav/files/JCcXyifaNdLDnxZ": {
+      "host": "geocloud.landesvermessung.sachsen.de",
+      "adapters": [
+        "saxony"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geocloud.landesvermessung.sachsen.de/public.php/dav/files/S6wwnFwX7882sZm": {
+      "host": "geocloud.landesvermessung.sachsen.de",
+      "adapters": [
+        "saxony"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodata.naturvardsverket.se/naturvardsregistret/wfs": {
+      "host": "geodata.naturvardsverket.se",
+      "adapters": [
+        "sweden"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodaten.bayern.de/odd_data/laser/": {
+      "host": "geodaten.bayern.de",
+      "adapters": [
+        "bayern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodaten.schleswig-holstein.de/gaialight-sh/_apps/dladownload": {
+      "host": "geodaten.schleswig-holstein.de",
+      "adapters": [
+        "schleswigholstein"
+      ],
+      "status": "unreachable",
+      "detail": "io: Network is unreachable (os error 101)",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodatenportal.sachsen-anhalt.de/ows_WCS_ST_DOM1": {
+      "host": "geodatenportal.sachsen-anhalt.de",
+      "adapters": [
+        "saxonyanhalt"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodatenportal.sachsen-anhalt.de/ows_lau_wfs_naturschutz": {
+      "host": "geodatenportal.sachsen-anhalt.de",
+      "adapters": [
+        "saxonyanhalt"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodatenportal.sachsen-anhalt.de/ows_lvermgeo_wfs_st_geobasis": {
+      "host": "geodatenportal.sachsen-anhalt.de",
+      "adapters": [
+        "saxonyanhalt"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodienste-umwelt.hessen.de/arcgis/services/inspire/bewirtschaftungsgebiete/MapServer/WFSServer": {
+      "host": "geodienste-umwelt.hessen.de",
+      "adapters": [
+        "hessen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodienste-umwelt.hessen.de/arcgis/services/inspire/lebensraeume_biotope/MapServer/WFSServer": {
+      "host": "geodienste-umwelt.hessen.de",
+      "adapters": [
+        "hessen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodienste.bremen.de/wfs_kulturdenkmale": {
+      "host": "geodienste.bremen.de",
+      "adapters": [
+        "bremen"
+      ],
+      "status": "unreachable",
+      "detail": "io: Network is unreachable (os error 101)",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodienste.bremen.de/wms_dop_lb": {
+      "host": "geodienste.bremen.de",
+      "adapters": [
+        "bremen"
+      ],
+      "status": "unreachable",
+      "detail": "io: Network is unreachable (os error 101)",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodienste.denkx.de/geoserver/denkx/wfs": {
+      "host": "geodienste.denkx.de",
+      "adapters": [
+        "hessen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodienste.hamburg.de/HH_WFS_Biotopkataster": {
+      "host": "geodienste.hamburg.de",
+      "adapters": [
+        "hamburg"
+      ],
+      "status": "unreachable",
+      "detail": "io: Network is unreachable (os error 101)",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodienste.hamburg.de/HH_WFS_Denkmalschutz": {
+      "host": "geodienste.hamburg.de",
+      "adapters": [
+        "hamburg"
+      ],
+      "status": "unreachable",
+      "detail": "io: Network is unreachable (os error 101)",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodienste.hamburg.de/HH_WFS_Gruenplan": {
+      "host": "geodienste.hamburg.de",
+      "adapters": [
+        "hamburg"
+      ],
+      "status": "unreachable",
+      "detail": "io: Network is unreachable (os error 101)",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodienste.hamburg.de/HH_WFS_Schutzgebiete": {
+      "host": "geodienste.hamburg.de",
+      "adapters": [
+        "hamburg"
+      ],
+      "status": "unreachable",
+      "detail": "io: Network is unreachable (os error 101)",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodienste.hamburg.de/HH_WFS_Verwaltungsgrenzen": {
+      "host": "geodienste.hamburg.de",
+      "adapters": [
+        "hamburg"
+      ],
+      "status": "unreachable",
+      "detail": "io: Network is unreachable (os error 101)",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodienste.hamburg.de/HH_WFS_Wald_in_Hamburg": {
+      "host": "geodienste.hamburg.de",
+      "adapters": [
+        "hamburg"
+      ],
+      "status": "unreachable",
+      "detail": "io: Network is unreachable (os error 101)",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodienste.hamburg.de/HH_WFS_Waldfunktionen": {
+      "host": "geodienste.hamburg.de",
+      "adapters": [
+        "hamburg"
+      ],
+      "status": "unreachable",
+      "detail": "io: Network is unreachable (os error 101)",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodienste.hamburg.de/HH_WFS_Wasserschutzgebiete": {
+      "host": "geodienste.hamburg.de",
+      "adapters": [
+        "hamburg"
+      ],
+      "status": "unreachable",
+      "detail": "io: Network is unreachable (os error 101)",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodienste.hamburg.de/WFS_HH_ALKIS_vereinfacht": {
+      "host": "geodienste.hamburg.de",
+      "adapters": [
+        "hamburg"
+      ],
+      "status": "unreachable",
+      "detail": "io: Network is unreachable (os error 101)",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodienste.hamburg.de/wms_dop_zeitreihe_unbelaubt": {
+      "host": "geodienste.hamburg.de",
+      "adapters": [
+        "hamburg"
+      ],
+      "status": "unreachable",
+      "detail": "io: Network is unreachable (os error 101)",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodienste.leipzig.de/l3/OpenData/Baeume/wfs": {
+      "host": "geodienste.leipzig.de",
+      "adapters": [
+        "saxony"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodienste.sachsen.de/aaa/public_alkis/vereinf/wfs": {
+      "host": "geodienste.sachsen.de",
+      "adapters": [
+        "saxony"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodienste.sachsen.de/ags-relay/ArcGISServer/guest/arcgis/rest/services/geosn/rest_geosn_downloadlinks/MapServer": {
+      "host": "geodienste.sachsen.de",
+      "adapters": [
+        "saxony"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geodienste.sachsen.de/wms_geosn_dop-rgb/guest": {
+      "host": "geodienste.sachsen.de",
+      "adapters": [
+        "saxony"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoportaal.maaruum.ee/index.php?lang_id=2&plugin_act=otsing": {
+      "host": "geoportaal.maaruum.ee",
+      "adapters": [
+        "estonia"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoportal.frankfurt-oder.de/wss/service/WFS_Baumkataster/guest": {
+      "host": "geoportal.frankfurt-oder.de",
+      "adapters": [
+        "brandenburg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoportal.naturschutz.rlp.de/kartendienst_naturschutz/apps/service/wfs_getmap.php?mapfile=glb": {
+      "host": "geoportal.naturschutz.rlp.de",
+      "adapters": [
+        "rheinlandpfalz"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoportal.naturschutz.rlp.de/kartendienst_naturschutz/apps/service/wfs_getmap.php?mapfile=naturdenkmale": {
+      "host": "geoportal.naturschutz.rlp.de",
+      "adapters": [
+        "rheinlandpfalz"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoportal.npu.cz/arcgis/rest/services/INSPIRE/ProtectedSites/MapServer": {
+      "host": "geoportal.npu.cz",
+      "adapters": [
+        "cesko"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoportal.saarland.de/arcgis/services/Internet/Biotopkataster/MapServer/WFSServer": {
+      "host": "geoportal.saarland.de",
+      "adapters": [
+        "saarland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoportal.saarland.de/arcgis/services/Internet/Denkmalschutz/MapServer/WFSServer": {
+      "host": "geoportal.saarland.de",
+      "adapters": [
+        "saarland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoportal.saarland.de/arcgis/services/Internet/Forstwirtschaft/MapServer/WFSServer": {
+      "host": "geoportal.saarland.de",
+      "adapters": [
+        "saarland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoportal.saarland.de/arcgis/services/Internet/Schutzgebiete_INS/MapServer/WFSServer": {
+      "host": "geoportal.saarland.de",
+      "adapters": [
+        "saarland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoportal.saarland.de/freewms/dop2025": {
+      "host": "geoportal.saarland.de",
+      "adapters": [
+        "saarland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoportal.saarland.de/registry/wfs/414": {
+      "host": "geoportal.saarland.de",
+      "adapters": [
+        "saarland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoportal.stadt-koeln.de/wss/service/baumkataster_extern_wfs/guest": {
+      "host": "geoportal.stadt-koeln.de",
+      "adapters": [
+        "nordrheinwestfalen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoserver.museovirasto.fi/geoserver/rajapinta_suojellut/wfs": {
+      "host": "geoserver.museovirasto.fi",
+      "adapters": [
+        "finland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoservice.norderstedt.de/geoserver/gru/wfs": {
+      "host": "geoservice.norderstedt.de",
+      "adapters": [
+        "schleswigholstein"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoservices-urbis.irisnet.be/geoserver/urbisgrid/ows": {
+      "host": "geoservices-urbis.irisnet.be",
+      "adapters": [
+        "belgium"
+      ],
+      "status": "slow",
+      "detail": "33 s",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoservices-vector.irisnet.be/geoserver/urbisvector/wfs": {
+      "host": "geoservices-vector.irisnet.be",
+      "adapters": [
+        "belgium"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoservices.bayern.de/od/wms/dop/v1/dop20": {
+      "host": "geoservices.bayern.de",
+      "adapters": [
+        "bayern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoservices.bayern.de/wfs/v1/ogc_atkis_basisdlm.cgi": {
+      "host": "geoservices.bayern.de",
+      "adapters": [
+        "bayern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoservices.buergernetz.bz.it/mapproxy/ows": {
+      "host": "geoservices.buergernetz.bz.it",
+      "adapters": [
+        "southtyrol"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoservices.wallonie.be/arcgis/rest/services": {
+      "host": "geoservices.wallonie.be",
+      "adapters": [
+        "belgium"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoservices.wallonie.be/arcgis/rest/services/IMAGERIE/ORTHO_LAST/MapServer": {
+      "host": "geoservices.wallonie.be",
+      "adapters": [
+        "belgium"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoservices.wallonie.be/arcgis/rest/services/TOPOGRAPHIE/PICC_VDIFF/MapServer/11": {
+      "host": "geoservices.wallonie.be",
+      "adapters": [
+        "belgium"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://geoservices9.civis.bz.it/geoserver/ows": {
+      "host": "geoservices9.civis.bz.it",
+      "adapters": [
+        "southtyrol"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://gis-bldam-brandenburg.de/ows/baudenkmale": {
+      "host": "gis-bldam-brandenburg.de",
+      "adapters": [
+        "brandenburg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://gis-bldam-brandenburg.de/ows/bodendenkmale": {
+      "host": "gis-bldam-brandenburg.de",
+      "adapters": [
+        "brandenburg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://gis.nature.cz/arcgis/rest/services/PamatneStromy/PamatneStromy/MapServer": {
+      "host": "gis.nature.cz",
+      "adapters": [
+        "cesko"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://gis.nature.cz/arcgis/rest/services/UzemniOchrana/ChranUzemi/MapServer": {
+      "host": "gis.nature.cz",
+      "adapters": [
+        "cesko"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://gis.nature.cz/arcgis/rest/services/UzemniOchrana/Natura2000/MapServer": {
+      "host": "gis.nature.cz",
+      "adapters": [
+        "cesko"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://gis.urban.brussels/geoserver/ows": {
+      "host": "gis.urban.brussels",
+      "adapters": [
+        "belgium"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://gsavalik.envir.ee/geoserver/etak/wfs": {
+      "host": "gsavalik.envir.ee",
+      "adapters": [
+        "estonia"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://gsavalik.envir.ee/geoserver/wfs": {
+      "host": "gsavalik.envir.ee",
+      "adapters": [
+        "estonia"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://ims.kiel.de/geodatenextern/services/Stadtplan/LHKielWmsWfs/MapServer/WFSServer": {
+      "host": "ims.kiel.de",
+      "adapters": [
+        "schleswigholstein"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://inspire.brandenburg.de/services/bbk_wfs": {
+      "host": "inspire.brandenburg.de",
+      "adapters": [
+        "brandenburg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://inspire.hes.scot/arcgis/rest/services/HES/Listed_Buildings/MapServer/0": {
+      "host": "inspire.hes.scot",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://inspire.hes.scot/arcgis/rest/services/HES/Scheduled_Monuments/MapServer/0": {
+      "host": "inspire.hes.scot",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://inspire.navarra.es/services/BU/wfs": {
+      "host": "inspire.navarra.es",
+      "adapters": [
+        "spain"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://isk.geobasis-bb.de/mapproxy/dop20c/service/wms": {
+      "host": "isk.geobasis-bb.de",
+      "adapters": [
+        "brandenburg",
+        "berlin"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://isk.geobasis-bb.de/ows/alkis_nas_wfs": {
+      "host": "isk.geobasis-bb.de",
+      "adapters": [
+        "brandenburg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://kart.miljodirektoratet.no/arcgis/rest/services/vern/MapServer/0/query": {
+      "host": "kart.miljodirektoratet.no",
+      "adapters": [
+        "norway"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://laiv.geodaten-mv.de/afgvk/_apps/dladownload/_ajax/overview.php": {
+      "host": "laiv.geodaten-mv.de",
+      "adapters": [
+        "mecklenburgvorpommern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://luis.sachsen.de/arcgis/services/natur/gesetz_gesch_biotope/MapServer/WFSServer": {
+      "host": "luis.sachsen.de",
+      "adapters": [
+        "saxony"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://luis.sachsen.de/arcgis/services/natur/schutzgebiete/MapServer/WFSServer": {
+      "host": "luis.sachsen.de",
+      "adapters": [
+        "saxony"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857": {
+      "host": "mapsneu.wien.gv.at",
+      "adapters": [
+        "austria"
+      ],
+      "status": "ok",
+      "detail": "a folder: the server answers, it lists no files",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://mapy.geoportal.gov.pl/wss/service/PZGIK/BDOT/WFS/PobieranieBDOT10k": {
+      "host": "mapy.geoportal.gov.pl",
+      "adapters": [
+        "polska"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://mapy.geoportal.gov.pl/wss/service/PZGIK/EGIB/WFS/UslugaZbiorcza": {
+      "host": "mapy.geoportal.gov.pl",
+      "adapters": [
+        "polska"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://mapy.geoportal.gov.pl/wss/service/PZGIK/NumerycznyModelPokryciaTerenuEVRF2007/WFS/Skorowidze": {
+      "host": "mapy.geoportal.gov.pl",
+      "adapters": [
+        "polska"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://mapy.geoportal.gov.pl/wss/service/PZGIK/NumerycznyModelTerenuEVRF2007/WFS/Skorowidze": {
+      "host": "mapy.geoportal.gov.pl",
+      "adapters": [
+        "polska"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WFS/Skorowidze": {
+      "host": "mapy.geoportal.gov.pl",
+      "adapters": [
+        "polska"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://mapy.geoportal.gov.pl/wss/service/PZGIK/PRG/WFS/AdministrativeBoundaries": {
+      "host": "mapy.geoportal.gov.pl",
+      "adapters": [
+        "polska"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://offenedaten.frankfurt.de/dcat/dataset/de-he-frankfurtam-baumkataster_op/content.csv": {
+      "host": "offenedaten.frankfurt.de",
+      "adapters": [
+        "hessen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://ogc-api.geobasis-bb.de/alkis-vereinfacht/v1/collections/gebaeude_bauwerk/items": {
+      "host": "ogc-api.geobasis-bb.de",
+      "adapters": [
+        "brandenburg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://ogc-api.geobasis-bb.de/alkis-vereinfacht/v1/collections/nutzung_flurstueck/items": {
+      "host": "ogc-api.geobasis-bb.de",
+      "adapters": [
+        "brandenburg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://open-data.dortmund.de/api/explore/v2.1/catalog/datasets/baumkataster/exports/geojson": {
+      "host": "open-data.dortmund.de",
+      "adapters": [
+        "nordrheinwestfalen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://opendata.geoservices.lgln.niedersachsen.de/dgm_wcs": {
+      "host": "opendata.geoservices.lgln.niedersachsen.de",
+      "adapters": [
+        "niedersachsen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://opendata.geoservices.lgln.niedersachsen.de/dom_wcs": {
+      "host": "opendata.geoservices.lgln.niedersachsen.de",
+      "adapters": [
+        "niedersachsen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://opendata.lgln.niedersachsen.de/doorman/noauth/alkis_wfs_einfach": {
+      "host": "opendata.lgln.niedersachsen.de",
+      "adapters": [
+        "niedersachsen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://opendata.lgln.niedersachsen.de/doorman/noauth/alkis_wfs_nas": {
+      "host": "opendata.lgln.niedersachsen.de",
+      "adapters": [
+        "niedersachsen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://opendata.lgln.niedersachsen.de/doorman/noauth/alkishb_wfs_sf": {
+      "host": "opendata.lgln.niedersachsen.de",
+      "adapters": [
+        "bremen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://opendata.lgln.niedersachsen.de/doorman/noauth/dop_wms": {
+      "host": "opendata.lgln.niedersachsen.de",
+      "adapters": [
+        "niedersachsen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://opendata.luebeck.de/bereich/5.660/stadtgruen/baumkataster/baumkataster.csv": {
+      "host": "opendata.luebeck.de",
+      "adapters": [
+        "schleswigholstein"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://opendata.potsdam.de/api/explore/v2.1/catalog/datasets/baeume-1-stadtkarte-potsdam/exports/geojson": {
+      "host": "opendata.potsdam.de",
+      "adapters": [
+        "brandenburg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://opendata.potsdam.de/api/explore/v2.1/catalog/datasets/baeume-2-stadtkarte-potsdam/exports/geojson": {
+      "host": "opendata.potsdam.de",
+      "adapters": [
+        "brandenburg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://opendata.potsdam.de/api/explore/v2.1/catalog/datasets/baeume-3-stadtkarte-potsdam/exports/geojson": {
+      "host": "opendata.potsdam.de",
+      "adapters": [
+        "brandenburg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://opendata.schleswig-holstein.de/collection/geodaten-denkmalliste-sh/aktuell.geojson": {
+      "host": "opendata.schleswig-holstein.de",
+      "adapters": [
+        "schleswigholstein"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://opengeodata.lgl-bw.de/data": {
+      "host": "opengeodata.lgl-bw.de",
+      "adapters": [
+        "badenwuerttemberg"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://opengeodata.thueringen.de/hoehendaten": {
+      "host": "opengeodata.thueringen.de",
+      "adapters": [
+        "thueringen"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx": {
+      "host": "ovc.catastro.meh.es",
+      "adapters": [
+        "spain"
+      ],
+      "status": "error",
+      "detail": "io: Connection reset by peer (os error 104)",
+      "bad_nights": 1,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://ows.environnement.brussels/green": {
+      "host": "ows.environnement.brussels",
+      "adapters": [
+        "belgium"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C": {
+      "host": "owsproxy.lgl-bw.de",
+      "adapters": [
+        "badenwuerttemberg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://owsproxy.lgl-bw.de/owsproxy/wfs/WFS_LAD_Archaeologische_Kulturdenkmale_BW": {
+      "host": "owsproxy.lgl-bw.de",
+      "adapters": [
+        "badenwuerttemberg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://owsproxy.lgl-bw.de/owsproxy/wfs/WFS_LAD_Kulturdenkmale_Bau_Kunstdenkmalpflege": {
+      "host": "owsproxy.lgl-bw.de",
+      "adapters": [
+        "badenwuerttemberg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://owsproxy.lgl-bw.de/owsproxy/wfs/WFS_LGL-BW_ATKIS_DOP_20_Bildflugkacheln_Aktualitaet": {
+      "host": "owsproxy.lgl-bw.de",
+      "adapters": [
+        "badenwuerttemberg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://paikkatiedot.ymparisto.fi/geoserver/inspire_ps/wfs": {
+      "host": "paikkatiedot.ymparisto.fi",
+      "adapters": [
+        "finland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://pub.raa.se/nedladdning/datauttag/lamningar_v1/kommun/": {
+      "host": "pub.raa.se",
+      "adapters": [
+        "sweden"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://remotesensing.vlaanderen.be/download/openlidar/": {
+      "host": "remotesensing.vlaanderen.be",
+      "adapters": [
+        "belgium"
+      ],
+      "status": "ok",
+      "detail": "a folder: the server answers, it lists no files",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://remotesensing.vlaanderen.be/services/openlidar/wfs": {
+      "host": "remotesensing.vlaanderen.be",
+      "adapters": [
+        "belgium"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://rips-gdi.lubw.baden-wuerttemberg.de/arcgis/services/wfs/Naturdenkmal_Einzelgebilde/MapServer/WFSServer": {
+      "host": "rips-gdi.lubw.baden-wuerttemberg.de",
+      "adapters": [
+        "badenwuerttemberg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://rips-gdi.lubw.baden-wuerttemberg.de/arcgis/services/wfs/Naturdenkmal_Flaechenhaft/MapServer/WFSServer": {
+      "host": "rips-gdi.lubw.baden-wuerttemberg.de",
+      "adapters": [
+        "badenwuerttemberg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://rips-gdi.lubw.baden-wuerttemberg.de/arcgis/services/wms/UIS_0100007500200036_AGGR/MapServer/WFSServer": {
+      "host": "rips-gdi.lubw.baden-wuerttemberg.de",
+      "adapters": [
+        "badenwuerttemberg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://sdi.gdos.gov.pl/wfs": {
+      "host": "sdi.gdos.gov.pl",
+      "adapters": [
+        "polska"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://service.gdi-sh.de/INSPIRE_Atom/EL/data": {
+      "host": "service.gdi-sh.de",
+      "adapters": [
+        "schleswigholstein"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://service.gdi-sh.de/SH_INSPIREDOWNLOAD_AI_PS": {
+      "host": "service.gdi-sh.de",
+      "adapters": [
+        "schleswigholstein"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://service.pdok.nl/cbs/gebiedsindelingen/2026/wfs/v1_0": {
+      "host": "service.pdok.nl",
+      "adapters": [
+        "netherlands"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0": {
+      "host": "service.pdok.nl",
+      "adapters": [
+        "netherlands"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://service.pdok.nl/lv/bag/wfs/v2_0": {
+      "host": "service.pdok.nl",
+      "adapters": [
+        "netherlands"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://service.pdok.nl/rce/beschermde-gebieden-cultuurhistorie/wfs/v1_0": {
+      "host": "service.pdok.nl",
+      "adapters": [
+        "netherlands"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://service.pdok.nl/rvo/natura2000/wfs/v1_0": {
+      "host": "service.pdok.nl",
+      "adapters": [
+        "netherlands"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://service.pdok.nl/rws/ahn/wcs/v1_0": {
+      "host": "service.pdok.nl",
+      "adapters": [
+        "netherlands"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/0": {
+      "host": "services-eu1.arcgis.com",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/6": {
+      "host": "services-eu1.arcgis.com",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://services-eu1.arcgis.com/kswen6BYexuc1SUk/arcgis/rest/services/AreasOfSpecialScientificInterestRIchard/FeatureServer/0": {
+      "host": "services-eu1.arcgis.com",
+      "adapters": [
+        "northernireland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://services-eu1.arcgis.com/kswen6BYexuc1SUk/arcgis/rest/services/SAC/FeatureServer/0": {
+      "host": "services-eu1.arcgis.com",
+      "adapters": [
+        "northernireland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://services-eu1.arcgis.com/kswen6BYexuc1SUk/arcgis/rest/services/SPA/FeatureServer/0": {
+      "host": "services-eu1.arcgis.com",
+      "adapters": [
+        "northernireland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/SSSI_England/FeatureServer/0": {
+      "host": "services.arcgis.com",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://services1.arcgis.com/ESMARspQHYMw9BZ9/arcgis/rest/services/Local_Authority_Districts_May_2026_Boundaries_UK_BFC/FeatureServer/0": {
+      "host": "services1.arcgis.com",
+      "adapters": [
+        "greatbritain",
+        "northernireland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://services1.arcgis.com/LM9GyVFsughzHdbO/arcgis/rest/services/Sites_of_Special_Scientific_Interest/FeatureServer/0": {
+      "host": "services1.arcgis.com",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://services2.arcgis.com/BdBkthNLO9mzGAMO/arcgis/rest/services/Historic_Environment_Division_GIS_Data/FeatureServer/1": {
+      "host": "services2.arcgis.com",
+      "adapters": [
+        "northernireland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://services2.arcgis.com/BdBkthNLO9mzGAMO/arcgis/rest/services/Historic_Environment_Division_GIS_Data/FeatureServer/10": {
+      "host": "services2.arcgis.com",
+      "adapters": [
+        "northernireland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://servicios.idee.es/wcs-inspire/mdt": {
+      "host": "servicios.idee.es",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://servizigis.regione.emilia-romagna.it/wcs": {
+      "host": "servizigis.regione.emilia-romagna.it",
+      "adapters": [
+        "emiliaromagna"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://siat.provincia.tn.it/geoserver/wfs": {
+      "host": "siat.provincia.tn.it",
+      "adapters": [
+        "trentino"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://siat.provincia.tn.it/geoserver/wms": {
+      "host": "siat.provincia.tn.it",
+      "adapters": [
+        "trentino"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://siatservices.provincia.tn.it/idt/vector/p_TN_": {
+      "host": "siatservices.provincia.tn.it",
+      "adapters": [
+        "trentino"
+      ],
+      "status": "ok",
+      "detail": "a folder: the server answers, it lists no files",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://siatservices.provincia.tn.it/stemdata": {
+      "host": "siatservices.provincia.tn.it",
+      "adapters": [
+        "trentino"
+      ],
+      "status": "ok",
+      "detail": "a folder: the server answers, it lists no files",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://srsp-open-data.s3.amazonaws.com/lidar/national-lidar-programme/dtm/27700/gridded/NG2004_50cm_DTM_ScotlandNationalLiDAR.tif": {
+      "host": "srsp-open-data.s3.amazonaws.com",
+      "adapters": [
+        "greatbritain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://umweltgeodienste.schleswig-holstein.de/WFS_UWAT": {
+      "host": "umweltgeodienste.schleswig-holstein.de",
+      "adapters": [
+        "schleswigholstein"
+      ],
+      "status": "unreachable",
+      "detail": "io: Network is unreachable (os error 101)",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://usluga.zabytek.gov.pl/INSPIRE_AMD/service.svc/get": {
+      "host": "usluga.zabytek.gov.pl",
+      "adapters": [
+        "polska"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://usluga.zabytek.gov.pl/INSPIRE_IMD/service.svc/get": {
+      "host": "usluga.zabytek.gov.pl",
+      "adapters": [
+        "polska"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://usluga.zabytek.gov.pl/INSPIRE_WFS_MHD/service.svc/get": {
+      "host": "usluga.zabytek.gov.pl",
+      "adapters": [
+        "polska"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://wcs.datafordeler.dk/DHMNedboer/dhm_wcs/1.0.0/WCS": {
+      "host": "wcs.datafordeler.dk",
+      "adapters": [
+        "denmark"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://wcs.geonorge.no/skwms1/wcs.hoyde-dom_somlos": {
+      "host": "wcs.geonorge.no",
+      "adapters": [
+        "norway"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://wcs.geonorge.no/skwms1/wcs.hoyde-dtm_somlos": {
+      "host": "wcs.geonorge.no",
+      "adapters": [
+        "norway"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://wfs.datafordeler.dk/GEODKV/GEODKV_WFS/1.0.0/WFS": {
+      "host": "wfs.datafordeler.dk",
+      "adapters": [
+        "denmark"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://wfs.geonorge.no/skwms1/wfs.administrative_enheter": {
+      "host": "wfs.geonorge.no",
+      "adapters": [
+        "norway"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://wms.datafordeler.dk/GeoDanmarkOrto/orto_foraar/1.0.0/WMS": {
+      "host": "wms.datafordeler.dk",
+      "adapters": [
+        "denmark"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://wms.geo.admin.ch/": {
+      "host": "wms.geo.admin.ch",
+      "adapters": [
+        "switzerland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.brandenburg-forst.de/ogc/fs": {
+      "host": "www.brandenburg-forst.de",
+      "adapters": [
+        "brandenburg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.brandenburg-forst.de/ogc/wfk_fb31_3": {
+      "host": "www.brandenburg-forst.de",
+      "adapters": [
+        "brandenburg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.brandenburg-forst.de/ogc/wfk_fb32_1": {
+      "host": "www.brandenburg-forst.de",
+      "adapters": [
+        "brandenburg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.brandenburg-forst.de/ogc/wfk_fb32_2": {
+      "host": "www.brandenburg-forst.de",
+      "adapters": [
+        "brandenburg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.brandenburg-forst.de/ogc/wfk_fb42_1": {
+      "host": "www.brandenburg-forst.de",
+      "adapters": [
+        "brandenburg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.daten-hamburg.de/opendata/Digitales_Hoehenmodell_bDOM/dom1_hh_2022-11-21.zip": {
+      "host": "www.daten-hamburg.de",
+      "adapters": [
+        "hamburg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.daten-hamburg.de/opendata/fernerkundung_luftbilder/dop_unbelaubt/DOP_unbelaubt_AdV-Metadaten_Hamburg.zip": {
+      "host": "www.daten-hamburg.de",
+      "adapters": [
+        "hamburg"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.forsten.sachsen.de/kartendienste/wald/MapServer/WMSServer": {
+      "host": "www.forsten.sachsen.de",
+      "adapters": [
+        "saxony"
+      ],
+      "status": "error",
+      "detail": "404 not found",
+      "bad_nights": 3,
+      "down": true,
+      "down_since": "2027-01-01",
+      "changed": false
+    },
+    "https://www.forsten.sachsen.de/kartendienste/waldfunktionen/MapServer/WMSServer": {
+      "host": "www.forsten.sachsen.de",
+      "adapters": [
+        "saxony"
+      ],
+      "status": "error",
+      "detail": "404 not found",
+      "bad_nights": 3,
+      "down": true,
+      "down_since": "2027-01-01",
+      "changed": false
+    },
+    "https://www.gds-srv.hessen.de/cgi-bin/lika-services/ogc-free-images.ows": {
+      "host": "www.gds-srv.hessen.de",
+      "adapters": [
+        "hessen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.gds.hessen.de/wfs2/aaa-suite/cgi-bin/alkis/nas/wfs": {
+      "host": "www.gds.hessen.de",
+      "adapters": [
+        "hessen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.gds.hessen.de/wfs2/aaa-suite/cgi-bin/alkis/vereinf/wfs": {
+      "host": "www.gds.hessen.de",
+      "adapters": [
+        "hessen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.gds.hessen.de/wfs2/aaa-suite/cgi-bin/atkis-bdlm/nas/wfs": {
+      "host": "www.gds.hessen.de",
+      "adapters": [
+        "hessen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.geodaten-mv.de/api/geobasis/alkis-vereinf/v1/collections/gebaeude_bauwerk/items": {
+      "host": "www.geodaten-mv.de",
+      "adapters": [
+        "mecklenburgvorpommern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.geodaten-mv.de/api/geobasis/alkis-vereinf/v1/collections/nutzung_flurstueck/items": {
+      "host": "www.geodaten-mv.de",
+      "adapters": [
+        "mecklenburgvorpommern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.geodaten-mv.de/dienste/adv_dop": {
+      "host": "www.geodaten-mv.de",
+      "adapters": [
+        "mecklenburgvorpommern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.geodaten-mv.de/dienste/alkis_wfs_einfach": {
+      "host": "www.geodaten-mv.de",
+      "adapters": [
+        "mecklenburgvorpommern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.geodaten-mv.de/dienste/alkis_wfs_nas": {
+      "host": "www.geodaten-mv.de",
+      "adapters": [
+        "mecklenburgvorpommern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.geodaten-mv.de/dienste/atkis_bdlm_wfs_nas": {
+      "host": "www.geodaten-mv.de",
+      "adapters": [
+        "mecklenburgvorpommern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.geodaten-mv.de/dienste/dgm_wcs": {
+      "host": "www.geodaten-mv.de",
+      "adapters": [
+        "mecklenburgvorpommern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.geodaten-mv.de/dienste/dom_wcs": {
+      "host": "www.geodaten-mv.de",
+      "adapters": [
+        "mecklenburgvorpommern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.geodaten-mv.de/dienste/inspire_oi_dop_wcs": {
+      "host": "www.geodaten-mv.de",
+      "adapters": [
+        "mecklenburgvorpommern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.geodatenportal.sachsen-anhalt.de/ows_WCS_ST_DGM1": {
+      "host": "www.geodatenportal.sachsen-anhalt.de",
+      "adapters": [
+        "saxonyanhalt"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_ALKIS_WFS_OpenData/guest": {
+      "host": "www.geodatenportal.sachsen-anhalt.de",
+      "adapters": [
+        "saxonyanhalt"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_ATKIS_WFS_BDLM_OpenData/guest": {
+      "host": "www.geodatenportal.sachsen-anhalt.de",
+      "adapters": [
+        "saxonyanhalt"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOP_WMS_OpenData/guest": {
+      "host": "www.geodatenportal.sachsen-anhalt.de",
+      "adapters": [
+        "saxonyanhalt"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.geoportal.rlp.de/owsproxy/00000000000000000000000000000000/a2e0fb04feed3a72cf42d53cf6e2165e": {
+      "host": "www.geoportal.rlp.de",
+      "adapters": [
+        "rheinlandpfalz"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.geoproxy.geoportal-th.de/geoproxy/services/DOP": {
+      "host": "www.geoproxy.geoportal-th.de",
+      "adapters": [
+        "thueringen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.geoproxy.geoportal-th.de/geoproxy/services/adv_alkis_wfs": {
+      "host": "www.geoproxy.geoportal-th.de",
+      "adapters": [
+        "thueringen"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.ign.es/wms-inspire/pnoa-ma": {
+      "host": "www.ign.es",
+      "adapters": [
+        "spain"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.kulturarv.dk/ffgeoserver/public/wfs": {
+      "host": "www.kulturarv.dk",
+      "adapters": [
+        "denmark"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.lfu.bayern.de/gdi/wfs/natur/schutzgebiete": {
+      "host": "www.lfu.bayern.de",
+      "adapters": [
+        "bayern"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.mercator.vlaanderen.be/raadpleegdienstenmercatorpubliek/wfs": {
+      "host": "www.mercator.vlaanderen.be",
+      "adapters": [
+        "belgium"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.opengeodata.nrw.de/produkte/geobasis/hm": {
+      "host": "www.opengeodata.nrw.de",
+      "adapters": [
+        "nordrheinwestfalen"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.opengeodata.nrw.de/produkte/geobasis/hm/3dm_l_las/3dm_l_las/": {
+      "host": "www.opengeodata.nrw.de",
+      "adapters": [
+        "nordrheinwestfalen"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.opengeodata.nrw.de/produkte/geobasis/hm/3dm_l_las/3dm_l_las/index.json": {
+      "host": "www.opengeodata.nrw.de",
+      "adapters": [
+        "nordrheinwestfalen"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.opengeodata.nrw.de/produkte/umwelt_klima/wald_forst/wald/forstbetriebsbezirke_nrw_EPSG25832_Shape.zip": {
+      "host": "www.opengeodata.nrw.de",
+      "adapters": [
+        "nordrheinwestfalen"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.opengeodata.nrw.de/produkte/umwelt_klima/wald_forst/wald/landeseigener_forstbetrieb_staatswald_EPSG25832_Shape.zip": {
+      "host": "www.opengeodata.nrw.de",
+      "adapters": [
+        "nordrheinwestfalen"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.opengeodata.nrw.de/produkte/umwelt_klima/wasser/trinkwasser/wasserschutzgebiete/Wasserschutzgebiete-NRW_EPSG25832_Shape.zip": {
+      "host": "www.opengeodata.nrw.de",
+      "adapters": [
+        "nordrheinwestfalen"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.shop.lvgl.saarland.de/cloud/public.php/dav/files/NK8ndP55qAqGEZD": {
+      "host": "www.shop.lvgl.saarland.de",
+      "adapters": [
+        "saarland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.shop.lvgl.saarland.de/cloud/public.php/dav/files/NK8ndP55qAqGEZD/OD_LIDAR_Punktwolke_2025_laz_LK/": {
+      "host": "www.shop.lvgl.saarland.de",
+      "adapters": [
+        "saarland"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.statistik.at/gs-open/GEODATA/ows": {
+      "host": "www.statistik.at",
+      "adapters": [
+        "austria"
+      ],
+      "status": "ok",
+      "detail": null,
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.umweltkarten-niedersachsen.de/arcgis/rest/services/Natur_wms/MapServer": {
+      "host": "www.umweltkarten-niedersachsen.de",
+      "adapters": [
+        "niedersachsen"
+      ],
+      "status": "ok",
+      "detail": "answers, but refuses the probe request",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.wfs.nrw.de/geobasis/wfs_nw_alkis_aaa-modell-basiert": {
+      "host": "www.wfs.nrw.de",
+      "adapters": [
+        "nordrheinwestfalen"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.wfs.nrw.de/geobasis/wfs_nw_alkis_vereinfacht": {
+      "host": "www.wfs.nrw.de",
+      "adapters": [
+        "nordrheinwestfalen"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.wfs.nrw.de/umwelt/linfos": {
+      "host": "www.wfs.nrw.de",
+      "adapters": [
+        "nordrheinwestfalen"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.wfs.nrw.de/wfs/denkmal": {
+      "host": "www.wfs.nrw.de",
+      "adapters": [
+        "nordrheinwestfalen"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    },
+    "https://www.wms.nrw.de/geobasis/wms_nw_dop": {
+      "host": "www.wms.nrw.de",
+      "adapters": [
+        "nordrheinwestfalen"
+      ],
+      "status": "unreachable",
+      "detail": "timeout: connect",
+      "bad_nights": 0,
+      "down": false,
+      "down_since": null,
+      "changed": false
+    }
+  },
+  "down_by_adapter": {
+    "saxony": [
+      "https://cardomap3.idu.de/lfds/public/ogc.ashx?PKGID=5",
+      "https://www.forsten.sachsen.de/kartendienste/wald/MapServer/WMSServer",
+      "https://www.forsten.sachsen.de/kartendienste/waldfunktionen/MapServer/WMSServer"
+    ]
+  }
+}
