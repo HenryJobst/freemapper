@@ -75,7 +75,7 @@ on 6.5 % of the area (60° to 70°), which is their choice, not a fault.
 
 | Rule | Where it lives |
 |---|---|
-| Contour interval 5 m, 2.5 m flat, one interval per map; 10 m for steep forests (ADR 0125) and 2 m sprint, 1 m school (ADR 0116) | `derive/contours.rs` (`contour_interval_for`, `CROWDED_SPACING` of 0.35 mm), `project.rs` |
+| Contour interval 5 m, 2.5 m flat, one interval per map; 10 m for steep forests (ADR 0125) and 2.5 m sprint (ADR 0346), 1 m school (ADR 0116) | `derive/contours.rs` (`contour_interval_for`, `CROWDED_SPACING` of 0.35 mm), `project.rs` |
 | Smallest bend 0.25 mm, mouth of a re-entrant 0.5 mm, small details removed | `derive/contours.rs` (`generalize`, `MIN_LENGTH_MM`, `MIN_RING_AREA_MM2`) |
 | Minimum gap 0.15 mm between lines of one colour, 0.25 mm between impassable cliffs | `build/line_cuts.rs`, `build/cliffs.rs`, ADR 0063, 0066, 0068 |
 | Contours and cliffs overlap and interplay | `build/cliffs.rs`, `build/training/` |
