@@ -281,7 +281,7 @@ fn joined(features: Vec<Value>) -> Vec<Value> {
 }
 
 /// Adds the polygons of `plot` to the geometry of `feature`.
-fn add_plot(feature: &mut Value, plot: &Value) {
+pub(crate) fn add_plot(feature: &mut Value, plot: &Value) {
     let polygons = |geometry: &Value| match geometry["type"].as_str() {
         Some("Polygon") => vec![geometry["coordinates"].clone()],
         _ => geometry["coordinates"]

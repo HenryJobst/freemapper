@@ -840,6 +840,10 @@ mod tests {
             ("reserve-tn", true),
             ("natura2000-be", true),
             ("protected-area-be", true),
+            ("biotope-bz", true),
+            ("natural-monument-bz", true),
+            ("landscape-bz", true),
+            ("element-bz", true),
         ];
         assert_eq!(found, expected);
     }
@@ -872,6 +876,7 @@ mod tests {
             None,
             Some("gb"),
             Some("gb-nir"),
+            Some("it-bz"),
             Some("cz"),
             Some("se"),
             Some("ch"),

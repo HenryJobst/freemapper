@@ -64,3 +64,21 @@ Probed on 2027-01-01 with anonymous requests. The adapter `southtyrol` is built 
 
 The outline of the province is OpenStreetMap relation 47046, simplified.
 
+### Permit notes
+
+Probed on 2027-01-02 (ADR 0348). One WFS 2.0.0, `https://geoservices1.civis.bz.it/geoserver/ows`, every data set
+CC0 on `data.civis.bz.it`; GeoJSON with `srsName=EPSG:4326`, the box latitude first.
+
+| Content | Layer (`p_bz-…`) | Notes |
+|---|---|---|
+| Natura 2000 | `TerritorialPlans:LandscapePlan-Natura2000` | `BEZEICHNUNG_D`/`_I`, `N2000_CODE` |
+| Parks | `TerritorialPlans:LandscapePlan-NationalAndNaturalParks` | `NSO_DESC_DE`/`_IT` |
+| Biotopes | `TerritorialPlans:LandscapePlan-Biotopes` | the same |
+| Natural monuments | `TerritorialPlans:LandscapePlan-NaturalMonuments-Polygons` and `-Points` | the same |
+| Landscape protection | `TerritorialPlans:LandscapePlan-ProtectedAreas` | only `BEZ_D` = Landschaftsschutzgebiet or Landschaftliche Bannzone; ensemble protection and the province's authorisation procedure are left out |
+| Landscape elements | `TerritorialPlans:LandscapePlan-LandscapeProtectedElements-Polygons` | wetlands, chestnut groves, riparian woods, dry grassland and more; lines and points not read |
+| Drinking water | `Hydrology:DrinkingWaterSafeZones` | `TYPE_DE` is the zone |
+| Listed buildings | `CulturalHeritage:HistoricalMonuments` | one record per parcel, joined by `KULTIS_NR` |
+| Archaeology | `CulturalHeritage:ArchaeologicalSites` | one record per parcel; `PRECAUTION` V (listed) and C (proven) are kept, R (risk, most records) is not. A `V` record with the number of a listed building is its plot and is not counted again |
+| Municipalities | `AdministrativeUnits:Municipalities` | `NAME_DE`, `NAME_IT` |
+

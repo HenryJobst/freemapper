@@ -13,6 +13,7 @@ pub mod kinds;
 mod messages {
     freemapper_adapter_api::adapter_catalog!();
 }
+pub mod bz_permits;
 pub mod bz_rasters;
 pub mod emilia_romagna;
 pub mod orthophoto;

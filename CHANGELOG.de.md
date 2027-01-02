@@ -12,6 +12,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Trentino: Vegetation aus den Laser-Punktwolken der Provinz (ADR 0327).
 - Trentino: Genehmigungshinweise mit Schutzgebieten, geschützten Bauten und Stätten und Gemeinden aus den Daten der Provinz (ADR 0334).
 - Südtirol ist nutzbar: Schulhof-, Sprint- und Waldkarten mit Gelände und Oberflächenmodell und Luftbild (2023) der Provinz, ohne Schlüssel (ADR 0338).
+- Südtirol: Genehmigungshinweise mit Schutzgebieten und -objekten, Trinkwasserschutzgebieten, Kulturgütern und Gemeinden aus den Daten der Provinz (ADR 0348).
 - Zwei Beispiele aus dem Trentino: eine Sprintkarte von Arco und eine Waldkarte von Laghel.
 - Zwei Beispiele aus Südtirol: eine Sprintkarte von Klausen und eine Waldkarte von Montiggl.
 

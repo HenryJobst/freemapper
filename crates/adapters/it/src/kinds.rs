@@ -32,5 +32,49 @@ pub const RESERVE_TN: ProtectedObjectKind = ProtectedObjectKind::Regional(&Regio
     gmina_form: false,
 });
 
+/// A protected biotope of South Tyrol (ADR 0348).
+pub const BIOTOPE_BZ: ProtectedObjectKind = ProtectedObjectKind::Regional(&RegionalKind {
+    order: 810,
+    name: "biotope-bz",
+    nature_authority: true,
+    public_forest: false,
+    gmina_form: false,
+});
+
+/// A natural monument of South Tyrol (ADR 0348).
+pub const NATURAL_MONUMENT_BZ: ProtectedObjectKind = ProtectedObjectKind::Regional(&RegionalKind {
+    order: 820,
+    name: "natural-monument-bz",
+    nature_authority: true,
+    public_forest: false,
+    gmina_form: false,
+});
+
+/// A landscape protection area or zone of South Tyrol (ADR 0348).
+pub const LANDSCAPE_BZ: ProtectedObjectKind = ProtectedObjectKind::Regional(&RegionalKind {
+    order: 830,
+    name: "landscape-bz",
+    nature_authority: true,
+    public_forest: false,
+    gmina_form: false,
+});
+
+/// A protected landscape element of South Tyrol, a wetland for one (ADR 0348).
+pub const ELEMENT_BZ: ProtectedObjectKind = ProtectedObjectKind::Regional(&RegionalKind {
+    order: 840,
+    name: "element-bz",
+    nature_authority: true,
+    public_forest: false,
+    gmina_form: false,
+});
+
 /// Every kind of the region.
-pub const ALL: &[ProtectedObjectKind] = &[NATURA2000_IT, PARK_TN, RESERVE_TN];
+pub const ALL: &[ProtectedObjectKind] = &[
+    NATURA2000_IT,
+    PARK_TN,
+    RESERVE_TN,
+    BIOTOPE_BZ,
+    NATURAL_MONUMENT_BZ,
+    LANDSCAPE_BZ,
+    ELEMENT_BZ,
+];
