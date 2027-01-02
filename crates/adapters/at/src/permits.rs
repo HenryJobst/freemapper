@@ -57,42 +57,42 @@ const LAYERS: [Layer; 8] = [
     Layer {
         key: "nationalpark",
         type_name: "NP_AT",
-        kind: ProtectedObjectKind::NationalParkAt,
+        kind: crate::kinds::NATIONAL_PARK_AT,
     },
     Layer {
         key: "naturschutzgebiet",
         type_name: "NSG_AT",
-        kind: ProtectedObjectKind::NatureReserveAt,
+        kind: crate::kinds::NATURE_RESERVE_AT,
     },
     Layer {
         key: "europaschutzgebiet",
         type_name: "ESG_AT",
-        kind: ProtectedObjectKind::EuropeanProtectedAreaAt,
+        kind: crate::kinds::EUROPEAN_PROTECTED_AREA_AT,
     },
     Layer {
         key: "landschaftsschutzgebiet",
         type_name: "LSG_AT",
-        kind: ProtectedObjectKind::LandscapeProtectionAt,
+        kind: crate::kinds::LANDSCAPE_PROTECTION_AT,
     },
     Layer {
         key: "geschuetzter-landschaftsteil",
         type_name: "GLT_AT",
-        kind: ProtectedObjectKind::ProtectedLandscapePartAt,
+        kind: crate::kinds::PROTECTED_LANDSCAPE_PART_AT,
     },
     Layer {
         key: "naturpark",
         type_name: "NAP_AT",
-        kind: ProtectedObjectKind::NatureParkAt,
+        kind: crate::kinds::NATURE_PARK_AT,
     },
     Layer {
         key: "biosphaerenpark",
         type_name: "BP_AT_2025__exkl._St_-_Untere_Mur_",
-        kind: ProtectedObjectKind::BiosphereReserveAt,
+        kind: crate::kinds::BIOSPHERE_RESERVE_AT,
     },
     Layer {
         key: "sonstige",
         type_name: "S_AT",
-        kind: ProtectedObjectKind::OtherProtectedAreaAt,
+        kind: crate::kinds::OTHER_PROTECTED_AREA_AT,
     },
 ];
 

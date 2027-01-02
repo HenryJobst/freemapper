@@ -11,6 +11,7 @@ pub mod cadastre;
 pub mod cloud;
 pub mod estonia;
 pub mod hints;
+pub mod kinds;
 pub mod lest;
 pub mod orthophoto;
 pub mod permits;

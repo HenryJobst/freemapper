@@ -305,9 +305,12 @@ impl AdminCodeLabel {
     }
 }
 
-/// The kinds of protected object the national sources do not have.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
+/// The kinds of protected object the national sources do not have: those of German nature
+/// conservation law, which a manifest can declare, and those an adapter brings (ADR 0342).
+///
+/// `permits.json` holds the key of a kind. The order of the notes is that of the variants, then
+/// the `order` of a regional kind.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ProtectedObjectKind {
     /// A Naturdenkmal: a tree, a boulder or a small area (§ 28 BNatSchG).
     NaturalMonument,
@@ -318,178 +321,116 @@ pub enum ProtectedObjectKind {
     Biotope,
     /// An area with special rules inside a protected area.
     SpecialRules,
-    /// A Polish national park (park narodowy), without its buffer zone (ADR 0175).
-    NationalPark,
-    /// The buffer zone (otulina) of a Polish national or landscape park.
-    ParkBufferZone,
-    /// A Polish landscape park (park krajobrazowy).
-    LandscapePark,
-    /// A Polish nature reserve (rezerwat przyrody).
-    NatureReserve,
-    /// A Polish protected landscape area (obszar chronionego krajobrazu).
-    ProtectedLandscapeArea,
-    /// A Natura 2000 site for habitats (special area of conservation, `PLH` or `PLC`).
-    Natura2000Habitats,
-    /// A Natura 2000 site for birds (special protection area, `PLB`).
-    Natura2000Birds,
-    /// A Polish ecological site (użytek ekologiczny).
-    EcologicalSite,
-    /// A Polish nature and landscape complex (zespół przyrodniczo-krajobrazowy).
-    LandscapeComplex,
-    /// A Polish documentation site (stanowisko dokumentacyjne): a geological or similar
-    /// site of scientific interest.
-    DocumentationSite,
-    /// A Polish natural monument (pomnik przyrody): a tree, a boulder or a small area. Not
-    /// [`Self::NaturalMonument`], whose notes name the German term and law.
-    NaturalMonumentPl,
-    /// A Czech national park (národní park, NP; ADR 0201).
-    NationalParkCz,
-    /// A Czech protected landscape area (chráněná krajinná oblast, CHKO).
-    ProtectedLandscapeAreaCz,
-    /// A Czech national nature reserve (národní přírodní rezervace, NPR).
-    NationalNatureReserve,
-    /// A Czech national natural monument (národní přírodní památka, NPP).
-    NationalNatureMonument,
-    /// A Czech nature reserve (přírodní rezervace, PR).
-    NatureReserveCz,
-    /// A Czech natural monument (přírodní památka, PP).
-    NatureMonumentCz,
-    /// The protective zone (ochranné pásmo) of a Czech reserve or natural monument.
-    ProtectiveZoneCz,
-    /// A zone of nature protection of a Czech national park or protected landscape area
-    /// (zóna ochrany přírody); its name carries the zone.
-    NatureZoneCz,
-    /// A Czech Natura 2000 site for habitats (evropsky významná lokalita, EVL).
-    Natura2000HabitatsCz,
-    /// A Czech Natura 2000 site for birds (ptačí oblast, PO).
-    Natura2000BirdsCz,
-    /// A Czech memorial tree (památný strom), a single tree or a group.
-    MemorialTree,
-    /// A Swedish national park (nationalpark; 7 kap. 2 § miljöbalken, ADR 0218).
-    NationalParkSe,
-    /// A Swedish nature reserve (naturreservat), also an old naturvårdsområde, which the Code
-    /// counts as a nature reserve.
-    NatureReserveSe,
-    /// A Swedish cultural reserve (kulturreservat).
-    CultureReserveSe,
-    /// A Swedish nature monument (naturminne).
-    NatureMonumentSe,
-    /// A Swedish biotope protection area (biotopskyddsområde).
-    BiotopeProtectionSe,
-    /// A Swedish animal and plant protection area (djur- och växtskyddsområde).
-    AnimalPlantProtectionSe,
-    /// A Swedish landscape image protection area (landskapsbildsskyddsområde), the older form.
-    LandscapeImageProtectionSe,
-    /// A Swedish water protection area (vattenskyddsområde).
-    WaterProtectionAreaSe,
-    /// A Swedish temporary ban (interimistiskt förbud) before an area is protected.
-    InterimBanSe,
-    /// The Swiss National Park (ADR 0221).
-    NationalParkCh,
-    /// A Swiss park of national importance other than the National Park: a regional nature park
-    /// or a nature discovery park.
-    NatureParkCh,
-    /// An object of a federal inventory of nature conservation in Switzerland (BLN, floodplains,
-    /// fens, bogs, mire landscapes, amphibian spawning sites, dry meadows and pastures).
-    FederalInventoryCh,
-    /// A federal game reserve (Jagdbanngebiet) or a water and migratory bird reserve of
-    /// Switzerland.
-    GameReserveCh,
-    /// A forest reserve (Waldreservat) of a canton, as the federal office collects them.
-    ForestReserveCh,
-    /// A Swiss site of the Emerald network of the Bern Convention.
-    EmeraldSiteCh,
-    /// A wildlife quiet zone (Wildruhezone) of a canton.
-    WildlifeQuietZoneCh,
-    /// An Austrian national park (Nationalpark), or a zone of it (ADR 0224). Nature conservation
-    /// is a matter of the states, so each park has an act of its state.
-    NationalParkAt,
-    /// An Austrian nature reserve (Naturschutzgebiet), or a zone of it.
-    NatureReserveAt,
-    /// An Austrian European protected area (Europaschutzgebiet): a Natura 2000 site for habitats
-    /// or for birds.
-    EuropeanProtectedAreaAt,
-    /// An Austrian landscape protection area (Landschaftsschutzgebiet).
-    LandscapeProtectionAt,
-    /// An Austrian protected landscape part (geschützter Landschaftsteil).
-    ProtectedLandscapePartAt,
-    /// An Austrian nature park (Naturpark).
-    NatureParkAt,
-    /// An Austrian biosphere park (Biosphärenpark), or a zone of it.
-    BiosphereReserveAt,
-    /// Another Austrian protected area of a state: a quiet area (Ruhegebiet), a plant protection
-    /// area, a special protection area and the like.
-    OtherProtectedAreaAt,
-    /// A Site of Special Scientific Interest in Great Britain.
-    SiteOfSpecialScientificInterest,
-    /// A French national park (parc national), its core zone (ADR 0241).
-    NationalParkFr,
-    /// A French national nature reserve (réserve naturelle nationale).
-    NationalNatureReserveFr,
-    /// A French regional nature reserve (réserve naturelle régionale).
-    RegionalNatureReserveFr,
-    /// A French Natura 2000 site for habitats (site d'importance communautaire, zone spéciale de
-    /// conservation).
-    Natura2000HabitatsFr,
-    /// A French Natura 2000 site for birds (zone de protection spéciale).
-    Natura2000BirdsFr,
-    /// A ZNIEFF of type I (zone naturelle d'intérêt écologique, faunistique et floristique): an
-    /// inventory, not a protection, so the notes give no authority for it.
-    Znieff1Fr,
-    /// A ZNIEFF of type II, an inventory like type I.
-    Znieff2Fr,
-    /// An order for the protection of a biotope (arrêté de protection de biotope).
-    BiotopeOrderFr,
-    /// A French regional nature park (parc naturel régional).
-    RegionalNatureParkFr,
-    /// Land of the Conservatoire du littoral.
-    CoastalConservatoryFr,
-    /// A biological reserve (réserve biologique) of the forest of the State or of a commune.
-    BiologicalReserveFr,
-    /// A forest of the State (forêt domaniale), under the forest regime and managed by the ONF.
-    StateForestFr,
-    /// Another public forest (forêt communale, départementale, of an établissement public),
-    /// under the forest regime and managed by the ONF.
-    PublicForestFr,
-    /// An Area of Special Scientific Interest in Northern Ireland (ADR 0248).
-    AreaOfSpecialScientificInterest,
-    /// A Special Area of Conservation of the United Kingdom, a Natura 2000 site for habitats.
-    SpecialAreaOfConservation,
-    /// A Special Protection Area of the United Kingdom, a Natura 2000 site for birds.
-    SpecialProtectionArea,
-    /// A wetland of international importance under the Ramsar Convention.
-    RamsarSite,
-    /// A national nature reserve or a nature reserve in Northern Ireland.
-    NatureReserveNi,
-    /// A Dutch Natura 2000 area (Natura 2000-gebied, ADR 0268), for habitats, for birds or both.
-    Natura2000Nl,
-    /// A Danish Natura 2000 area (habitat or bird protection area, ADR 0273).
-    Natura2000Dk,
-    /// A Norwegian protected area (verneområde): national park, nature reserve, landscape
-    /// protection area and the other protections of the Nature Diversity Act (ADR 0275).
-    ProtectedAreaNo,
-    /// A Finnish Natura 2000 area (special area of conservation, special protection area or a
-    /// proposed site, ADR 0279).
-    Natura2000Fi,
-    /// A Finnish nature reserve (luonnonsuojelualue) of the State or of private land, or a
-    /// wilderness area (erämaa-alue, ADR 0279).
-    ProtectedAreaFi,
-    /// An Estonian Natura 2000 area (loodusala or linnuala, ADR 0323).
-    Natura2000Ee,
-    /// An Estonian protected area (kaitseala, hoiuala) or protected single object of nature
-    /// (kaitstav looduse üksikobjekt, ADR 0323).
-    ProtectedAreaEe,
-    /// An Italian Natura 2000 site (ZSC or ZPS, ADR 0334).
-    Natura2000It,
-    /// A natural park of Trentino or the national park of the Stelvio (ADR 0334).
-    ParkTn,
-    /// A provincial nature reserve of Trentino (riserva naturale provinciale, ADR 0334).
-    ReserveTn,
-    /// A Belgian Natura 2000 area of one of the three regions (ADR 0285).
-    Natura2000Be,
-    /// A Belgian nature reserve, a nationally or regionally protected nature area, a national
-    /// park or a Ramsar site of one of the three regions (ADR 0285).
-    ProtectedAreaBe,
+    /// A kind an adapter declares.
+    Regional(&'static RegionalKind),
+}
+
+/// A kind of protected object of one region. Two with the same key are the same kind.
+#[derive(Debug)]
+pub struct RegionalKind {
+    /// Where the kind stands among the others in the notes, unique across the adapters.
+    pub order: u16,
+    /// The name in `permits.json` and in the catalogs of the program, in kebab case.
+    pub key: &'static str,
+    /// Whether the nature conservation authority looks after the object itself.
+    pub nature_authority: bool,
+    /// A public forest under the forest regime.
+    pub public_forest: bool,
+    /// A kind the council of a Polish gmina establishes.
+    pub gmina_form: bool,
+}
+
+impl PartialEq for RegionalKind {
+    fn eq(&self, other: &Self) -> bool {
+        self.key == other.key
+    }
+}
+
+impl Eq for RegionalKind {}
+
+impl std::hash::Hash for RegionalKind {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.key.hash(state);
+    }
+}
+
+impl Ord for RegionalKind {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        if self.key == other.key {
+            std::cmp::Ordering::Equal
+        } else {
+            (self.order, self.key).cmp(&(other.order, other.key))
+        }
+    }
+}
+
+impl PartialOrd for RegionalKind {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+/// The national kinds and their keys.
+const NATIONAL_KINDS: [(&str, ProtectedObjectKind); 4] = [
+    ("natural-monument", ProtectedObjectKind::NaturalMonument),
+    (
+        "protected-landscape-part",
+        ProtectedObjectKind::ProtectedLandscapePart,
+    ),
+    ("biotope", ProtectedObjectKind::Biotope),
+    ("special-rules", ProtectedObjectKind::SpecialRules),
+];
+
+impl ProtectedObjectKind {
+    /// The name of the kind in `permits.json`.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::NaturalMonument => "natural-monument",
+            Self::ProtectedLandscapePart => "protected-landscape-part",
+            Self::Biotope => "biotope",
+            Self::SpecialRules => "special-rules",
+            Self::Regional(kind) => kind.key,
+        }
+    }
+
+    /// The national kind of the key, as a manifest declares it.
+    pub fn national(key: &str) -> Option<Self> {
+        NATIONAL_KINDS
+            .iter()
+            .find(|(k, _)| *k == key)
+            .map(|(_, kind)| *kind)
+    }
+}
+
+impl Serialize for ProtectedObjectKind {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.key())
+    }
+}
+
+/// A regional kind read back from `permits.json` is known by its key only: it carries no
+/// properties and stands behind the declared kinds.
+impl<'de> Deserialize<'de> for ProtectedObjectKind {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        static READ: std::sync::Mutex<Vec<&RegionalKind>> = std::sync::Mutex::new(Vec::new());
+        let key = String::deserialize(deserializer)?;
+        if let Some(kind) = Self::national(&key) {
+            return Ok(kind);
+        }
+        let mut read = READ.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(kind) = read.iter().find(|k| k.key == key) {
+            return Ok(Self::Regional(kind));
+        }
+        let kind: &'static RegionalKind = Box::leak(Box::new(RegionalKind {
+            order: u16::MAX,
+            key: Box::leak(key.into_boxed_str()),
+            nature_authority: false,
+            public_forest: false,
+            gmina_form: false,
+        }));
+        read.push(kind);
+        Ok(Self::Regional(kind))
+    }
 }
 
 /// The functions and protections of forest the notes know.
@@ -528,19 +469,25 @@ pub fn inner_zone(zone: &str) -> Option<bool> {
 }
 
 impl ProtectedObjectKind {
-    /// Whether the lower nature conservation authority looks after the object itself. Every
-    /// Polish and Czech kind counts: the notes name the park administration and the regional
-    /// directorate for them (ADR 0175). The French ZNIEFF are an inventory without a protection
-    /// and the French public forests are no nature object, so they do not (ADR 0241).
+    /// Whether the lower nature conservation authority looks after the object itself. The French
+    /// ZNIEFF are an inventory without a protection and the French public forests are no nature
+    /// object, so they do not (ADR 0241).
     pub fn needs_nature_authority(self) -> bool {
-        !matches!(
-            self,
-            ProtectedObjectKind::SpecialRules
-                | ProtectedObjectKind::Znieff1Fr
-                | ProtectedObjectKind::Znieff2Fr
-                | ProtectedObjectKind::StateForestFr
-                | ProtectedObjectKind::PublicForestFr
-        )
+        match self {
+            Self::SpecialRules => false,
+            Self::Regional(kind) => kind.nature_authority,
+            _ => true,
+        }
+    }
+
+    /// A public forest under the forest regime.
+    pub fn is_public_forest(self) -> bool {
+        matches!(self, Self::Regional(kind) if kind.public_forest)
+    }
+
+    /// A kind the council of a Polish gmina establishes.
+    pub fn is_gmina_form(self) -> bool {
+        matches!(self, Self::Regional(kind) if kind.gmina_form)
     }
 }
 
@@ -855,346 +802,11 @@ mod tests {
         assert!(!ProtectedObjectKind::SpecialRules.needs_nature_authority());
     }
 
-    /// The kinds of Northern Ireland have a kebab-case name of their own and name the nature
-    /// authority.
-    #[test]
-    fn the_northern_irish_kinds_are_kebab_case_and_name_the_nature_authority() {
-        for (kind, name) in [
-            (
-                ProtectedObjectKind::AreaOfSpecialScientificInterest,
-                "area-of-special-scientific-interest",
-            ),
-            (
-                ProtectedObjectKind::SpecialAreaOfConservation,
-                "special-area-of-conservation",
-            ),
-            (
-                ProtectedObjectKind::SpecialProtectionArea,
-                "special-protection-area",
-            ),
-            (ProtectedObjectKind::RamsarSite, "ramsar-site"),
-            (ProtectedObjectKind::NatureReserveNi, "nature-reserve-ni"),
-        ] {
-            assert!(kind.needs_nature_authority(), "{kind:?}");
-            assert_eq!(serde_json::to_value(kind).unwrap(), name);
-        }
-    }
-
-    #[test]
-    fn every_polish_kind_names_the_nature_authority() {
-        for kind in [
-            ProtectedObjectKind::NationalPark,
-            ProtectedObjectKind::ParkBufferZone,
-            ProtectedObjectKind::LandscapePark,
-            ProtectedObjectKind::NatureReserve,
-            ProtectedObjectKind::ProtectedLandscapeArea,
-            ProtectedObjectKind::Natura2000Habitats,
-            ProtectedObjectKind::Natura2000Birds,
-            ProtectedObjectKind::EcologicalSite,
-            ProtectedObjectKind::LandscapeComplex,
-            ProtectedObjectKind::DocumentationSite,
-            ProtectedObjectKind::NaturalMonumentPl,
-        ] {
-            assert!(kind.needs_nature_authority(), "{kind:?}");
-        }
-    }
-
-    #[test]
-    fn every_czech_kind_names_the_nature_authority() {
-        for kind in [
-            ProtectedObjectKind::NationalParkCz,
-            ProtectedObjectKind::ProtectedLandscapeAreaCz,
-            ProtectedObjectKind::NationalNatureReserve,
-            ProtectedObjectKind::NationalNatureMonument,
-            ProtectedObjectKind::NatureReserveCz,
-            ProtectedObjectKind::NatureMonumentCz,
-            ProtectedObjectKind::ProtectiveZoneCz,
-            ProtectedObjectKind::NatureZoneCz,
-            ProtectedObjectKind::Natura2000HabitatsCz,
-            ProtectedObjectKind::Natura2000BirdsCz,
-            ProtectedObjectKind::MemorialTree,
-        ] {
-            assert!(kind.needs_nature_authority(), "{kind:?}");
-        }
-    }
-
     #[test]
     fn the_levels_of_administrative_unit_run_top_down() {
         use AdminUnitLevel::*;
         assert!(Region < County && County < AuthorityDistrict && AuthorityDistrict < Municipality);
         let name = |level| serde_json::to_value(level).unwrap();
         assert_eq!(name(AuthorityDistrict), "authority-district");
-    }
-
-    #[test]
-    fn the_names_of_the_czech_kinds_in_permits_json_are_kebab_case() {
-        let name = |kind| serde_json::to_value(kind).unwrap();
-        assert_eq!(
-            name(ProtectedObjectKind::NationalParkCz),
-            "national-park-cz"
-        );
-        assert_eq!(
-            name(ProtectedObjectKind::NationalNatureReserve),
-            "national-nature-reserve"
-        );
-        assert_eq!(name(ProtectedObjectKind::MemorialTree), "memorial-tree");
-        assert_eq!(
-            name(ProtectedObjectKind::Natura2000BirdsCz),
-            "natura2000-birds-cz"
-        );
-    }
-
-    /// Every Swedish kind names the nature authority and has a kebab-case name of its own.
-    #[test]
-    fn the_swedish_kinds_name_the_nature_authority_and_are_kebab_case() {
-        let kinds = [
-            (ProtectedObjectKind::NationalParkSe, "national-park-se"),
-            (ProtectedObjectKind::NatureReserveSe, "nature-reserve-se"),
-            (ProtectedObjectKind::CultureReserveSe, "culture-reserve-se"),
-            (ProtectedObjectKind::NatureMonumentSe, "nature-monument-se"),
-            (
-                ProtectedObjectKind::BiotopeProtectionSe,
-                "biotope-protection-se",
-            ),
-            (
-                ProtectedObjectKind::AnimalPlantProtectionSe,
-                "animal-plant-protection-se",
-            ),
-            (
-                ProtectedObjectKind::LandscapeImageProtectionSe,
-                "landscape-image-protection-se",
-            ),
-            (
-                ProtectedObjectKind::WaterProtectionAreaSe,
-                "water-protection-area-se",
-            ),
-            (ProtectedObjectKind::InterimBanSe, "interim-ban-se"),
-        ];
-        for (kind, name) in kinds {
-            assert!(kind.needs_nature_authority(), "{kind:?}");
-            assert_eq!(serde_json::to_value(kind).unwrap(), name);
-        }
-    }
-
-    /// Every Swiss kind names the nature authority and has a kebab-case name of its own.
-    #[test]
-    fn the_swiss_kinds_name_the_nature_authority_and_are_kebab_case() {
-        let kinds = [
-            (ProtectedObjectKind::NationalParkCh, "national-park-ch"),
-            (ProtectedObjectKind::NatureParkCh, "nature-park-ch"),
-            (
-                ProtectedObjectKind::FederalInventoryCh,
-                "federal-inventory-ch",
-            ),
-            (ProtectedObjectKind::GameReserveCh, "game-reserve-ch"),
-            (ProtectedObjectKind::ForestReserveCh, "forest-reserve-ch"),
-            (ProtectedObjectKind::EmeraldSiteCh, "emerald-site-ch"),
-            (
-                ProtectedObjectKind::WildlifeQuietZoneCh,
-                "wildlife-quiet-zone-ch",
-            ),
-        ];
-        for (kind, name) in kinds {
-            assert!(kind.needs_nature_authority(), "{kind:?}");
-            assert_eq!(serde_json::to_value(kind).unwrap(), name);
-        }
-    }
-
-    /// Every Austrian kind names the nature authority and has a kebab-case name of its own.
-    #[test]
-    fn the_austrian_kinds_name_the_nature_authority_and_are_kebab_case() {
-        let kinds = [
-            (ProtectedObjectKind::NationalParkAt, "national-park-at"),
-            (ProtectedObjectKind::NatureReserveAt, "nature-reserve-at"),
-            (
-                ProtectedObjectKind::EuropeanProtectedAreaAt,
-                "european-protected-area-at",
-            ),
-            (
-                ProtectedObjectKind::LandscapeProtectionAt,
-                "landscape-protection-at",
-            ),
-            (
-                ProtectedObjectKind::ProtectedLandscapePartAt,
-                "protected-landscape-part-at",
-            ),
-            (ProtectedObjectKind::NatureParkAt, "nature-park-at"),
-            (
-                ProtectedObjectKind::BiosphereReserveAt,
-                "biosphere-reserve-at",
-            ),
-            (
-                ProtectedObjectKind::OtherProtectedAreaAt,
-                "other-protected-area-at",
-            ),
-        ];
-        for (kind, name) in kinds {
-            assert!(kind.needs_nature_authority(), "{kind:?}");
-            assert_eq!(serde_json::to_value(kind).unwrap(), name);
-        }
-    }
-
-    /// The French kinds have a kebab-case name of their own; the nature kinds name the nature
-    /// authority, the inventories and the forests do not.
-    #[test]
-    fn the_french_kinds_are_kebab_case_and_only_the_protections_name_the_nature_authority() {
-        let kinds = [
-            (
-                ProtectedObjectKind::NationalParkFr,
-                "national-park-fr",
-                true,
-            ),
-            (
-                ProtectedObjectKind::NationalNatureReserveFr,
-                "national-nature-reserve-fr",
-                true,
-            ),
-            (
-                ProtectedObjectKind::RegionalNatureReserveFr,
-                "regional-nature-reserve-fr",
-                true,
-            ),
-            (
-                ProtectedObjectKind::Natura2000HabitatsFr,
-                "natura2000-habitats-fr",
-                true,
-            ),
-            (
-                ProtectedObjectKind::Natura2000BirdsFr,
-                "natura2000-birds-fr",
-                true,
-            ),
-            (ProtectedObjectKind::Znieff1Fr, "znieff1-fr", false),
-            (ProtectedObjectKind::Znieff2Fr, "znieff2-fr", false),
-            (
-                ProtectedObjectKind::BiotopeOrderFr,
-                "biotope-order-fr",
-                true,
-            ),
-            (
-                ProtectedObjectKind::RegionalNatureParkFr,
-                "regional-nature-park-fr",
-                true,
-            ),
-            (
-                ProtectedObjectKind::CoastalConservatoryFr,
-                "coastal-conservatory-fr",
-                true,
-            ),
-            (
-                ProtectedObjectKind::BiologicalReserveFr,
-                "biological-reserve-fr",
-                true,
-            ),
-            (ProtectedObjectKind::StateForestFr, "state-forest-fr", false),
-            (
-                ProtectedObjectKind::PublicForestFr,
-                "public-forest-fr",
-                false,
-            ),
-        ];
-        for (kind, name, nature) in kinds {
-            assert_eq!(kind.needs_nature_authority(), nature, "{kind:?}");
-            assert_eq!(serde_json::to_value(kind).unwrap(), name);
-        }
-        assert!(!ProtectedObjectKind::SpecialRules.needs_nature_authority());
-    }
-
-    /// The Dutch Natura 2000 area has a kebab-case name of its own and names the nature
-    /// authority (ADR 0268).
-    #[test]
-    fn the_dutch_natura_2000_kind_names_the_nature_authority_and_is_kebab_case() {
-        let kind = ProtectedObjectKind::Natura2000Nl;
-        assert!(kind.needs_nature_authority());
-        assert_eq!(serde_json::to_value(kind).unwrap(), "natura2000-nl");
-    }
-
-    /// The Danish Natura 2000 area has a kebab-case name of its own and names the nature
-    /// authority (ADR 0273).
-    #[test]
-    fn the_danish_natura_2000_kind_names_the_nature_authority_and_is_kebab_case() {
-        let kind = ProtectedObjectKind::Natura2000Dk;
-        assert!(kind.needs_nature_authority());
-        assert_eq!(serde_json::to_value(kind).unwrap(), "natura2000-dk");
-    }
-
-    /// The Norwegian protected area has a kebab-case name of its own and names the nature
-    /// authority (ADR 0275).
-    #[test]
-    fn the_norwegian_protected_area_kind_names_the_nature_authority_and_is_kebab_case() {
-        let kind = ProtectedObjectKind::ProtectedAreaNo;
-        assert!(kind.needs_nature_authority());
-        assert_eq!(serde_json::to_value(kind).unwrap(), "protected-area-no");
-    }
-
-    /// The Finnish kinds have kebab-case names of their own and name the nature authority
-    /// (ADR 0279).
-    #[test]
-    fn the_finnish_kinds_name_the_nature_authority_and_are_kebab_case() {
-        for (kind, name) in [
-            (ProtectedObjectKind::Natura2000Fi, "natura2000-fi"),
-            (ProtectedObjectKind::ProtectedAreaFi, "protected-area-fi"),
-        ] {
-            assert!(kind.needs_nature_authority(), "{kind:?}");
-            assert_eq!(serde_json::to_value(kind).unwrap(), name);
-        }
-    }
-
-    /// The Belgian kinds have kebab-case names of their own and name the nature authority
-    /// (ADR 0285).
-    #[test]
-    fn the_belgian_kinds_name_the_nature_authority_and_are_kebab_case() {
-        for (kind, name) in [
-            (ProtectedObjectKind::Natura2000Be, "natura2000-be"),
-            (ProtectedObjectKind::ProtectedAreaBe, "protected-area-be"),
-        ] {
-            assert!(kind.needs_nature_authority(), "{kind:?}");
-            assert_eq!(serde_json::to_value(kind).unwrap(), name);
-        }
-    }
-
-    /// The Estonian kinds have kebab-case names of their own and name the nature authority
-    /// (ADR 0323).
-    #[test]
-    fn the_estonian_kinds_name_the_nature_authority_and_are_kebab_case() {
-        for (kind, name) in [
-            (ProtectedObjectKind::Natura2000Ee, "natura2000-ee"),
-            (ProtectedObjectKind::ProtectedAreaEe, "protected-area-ee"),
-        ] {
-            assert!(kind.needs_nature_authority(), "{kind:?}");
-            assert_eq!(serde_json::to_value(kind).unwrap(), name);
-        }
-    }
-
-    /// The kinds of Trentino have kebab-case names of their own and name the nature authority
-    /// (ADR 0334).
-    #[test]
-    fn the_kinds_of_trentino_name_the_nature_authority_and_are_kebab_case() {
-        for (kind, name) in [
-            (ProtectedObjectKind::Natura2000It, "natura2000-it"),
-            (ProtectedObjectKind::ParkTn, "park-tn"),
-            (ProtectedObjectKind::ReserveTn, "reserve-tn"),
-        ] {
-            assert!(kind.needs_nature_authority(), "{kind:?}");
-            assert_eq!(serde_json::to_value(kind).unwrap(), name);
-        }
-    }
-
-    #[test]
-    fn the_names_of_the_kinds_in_permits_json_are_kebab_case() {
-        let name = |kind| serde_json::to_value(kind).unwrap();
-        assert_eq!(name(ProtectedObjectKind::NationalPark), "national-park");
-        assert_eq!(
-            name(ProtectedObjectKind::Natura2000Birds),
-            "natura2000-birds"
-        );
-        assert_eq!(
-            name(ProtectedObjectKind::ProtectedLandscapeArea),
-            "protected-landscape-area"
-        );
-        assert_eq!(
-            name(ProtectedObjectKind::NaturalMonument),
-            "natural-monument"
-        );
     }
 }

@@ -398,15 +398,15 @@ fn slim(layer: &Layer, feature: Value) -> Option<(String, Value)> {
 fn kind_of(layer: &str, category: Option<&str>) -> Option<ProtectedObjectKind> {
     Some(match layer {
         "bln" | "auen" | "flachmoore" | "hochmoore" | "moorlandschaften" | "amphibien"
-        | "trockenwiesen" => ProtectedObjectKind::FederalInventoryCh,
-        "jagdbanngebiete" | "vogelreservate" => ProtectedObjectKind::GameReserveCh,
-        "waldreservate" => ProtectedObjectKind::ForestReserveCh,
-        "smaragd" => ProtectedObjectKind::EmeraldSiteCh,
-        "wildruhezonen" => ProtectedObjectKind::WildlifeQuietZoneCh,
+        | "trockenwiesen" => crate::kinds::FEDERAL_INVENTORY_CH,
+        "jagdbanngebiete" | "vogelreservate" => crate::kinds::GAME_RESERVE_CH,
+        "waldreservate" => crate::kinds::FOREST_RESERVE_CH,
+        "smaragd" => crate::kinds::EMERALD_SITE_CH,
+        "wildruhezonen" => crate::kinds::WILDLIFE_QUIET_ZONE_CH,
         "paerke" => match category? {
-            NATIONAL_PARK => ProtectedObjectKind::NationalParkCh,
+            NATIONAL_PARK => crate::kinds::NATIONAL_PARK_CH,
             // The regional nature parks and the nature discovery parks.
-            _ => ProtectedObjectKind::NatureParkCh,
+            _ => crate::kinds::NATURE_PARK_CH,
         },
         _ => return None,
     })
@@ -795,10 +795,10 @@ mod tests {
         assert!(matches!(
             &findings[0].kind,
             FindingKind::ProtectedObject {
-                kind: ProtectedObjectKind::FederalInventoryCh,
+                kind,
                 name: Some(name),
                 citation: None,
-            } if name == "BLN: Aarelandschaft zwischen Thun und Bern"
+            } if *kind == crate::kinds::FEDERAL_INVENTORY_CH && name == "BLN: Aarelandschaft zwischen Thun und Bern"
         ));
     }
 
@@ -815,28 +815,36 @@ mod tests {
 
     #[test]
     fn every_layer_has_its_kind_and_the_parks_split_by_category() {
-        use ProtectedObjectKind as K;
         let expected = [
-            ("bln", K::FederalInventoryCh),
-            ("auen", K::FederalInventoryCh),
-            ("flachmoore", K::FederalInventoryCh),
-            ("hochmoore", K::FederalInventoryCh),
-            ("moorlandschaften", K::FederalInventoryCh),
-            ("amphibien", K::FederalInventoryCh),
-            ("trockenwiesen", K::FederalInventoryCh),
-            ("jagdbanngebiete", K::GameReserveCh),
-            ("vogelreservate", K::GameReserveCh),
-            ("waldreservate", K::ForestReserveCh),
-            ("smaragd", K::EmeraldSiteCh),
-            ("wildruhezonen", K::WildlifeQuietZoneCh),
+            ("bln", crate::kinds::FEDERAL_INVENTORY_CH),
+            ("auen", crate::kinds::FEDERAL_INVENTORY_CH),
+            ("flachmoore", crate::kinds::FEDERAL_INVENTORY_CH),
+            ("hochmoore", crate::kinds::FEDERAL_INVENTORY_CH),
+            ("moorlandschaften", crate::kinds::FEDERAL_INVENTORY_CH),
+            ("amphibien", crate::kinds::FEDERAL_INVENTORY_CH),
+            ("trockenwiesen", crate::kinds::FEDERAL_INVENTORY_CH),
+            ("jagdbanngebiete", crate::kinds::GAME_RESERVE_CH),
+            ("vogelreservate", crate::kinds::GAME_RESERVE_CH),
+            ("waldreservate", crate::kinds::FOREST_RESERVE_CH),
+            ("smaragd", crate::kinds::EMERALD_SITE_CH),
+            ("wildruhezonen", crate::kinds::WILDLIFE_QUIET_ZONE_CH),
         ];
         for (layer, kind) in expected {
             assert_eq!(kind_of(layer, None), Some(kind), "{layer}");
         }
         assert_eq!(kind_of("paerke", None), None);
-        assert_eq!(kind_of("paerke", Some("SNP")), Some(K::NationalParkCh));
-        assert_eq!(kind_of("paerke", Some("RN")), Some(K::NatureParkCh));
-        assert_eq!(kind_of("paerke", Some("NE")), Some(K::NatureParkCh));
+        assert_eq!(
+            kind_of("paerke", Some("SNP")),
+            Some(crate::kinds::NATIONAL_PARK_CH)
+        );
+        assert_eq!(
+            kind_of("paerke", Some("RN")),
+            Some(crate::kinds::NATURE_PARK_CH)
+        );
+        assert_eq!(
+            kind_of("paerke", Some("NE")),
+            Some(crate::kinds::NATURE_PARK_CH)
+        );
         assert_eq!(kind_of("other", None), None);
     }
 
@@ -886,10 +894,10 @@ mod tests {
         assert!(matches!(
             &findings[0].kind,
             FindingKind::ProtectedObject {
-                kind: ProtectedObjectKind::WildlifeQuietZoneCh,
+                kind,
                 name: Some(name),
                 citation: Some(citation),
-            } if name == "Wildruhezonen Weissenstein (Nr. 1.0)" && citation == "RRB 2021/1041"
+            } if *kind == crate::kinds::WILDLIFE_QUIET_ZONE_CH && name == "Wildruhezonen Weissenstein (Nr. 1.0)" && citation == "RRB 2021/1041"
         ));
         // Another layer keeps no basis.
         let service = answering(vec![(
@@ -929,10 +937,7 @@ mod tests {
             .collect();
         assert_eq!(
             kinds,
-            [
-                ProtectedObjectKind::NationalParkCh,
-                ProtectedObjectKind::NatureParkCh
-            ]
+            [crate::kinds::NATIONAL_PARK_CH, crate::kinds::NATURE_PARK_CH]
         );
         assert!(layers[9].is_empty());
         assert!(sources()[0].findings("unknown", &layers[10]).is_empty());

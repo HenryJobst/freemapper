@@ -56,57 +56,57 @@ const LAYERS: [Layer; 11] = [
     Layer {
         key: "parc-national",
         type_name: "patrinat_pn2:pn",
-        kind: ProtectedObjectKind::NationalParkFr,
+        kind: crate::kinds::NATIONAL_PARK_FR,
     },
     Layer {
         key: "reserve-naturelle-nationale",
         type_name: "patrinat_rnn:rnn",
-        kind: ProtectedObjectKind::NationalNatureReserveFr,
+        kind: crate::kinds::NATIONAL_NATURE_RESERVE_FR,
     },
     Layer {
         key: "reserve-naturelle-regionale",
         type_name: "patrinat_rnr:rnr",
-        kind: ProtectedObjectKind::RegionalNatureReserveFr,
+        kind: crate::kinds::REGIONAL_NATURE_RESERVE_FR,
     },
     Layer {
         key: "natura2000-habitats",
         type_name: "patrinat_sic:sic",
-        kind: ProtectedObjectKind::Natura2000HabitatsFr,
+        kind: crate::kinds::NATURA2000_HABITATS_FR,
     },
     Layer {
         key: "natura2000-oiseaux",
         type_name: "patrinat_zps:zps",
-        kind: ProtectedObjectKind::Natura2000BirdsFr,
+        kind: crate::kinds::NATURA2000_BIRDS_FR,
     },
     Layer {
         key: "arrete-biotope",
         type_name: "patrinat_apb:apb",
-        kind: ProtectedObjectKind::BiotopeOrderFr,
+        kind: crate::kinds::BIOTOPE_ORDER_FR,
     },
     Layer {
         key: "reserve-biologique",
         type_name: "patrinat_rb:rb",
-        kind: ProtectedObjectKind::BiologicalReserveFr,
+        kind: crate::kinds::BIOLOGICAL_RESERVE_FR,
     },
     Layer {
         key: "parc-naturel-regional",
         type_name: "patrinat_pnr:pnr",
-        kind: ProtectedObjectKind::RegionalNatureParkFr,
+        kind: crate::kinds::REGIONAL_NATURE_PARK_FR,
     },
     Layer {
         key: "conservatoire-du-littoral",
         type_name: "patrinat_cdl2:cdl",
-        kind: ProtectedObjectKind::CoastalConservatoryFr,
+        kind: crate::kinds::COASTAL_CONSERVATORY_FR,
     },
     Layer {
         key: "znieff1",
         type_name: "patrinat_znieff1:znieff1",
-        kind: ProtectedObjectKind::Znieff1Fr,
+        kind: crate::kinds::ZNIEFF1_FR,
     },
     Layer {
         key: "znieff2",
         type_name: "patrinat_znieff2:znieff2",
-        kind: ProtectedObjectKind::Znieff2Fr,
+        kind: crate::kinds::ZNIEFF2_FR,
     },
 ];
 
@@ -316,8 +316,8 @@ fn slim_forest(feature: Value) -> Option<Value> {
 /// forest (a forest without the flag counts as that, which is the wider and safer reading).
 fn forest_kind(feature: &Value) -> ProtectedObjectKind {
     match property(feature, "cdom_frt").as_deref() {
-        Some("OUI") => ProtectedObjectKind::StateForestFr,
-        _ => ProtectedObjectKind::PublicForestFr,
+        Some("OUI") => crate::kinds::STATE_FOREST_FR,
+        _ => crate::kinds::PUBLIC_FOREST_FR,
     }
 }
 
@@ -547,7 +547,7 @@ mod tests {
         let FindingKind::ProtectedObject { kind, name, .. } = &found[0].kind else {
             panic!("a protected object");
         };
-        assert_eq!(*kind, ProtectedObjectKind::Natura2000HabitatsFr);
+        assert_eq!(*kind, crate::kinds::NATURA2000_HABITATS_FR);
         assert_eq!(
             name.as_deref(),
             Some("Massif de Fontainebleau (DREAL ILE-DE-FRANCE)")
@@ -590,11 +590,11 @@ mod tests {
             kinds,
             [
                 (
-                    ProtectedObjectKind::StateForestFr,
+                    crate::kinds::STATE_FOREST_FR,
                     Some("Forêt domaniale de Fontainebleau")
                 ),
                 (
-                    ProtectedObjectKind::PublicForestFr,
+                    crate::kinds::PUBLIC_FOREST_FR,
                     Some("Forêt communale d'Annecy-Fier")
                 ),
             ]
@@ -614,20 +614,17 @@ mod tests {
         };
         assert_eq!(
             forest_kind(&flagged(Some("OUI"))),
-            ProtectedObjectKind::StateForestFr
+            crate::kinds::STATE_FOREST_FR
         );
         assert_eq!(
             forest_kind(&flagged(Some("NON"))),
-            ProtectedObjectKind::PublicForestFr
+            crate::kinds::PUBLIC_FOREST_FR
         );
         assert_eq!(
             forest_kind(&flagged(Some(" "))),
-            ProtectedObjectKind::PublicForestFr
+            crate::kinds::PUBLIC_FOREST_FR
         );
-        assert_eq!(
-            forest_kind(&flagged(None)),
-            ProtectedObjectKind::PublicForestFr
-        );
+        assert_eq!(forest_kind(&flagged(None)), crate::kinds::PUBLIC_FOREST_FR);
         // The store keeps the name, the flag and the shape, and nothing of the rest.
         let mut feature = area(None, None);
         feature["properties"] = json!({

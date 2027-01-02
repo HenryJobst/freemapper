@@ -10,7 +10,7 @@ use freemapper_adapter_api::fetch::{Fetcher, get_limited_with_retries};
 use freemapper_adapter_api::info::Country;
 use freemapper_adapter_api::permits::{
     AdminUnitLevel, FindingKind, PermitFinding, PermitSection, PermitSource, PermitSourceInfo,
-    ProtectedObjectKind, Wording,
+    Wording,
 };
 use geo::Intersects;
 use geo_types::{Coord, Geometry, MultiPolygon, Rect};
@@ -224,7 +224,7 @@ impl Designations {
         let (kind, geometry) = match self.designation {
             Designation::Sssi(field) => (
                 FindingKind::ProtectedObject {
-                    kind: ProtectedObjectKind::SiteOfSpecialScientificInterest,
+                    kind: crate::kinds::SITE_OF_SPECIAL_SCIENTIFIC_INTEREST,
                     name: property(feature, field),
                     citation: None,
                 },
@@ -694,7 +694,7 @@ mod tests {
         assert_eq!(
             found[0].kind,
             FindingKind::ProtectedObject {
-                kind: ProtectedObjectKind::SiteOfSpecialScientificInterest,
+                kind: crate::kinds::SITE_OF_SPECIAL_SCIENTIFIC_INTEREST,
                 name: Some("Epping Forest".into()),
                 citation: None,
             }

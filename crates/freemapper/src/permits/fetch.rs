@@ -1757,7 +1757,6 @@ mod poland {
     use crate::fetch::test_support::MapFetcher;
     use crate::permits::store::write_permit_notes;
     use crate::project::{MapKind, init_project};
-    use freemapper_adapter_api::permits::ProtectedObjectKind;
     use tempfile::TempDir;
 
     const FIXTURES: &str = concat!(
@@ -1917,11 +1916,11 @@ mod poland {
             kinds,
             [
                 (
-                    ProtectedObjectKind::NationalPark,
+                    freemapper_adapters_pl::kinds::NATIONAL_PARK,
                     Some("Kampinoski Park Narodowy")
                 ),
                 (
-                    ProtectedObjectKind::ParkBufferZone,
+                    freemapper_adapters_pl::kinds::PARK_BUFFER_ZONE,
                     Some("Mazowiecki Park Krajobrazowy - otulina")
                 ),
             ]
@@ -2527,7 +2526,6 @@ mod czechia {
     use crate::fetch::test_support::MapFetcher;
     use crate::permits::store::write_permit_notes;
     use crate::project::{MapKind, init_project};
-    use freemapper_adapter_api::permits::ProtectedObjectKind;
     use tempfile::TempDir;
 
     const FIXTURES: &str = concat!(
@@ -2693,13 +2691,13 @@ mod czechia {
         assert_eq!(
             kinds,
             [
-                ProtectedObjectKind::ProtectedLandscapeAreaCz,
-                ProtectedObjectKind::NationalNatureReserve,
-                ProtectedObjectKind::ProtectiveZoneCz,
-                ProtectedObjectKind::NatureZoneCz,
-                ProtectedObjectKind::NatureZoneCz,
-                ProtectedObjectKind::Natura2000HabitatsCz,
-                ProtectedObjectKind::Natura2000BirdsCz,
+                freemapper_adapters_cz::kinds::PROTECTED_LANDSCAPE_AREA_CZ,
+                freemapper_adapters_cz::kinds::NATIONAL_NATURE_RESERVE,
+                freemapper_adapters_cz::kinds::PROTECTIVE_ZONE_CZ,
+                freemapper_adapters_cz::kinds::NATURE_ZONE_CZ,
+                freemapper_adapters_cz::kinds::NATURE_ZONE_CZ,
+                freemapper_adapters_cz::kinds::NATURA2000_HABITATS_CZ,
+                freemapper_adapters_cz::kinds::NATURA2000_BIRDS_CZ,
             ]
         );
         let keys: Vec<&str> = notes.hints.iter().map(|h| h.key.as_str()).collect();
@@ -2737,7 +2735,6 @@ mod sweden {
     use crate::fetch::test_support::MapFetcher;
     use crate::permits::store::write_permit_notes;
     use crate::project::{MapKind, init_project};
-    use freemapper_adapter_api::permits::ProtectedObjectKind;
     use tempfile::TempDir;
 
     const FIXTURE: &str = concat!(
@@ -2869,9 +2866,9 @@ mod sweden {
         // The decided and the appealed areas are not in force and stay out.
         assert_eq!(kinds.len(), 3, "{kinds:?}");
         for kind in [
-            ProtectedObjectKind::NatureReserveSe,
-            ProtectedObjectKind::NatureMonumentSe,
-            ProtectedObjectKind::WaterProtectionAreaSe,
+            freemapper_adapters_se::kinds::NATURE_RESERVE_SE,
+            freemapper_adapters_se::kinds::NATURE_MONUMENT_SE,
+            freemapper_adapters_se::kinds::WATER_PROTECTION_AREA_SE,
         ] {
             assert!(kinds.contains(&kind), "{kinds:?}");
         }
@@ -2968,7 +2965,6 @@ mod switzerland {
     use crate::fetch::test_support::MapFetcher;
     use crate::permits::store::write_permit_notes;
     use crate::project::{MapKind, init_project};
-    use freemapper_adapter_api::permits::ProtectedObjectKind;
     use tempfile::TempDir;
 
     const FIXTURE: &str = concat!(
@@ -3120,12 +3116,12 @@ mod switzerland {
             .collect();
         assert_eq!(kinds.len(), 7, "{kinds:?}");
         for kind in [
-            ProtectedObjectKind::FederalInventoryCh,
-            ProtectedObjectKind::GameReserveCh,
-            ProtectedObjectKind::ForestReserveCh,
-            ProtectedObjectKind::NatureParkCh,
-            ProtectedObjectKind::WildlifeQuietZoneCh,
-            ProtectedObjectKind::EmeraldSiteCh,
+            freemapper_adapters_ch::kinds::FEDERAL_INVENTORY_CH,
+            freemapper_adapters_ch::kinds::GAME_RESERVE_CH,
+            freemapper_adapters_ch::kinds::FOREST_RESERVE_CH,
+            freemapper_adapters_ch::kinds::NATURE_PARK_CH,
+            freemapper_adapters_ch::kinds::WILDLIFE_QUIET_ZONE_CH,
+            freemapper_adapters_ch::kinds::EMERALD_SITE_CH,
         ] {
             assert!(kinds.contains(&kind), "{kinds:?}");
         }
@@ -3178,7 +3174,7 @@ mod austria {
     use crate::fetch::test_support::MapFetcher;
     use crate::permits::store::write_permit_notes;
     use crate::project::{MapKind, init_project};
-    use freemapper_adapter_api::permits::{AdminUnitLevel, ProtectedObjectKind};
+    use freemapper_adapter_api::permits::AdminUnitLevel;
     use tempfile::TempDir;
 
     const DIR: &str = concat!(
@@ -3344,8 +3340,8 @@ mod austria {
             .map(|o| o.kind)
             .collect();
         for kind in [
-            ProtectedObjectKind::NatureReserveAt,
-            ProtectedObjectKind::EuropeanProtectedAreaAt,
+            freemapper_adapters_at::kinds::NATURE_RESERVE_AT,
+            freemapper_adapters_at::kinds::EUROPEAN_PROTECTED_AREA_AT,
         ] {
             assert!(kinds.contains(&kind), "{kinds:?}");
         }
@@ -3603,10 +3599,10 @@ mod france {
             .collect();
         kinds.sort();
         let mut expected = vec![
-            ProtectedObjectKind::Natura2000HabitatsFr,
-            ProtectedObjectKind::Znieff1Fr,
-            ProtectedObjectKind::StateForestFr,
-            ProtectedObjectKind::PublicForestFr,
+            freemapper_adapters_fr::kinds::NATURA2000_HABITATS_FR,
+            freemapper_adapters_fr::kinds::ZNIEFF1_FR,
+            freemapper_adapters_fr::kinds::STATE_FOREST_FR,
+            freemapper_adapters_fr::kinds::PUBLIC_FOREST_FR,
         ];
         expected.sort();
         assert_eq!(kinds, expected);

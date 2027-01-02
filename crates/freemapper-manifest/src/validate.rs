@@ -2671,6 +2671,22 @@ impl Check<'_> {
         Some(DeclaredWording { en: en?, de: de? })
     }
 
+    /// The finding for a value that is none of the names this freemapper knows.
+    fn unknown_name(&mut self, value: &Text, key: &str) {
+        let shown: String = value
+            .get_ref()
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(60)
+            .collect();
+        self.fail(
+            "manifest.value",
+            &value.span(),
+            key,
+            format!("`{shown}` is not a name this freemapper knows"),
+        );
+    }
+
     /// A value of an enumeration the program knows by its kebab-case name.
     fn kebab<T: serde::de::DeserializeOwned>(&mut self, value: &Text, key: &str) -> Option<T> {
         let named = T::deserialize(
@@ -2679,18 +2695,7 @@ impl Check<'_> {
         match named {
             Ok(kind) => Some(kind),
             Err(_) => {
-                let shown: String = value
-                    .get_ref()
-                    .chars()
-                    .filter(|c| !c.is_control())
-                    .take(60)
-                    .collect();
-                self.fail(
-                    "manifest.value",
-                    &value.span(),
-                    key,
-                    format!("`{shown}` is not a name this freemapper knows"),
-                );
+                self.unknown_name(value, key);
                 None
             }
         }
@@ -3426,7 +3431,13 @@ impl Check<'_> {
                 }
                 let kind = self
                     .needed(layer.object.as_ref(), layer, "object")
-                    .and_then(|v| self.kebab::<ProtectedObjectKind>(v, &format!("{k}.object")));
+                    .and_then(|v| {
+                        let kind = ProtectedObjectKind::national(v.get_ref());
+                        if kind.is_none() {
+                            self.unknown_name(v, &format!("{k}.object"));
+                        }
+                        kind
+                    });
                 let name = self.optional_attribute(layer.name.as_ref(), &format!("{k}.name"));
                 let citation =
                     self.optional_attribute(layer.citation.as_ref(), &format!("{k}.citation"));

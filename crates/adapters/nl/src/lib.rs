@@ -9,6 +9,7 @@
 pub mod cadastre;
 pub mod cloud;
 pub mod hints;
+pub mod kinds;
 pub mod netherlands;
 pub mod permits;
 pub mod potree;

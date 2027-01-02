@@ -11,6 +11,7 @@ pub mod cloud;
 pub mod finland;
 pub mod hints;
 pub mod keyed;
+pub mod kinds;
 pub mod maastotiedot;
 pub mod permits;
 pub mod rasters;
