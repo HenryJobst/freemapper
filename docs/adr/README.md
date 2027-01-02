@@ -392,4 +392,5 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0344](0344-a-code-adapter-declares-the-addresses-it-asks.md) | A code adapter declares the addresses it asks | Accepted, extends ADR 0186 | 2027-01-02 |
 | [0345](0345-wallonia-pinned-globalsign-anchors.md) | Wallonia: pinned GlobalSign anchors for one host | Accepted, follows ADR 0023 | 2027-01-02 |
 | [0346](0346-sprint-maps-get-2-5-m-contours.md) | Sprint maps get 2.5 m contours | Accepted, changes the sprint interval of ADR 0116 | 2027-01-02 |
+| [0347](0347-more-patience-with-a-busy-or-failing-service.md) | More patience with a busy or failing service | Accepted, extends ADR 0186 | 2027-01-02 |
 | [0348](0348-south-tyrol-permit-notes-from-the-wfs-of-the-province.md) | South Tyrol: permit notes from the WFS of the province | Accepted, extends ADR 0338 | 2027-01-02 |
