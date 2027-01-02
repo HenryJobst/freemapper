@@ -5,6 +5,7 @@
 note-warning = opozorilo: { $text }
 
 warning-other-zone = območje karte leži v coni UTM { $zone } (EPSG:{ $epsg }); freemapper znova prenese vse v tej coni
+warning-other-crs = območje karte leži v drugi koordinatni mreži (EPSG:{ $epsg }); freemapper znova prenese vse v njej
 warning-other-state = območje karte zdaj leži v podatkih druge zvezne dežele; freemapper znova prenese vse
 warning-no-orthophoto = za ta izrez zemljevida ni ortofota; zemljevid nima predloge z ortofotom
 warning-open-sources-buildings = stavbe so iz OpenStreetMap: za register stavb velja omejitev objave

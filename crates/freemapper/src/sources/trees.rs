@@ -49,7 +49,10 @@ fn needed_in<'a, 'b>(
 /// Whether the area in `region_bbox` (EPSG:25833) needs `dataset` of `adapter`. The state is
 /// the adapter that brings the dataset, not what its row names.
 fn needs(adapter: &dyn RegionAdapter, dataset: &TreeDataset, region_bbox: &RegionBox) -> bool {
-    let area = FetchArea::new(*region_bbox, Crs::Utm33).bbox_for(dataset.crs);
+    if adapter.frame() != region_bbox.frame() {
+        return false;
+    }
+    let area = FetchArea::new(*region_bbox, region_bbox.frame().crs()).bbox_for(dataset.crs);
     if !intersects(&area, &dataset.envelope) {
         return false;
     }

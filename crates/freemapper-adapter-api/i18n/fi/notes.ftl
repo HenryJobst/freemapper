@@ -5,6 +5,7 @@
 note-warning = varoitus: { $text }
 
 warning-other-zone = kartta-alue on UTM-vyöhykkeellä { $zone } (EPSG:{ $epsg }); freemapper hakee kaiken uudelleen tässä vyöhykkeessä
+warning-other-crs = kartta-alue on toisessa koordinaatistossa (EPSG:{ $epsg }); freemapper hakee kaiken uudelleen siinä
 warning-other-state = kartta-alue on nyt toisen osavaltion tiedoissa; freemapper hakee kaiken uudelleen
 warning-no-orthophoto = tälle karttarajaukselle ei ole ortokuvaa; kartalla ei ole ortokuvapohjaa
 warning-open-sources-buildings = rakennukset tulevat OpenStreetMapista: rakennusrekisterillä on julkaisurajoitus

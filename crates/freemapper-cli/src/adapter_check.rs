@@ -447,7 +447,7 @@ fn live(checked: Checked, live_box: &LiveBox, cache: &Cache) -> Result<Live, Can
     let id = checked.loaded.id.clone();
     let area = live_box.area();
     let bbox = area.projected_bbox();
-    if !covers(checked.adapter(), &bbox) {
+    if area.frame() != checked.adapter().frame() || !covers(checked.adapter(), &bbox) {
         return Err(CannotRun(text(
             "cli-check-live-box-outside",
             &[("adapter", v(&id))],

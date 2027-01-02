@@ -530,13 +530,10 @@ impl ProjectFile {
             })
             .map_err(|e| ProjectError::Toml(e.to_string()))?;
         // A code no map has (a file written by hand) must not become zone 33 in `crs()`.
-        if Crs::from_epsg(project.crs)
-            .and_then(Crs::utm_zone)
-            .is_none()
-        {
+        if Crs::from_epsg(project.crs).is_none() {
             return Err(ProjectError::Toml(format!(
-                "crs = {} is not the EPSG code of a map; a map has ETRS89 / UTM, 25828 to 25836. \
-                 Remove the line and fetch again",
+                "crs = {} is not the EPSG code of a map; a map has ETRS89 / UTM, 25828 to 25836, or \
+                 NZTM2000, 2193. Remove the line and fetch again",
                 project.crs
             )));
         }
@@ -1528,9 +1525,10 @@ pub(crate) fn check_area(
     // extracts end at its border, so an area that reaches over the border would be half made
     // (ADR 0164). A map centred in Germany with a strip abroad still gets its warning.
     if (region.info().coverage != Coverage::Full || region.info().country != Country::De)
-        && (ground_reaches_beyond_coverage_in(registry(), ground)
+        && (ground_reaches_beyond_coverage_in(registry(), ground, bbox.frame())
             || registry().adapters().any(|other| {
-                other.info().country != region.info().country && ground_overlaps_in(other, ground)
+                other.info().country != region.info().country
+                    && ground_overlaps_in(other, ground, bbox.frame())
             }))
     {
         return Err(ProjectError::AreaCrossesCountry);
@@ -1597,7 +1595,8 @@ fn beside_another_country(region_bbox: &RegionBox, ground: &geo_types::Polygon<f
     !no_cadastre(region_bbox)
         && raster_region_in(registry(), region_bbox).is_some_and(|home| {
             registry().adapters().any(|adapter| {
-                adapter.info().country != home.info().country && ground_overlaps_in(adapter, ground)
+                adapter.info().country != home.info().country
+                    && ground_overlaps_in(adapter, ground, region_bbox.frame())
             })
         })
 }
@@ -1788,11 +1787,11 @@ fn fetch_project_parts(
     // The stored CRS may be stale (written by hand, or by a version that only knew zone 33).
     let crs = map_crs(&region_bbox);
     if crs != project.crs() {
-        progress(note!(
-            "warning-other-zone",
-            zone = crs.utm_zone().unwrap_or_default().to_string(),
-            epsg = crs.epsg().to_string()
-        ));
+        let epsg = crs.epsg().to_string();
+        progress(match crs.utm_zone() {
+            Some(zone) => note!("warning-other-zone", zone = zone.to_string(), epsg = epsg),
+            None => note!("warning-other-crs", epsg = epsg),
+        });
         project.crs = crs.epsg();
         project.drop_fetched(dir);
         project.save(dir)?;
@@ -1812,7 +1811,7 @@ fn fetch_project_parts(
     let ground = map_ground(&bbox, crs, region_bbox.frame())
         .unwrap_or_else(|| rectangle(&region_bbox.get()));
     if beside_another_country(&region_bbox, &ground)
-        || ground_reaches_beyond_coverage_in(registry(), &ground)
+        || ground_reaches_beyond_coverage_in(registry(), &ground, region_bbox.frame())
     {
         progress(note!("warning-beyond-coverage"));
     }
@@ -8831,7 +8830,9 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
             panic!("EPSG:31467 was read as the CRS of a map");
         };
         assert!(
-            message.contains("crs = 31467") && message.contains("25828 to 25836"),
+            message.contains("crs = 31467")
+                && message.contains("25828 to 25836")
+                && message.contains("2193"),
             "{message}"
         );
         // A code of a map reads, also another zone than the one of the area: `fetch` corrects it.
@@ -8839,22 +8840,14 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         assert_eq!(ProjectFile::load(dir.path()).unwrap().crs(), Crs::Utm32);
     }
 
-    /// freemapper-core knows NZTM2000 (EPSG:2193); a map in it needs a check frame that does not
-    /// exist yet, so a code written by hand is refused like any other.
     #[test]
-    fn a_hand_written_nztm_code_is_not_a_map_yet() {
+    fn a_project_in_nztm_loads() {
         let dir = tempfile::tempdir().unwrap();
         school_project(dir.path());
         let file = dir.path().join(PROJECT_FILE_NAME);
         let text = std::fs::read_to_string(&file).unwrap();
         std::fs::write(&file, text.replace("crs = 25833", "crs = 2193")).unwrap();
-        let Err(ProjectError::Toml(message)) = ProjectFile::load(dir.path()) else {
-            panic!("EPSG:2193 was read as the CRS of a map");
-        };
-        assert!(
-            message.contains("crs = 2193") && message.contains("25828 to 25836"),
-            "{message}"
-        );
+        assert_eq!(ProjectFile::load(dir.path()).unwrap().crs(), Crs::Nztm2000);
     }
 
     /// A preview that fails leaves the record of what the map was written for, so the warning of

@@ -135,7 +135,14 @@ impl MapArea {
 
     /// The check frame of the area: the grid in which its regions are decided.
     pub fn frame(&self) -> Frame {
-        Frame::Utm33
+        use geo::BoundingRect as _;
+        self.polygon.bounding_rect().map_or(Frame::Utm33, |rect| {
+            let centre = rect.center();
+            Frame::of(LatLon {
+                lat: centre.y,
+                lon: centre.x,
+            })
+        })
     }
 
     /// The box that decides the regions: the box around the polygon in the area's check frame,
@@ -234,6 +241,20 @@ mod tests {
     use super::*;
 
     const FIXTURE: &str = include_str!("../../../tests/fixtures/clara-zetkin-schule.geojson");
+
+    #[test]
+    fn an_area_in_new_zealand_is_in_the_nztm_frame() {
+        let area = MapArea::from_geojson(
+            r#"{"type": "Polygon", "coordinates": [[[174.776, -41.291], [174.778, -41.291],
+                [174.778, -41.289], [174.776, -41.289], [174.776, -41.291]]]}"#,
+        )
+        .unwrap();
+        let bbox = area.region_bbox(0.0);
+        assert_eq!(bbox.frame(), Frame::Nztm2000);
+        let b = bbox.get();
+        assert!((1_700_000.0..1_800_000.0).contains(&b.min_e), "{b:?}");
+        assert!((5_400_000.0..5_450_000.0).contains(&b.min_n), "{b:?}");
+    }
 
     #[test]
     fn the_region_box_of_an_area_is_its_buffered_box_in_its_frame() {

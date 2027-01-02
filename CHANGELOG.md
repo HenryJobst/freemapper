@@ -24,6 +24,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 ### Changed
 
 - Internal: a country adapter now brings its own names, cadastre label and messages, so a new warning of an adapter no longer changes the shared contract (ADR 0339). No map or message changes.
+- Internal: a map can now be made in New Zealand's grid NZTM2000 (EPSG:2193), shown by a test with an adapter of its own. The program has no region in New Zealand yet. No other map changes (#637, ADR 0340).
 - The two badges for GitHub Sponsors and Ko-fi in the README are one now, "Support: GitHub Sponsors · Ko-fi".
 - Internal: a region box now says in which grid its numbers are, and an adapter names that grid. It is UTM 33N for every region; this prepares regions outside Europe (#637, ADR 0335). The shared library freemapper-core is now 0.59.0. No map changes.
 - The table with the data per German state moved from the README to its own page, [docs/regions/germany.md](docs/regions/germany.md).

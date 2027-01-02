@@ -94,17 +94,20 @@ pub fn coverage() -> &'static Outlines {
 
 fn outlines_of(registry: &Registry) -> Outlines {
     // The union goes by the winding of the rings, and the boundary files differ in it.
-    // Boundaries of different check frames must not be united in one plane. There is one frame;
-    // another one needs a union of its own.
-    let frame = Frame::Utm33;
-    let polygons: Vec<_> = registry
-        .adapters()
-        .filter(|a| a.frame() == frame)
-        .flat_map(|a| a.boundary().0.iter().map(|p| p.orient(Direction::Default)))
+    // Boundaries of different check frames must not be united in one plane: a union per frame.
+    let covered = [Frame::Utm33, Frame::Nztm2000]
+        .into_iter()
+        .flat_map(|frame| {
+            let polygons: Vec<_> = registry
+                .adapters()
+                .filter(|a| a.frame() == frame)
+                .flat_map(|a| a.boundary().0.iter().map(|p| p.orient(Direction::Default)))
+                .collect();
+            rings_of(&geo::unary_union(&polygons), frame)
+        })
         .collect();
-    let all = geo::unary_union(&polygons);
     Outlines {
-        covered: rings_of(&all, frame),
+        covered,
         limited: registry
             .adapters()
             .filter_map(|adapter| {
@@ -149,7 +152,8 @@ fn rings_of(area: &MultiPolygon<f64>, frame: Frame) -> Vec<Ring> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use freemapper_georef::crs::{Crs, LatLon};
+    use freemapper_adapter_api::geometry::rectangle;
+    use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
 
     const BERLIN: (f64, f64) = (13.405, 52.52);
     const BRUSSELS: (f64, f64) = (4.35, 50.85);
@@ -159,6 +163,36 @@ mod tests {
     const FUNCHAL: (f64, f64) = (-16.91, 32.65);
     const ERFURT: (f64, f64) = (11.03, 50.98);
     const GRAZ: (f64, f64) = (15.44, 47.07);
+
+    #[test]
+    fn outlines_of_two_frames_land_where_they_are() {
+        use freemapper_adapter_api::testing::StubRegion;
+        let mut registry = Registry::new();
+        for (id, frame, lon, lat) in [
+            ("berlinlike", Frame::Utm33, 13.4, 52.5),
+            ("wellingtonlike", Frame::Nztm2000, 174.8, -41.3),
+        ] {
+            let c = frame.crs().forward(LatLon { lat, lon });
+            let square = rectangle(&BoundingBox {
+                min_e: c.easting,
+                min_n: c.northing,
+                max_e: c.easting + 20_000.0,
+                max_n: c.northing + 20_000.0,
+            });
+            let stub = StubRegion::new(id, frame.crs(), MultiPolygon::new(vec![square]), false)
+                .in_frame(frame);
+            registry.add(std::sync::Arc::new(stub)).unwrap();
+        }
+        let mut longitudes: Vec<f64> = outlines_of(&registry)
+            .covered
+            .iter()
+            .map(|ring| ring[0].0)
+            .collect();
+        longitudes.sort_by(f64::total_cmp);
+        assert_eq!(longitudes.len(), 2, "{longitudes:?}");
+        assert!((13.0..14.0).contains(&longitudes[0]), "{longitudes:?}");
+        assert!((174.0..176.0).contains(&longitudes[1]), "{longitudes:?}");
+    }
 
     #[test]
     fn a_point_is_inside_by_the_even_odd_rule() {
@@ -232,7 +266,7 @@ mod tests {
             });
             let supported = registry()
                 .adapters()
-                .any(|a| contains_point_in(a, at.easting, at.northing));
+                .any(|a| contains_point_in(a, Frame::Utm33, at.easting, at.northing));
             assert_eq!(inside(covered, place), supported, "{name} {supported}");
         }
     }

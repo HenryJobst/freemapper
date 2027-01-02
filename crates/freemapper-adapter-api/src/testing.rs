@@ -130,6 +130,7 @@ pub struct StubRegion {
     info: crate::info::RegionInfo,
     boundary: geo_types::MultiPolygon<f64>,
     zone_by_position: bool,
+    frame: crate::geometry::Frame,
 }
 
 impl StubRegion {
@@ -158,7 +159,14 @@ impl StubRegion {
             },
             boundary,
             zone_by_position,
+            frame: crate::geometry::Frame::Utm33,
         }
+    }
+
+    /// The region with its boundary in `frame`.
+    pub fn in_frame(mut self, frame: crate::geometry::Frame) -> Self {
+        self.frame = frame;
+        self
     }
 }
 
@@ -169,6 +177,10 @@ impl crate::adapter::RegionAdapter for StubRegion {
 
     fn boundary(&self) -> &geo_types::MultiPolygon<f64> {
         &self.boundary
+    }
+
+    fn frame(&self) -> crate::geometry::Frame {
+        self.frame
     }
 
     fn alkis(&self) -> Option<&dyn crate::alkis::AlkisSource> {

@@ -194,6 +194,9 @@ pub fn fetch_inputs_in(
 /// margin the downloads have): only then are its permit sources asked.
 fn on_ground(adapter: &dyn RegionAdapter, area: &MapArea) -> bool {
     use geo::Intersects as _;
+    if adapter.frame() != area.frame() {
+        return false;
+    }
     let projected: geo_types::LineString<f64> = area
         .polygon
         .exterior()

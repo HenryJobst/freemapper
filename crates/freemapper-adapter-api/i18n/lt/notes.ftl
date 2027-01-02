@@ -5,6 +5,7 @@
 note-warning = įspėjimas: { $text }
 
 warning-other-zone = žemėlapio plotas yra UTM zonoje { $zone } (EPSG:{ $epsg }); freemapper iš naujo atsisiunčia viską šioje zonoje
+warning-other-crs = žemėlapio plotas yra kitame koordinačių tinkle (EPSG:{ $epsg }); freemapper iš naujo atsisiunčia viską jame
 warning-other-state = žemėlapio plotas dabar yra kitos federalinės žemės duomenų ribose; freemapper iš naujo atsisiunčia viską
 warning-no-orthophoto = šiam žemėlapio plotui ortofotografijos nėra; žemėlapis neturi ortofotografijos šablono
 warning-open-sources-buildings = pastatai imami iš OpenStreetMap: pastatų registrui taikomas skelbimo apribojimas

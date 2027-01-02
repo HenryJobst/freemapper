@@ -5,6 +5,7 @@
 note-warning = brīdinājums: { $text }
 
 warning-other-zone = kartes apgabals atrodas UTM zonā { $zone } (EPSG:{ $epsg }); freemapper visu lejupielādē no jauna šajā zonā
+warning-other-crs = kartes apgabals atrodas citā koordinātu tīklā (EPSG:{ $epsg }); freemapper visu lejupielādē no jauna tajā
 warning-other-state = kartes apgabals tagad atrodas citas federālās zemes datos; freemapper visu lejupielādē no jauna
 warning-no-orthophoto = šim kartes apgabalam nav ortofoto; kartei nav ortofoto sagataves
 warning-open-sources-buildings = ēkas nāk no OpenStreetMap: ēku reģistram ir publicēšanas ierobežojums
