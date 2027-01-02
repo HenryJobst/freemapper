@@ -18,6 +18,7 @@ use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
 };
 use freemapper_adapter_api::permits::PermitSource;
+use freemapper_adapter_api::permits::{AdminCodeLabel, AdminUnitLevel};
 use freemapper_adapter_api::pointcloud::PointCloudBackend;
 use freemapper_adapter_api::policy::{Owner, UrlPolicy};
 use freemapper_adapter_api::rasters::RasterBackend;
@@ -196,6 +197,10 @@ impl RegionAdapter for France {
 
     fn alkis(&self) -> Option<&dyn AlkisSource> {
         Some(&self.cadastre)
+    }
+
+    fn admin_code_label(&self, _level: AdminUnitLevel) -> AdminCodeLabel {
+        AdminCodeLabel::after("INSEE ")
     }
 
     fn hint_rules(&self) -> Option<HintRules> {

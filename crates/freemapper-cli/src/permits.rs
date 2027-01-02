@@ -17,7 +17,7 @@ use freemapper::permits::notes::{
     ProtectedEntry, Share, SourceStatus, hint_key,
 };
 use freemapper::permits::regional::{
-    AdminUnitEntry, AdminUnitLevel, ForestFunctionEntry, ForestUnitEntry, GreenSpaceEntry,
+    AdminCodeLabel, AdminUnitEntry, ForestFunctionEntry, ForestUnitEntry, GreenSpaceEntry,
     PermitSection, ProtectedObjectEntry, ProtectedObjectKind, RegionalNotes, RegionalStatus,
     RegisterMonuments, StateForestEntry, WaterProtectionEntry, Words,
 };
@@ -724,40 +724,19 @@ fn green_space_line(lang: &Lang, s: &Share<GreenSpaceEntry>) -> String {
 /// "województwo lubuskie (TERYT 08): 100 %" (ADR 0181).
 fn admin_unit_line(lang: &Lang, adapter: &str, s: &Share<AdminUnitEntry>) -> String {
     let u = &s.item;
-    // The code is that of RÚIAN in Czechia (ADR 0201), the number of the Federal Statistical Office
-    // (BFS) for a municipality and the abbreviation for a canton in Switzerland (ADR 0222), else
-    // the Polish TERYT.
-    let (code_text, code) = match adapter {
-        "cesko" => ("permits-admin-unit-code-ruian", u.code.clone()),
-        "switzerland" if u.level == AdminUnitLevel::Municipality => {
-            ("permits-admin-unit-code-ch", format!("BFS {}", u.code))
-        }
-        "switzerland" => ("permits-admin-unit-code-ch", u.code.clone()),
-        "greatbritain" | "northernireland" => {
-            ("permits-admin-unit-code-ch", format!("ONS {}", u.code))
-        }
-        "france" => ("permits-admin-unit-code-ch", format!("INSEE {}", u.code)),
-        // The code of the CBS (PV26, GM0344) names its own register.
-        "netherlands" => ("permits-admin-unit-code-ch", format!("CBS {}", u.code)),
-        // The number of a municipality (kommunenummer) or of a county (fylkesnummer).
-        "norway" if u.level == AdminUnitLevel::Municipality => (
-            "permits-admin-unit-code-ch",
-            format!("kommunenr. {}", u.code),
-        ),
-        "norway" => (
-            "permits-admin-unit-code-ch",
-            format!("fylkesnr. {}", u.code),
-        ),
-        "estonia" => ("permits-admin-unit-code-ch", format!("EHAK {}", u.code)),
-        _ => ("permits-admin-unit-code", u.code.clone()),
-    };
+    // The register the code belongs to is the adapter's to say.
+    let label = freemapper::adapters::registry()
+        .adapters()
+        .find(|a| a.info().id.as_str() == adapter)
+        .map_or(AdminCodeLabel::after(""), |a| a.admin_code_label(u.level));
+    let code = format!("{}{}", label.prefix, u.code);
     // A district of Switzerland has a name and no number (ADR 0223).
-    let name = if code.is_empty() {
+    let name = if u.code.is_empty() {
         md(&u.name)
     } else {
         t(
             lang,
-            code_text,
+            label.message,
             &[("name", arg(md(&u.name))), ("code", arg(md(&code)))],
         )
     };
@@ -1597,12 +1576,20 @@ fn used_ids() -> Vec<String> {
             .filter_map(|a| a.hint_rules())
             .flat_map(|r| r.ids.iter().map(|id| id.to_string())),
     );
+    // The texts for the codes of administrative units, as the adapters name them.
+    ids.extend(freemapper::adapters::registry().adapters().map(|a| {
+        a.admin_code_label(freemapper::permits::regional::AdminUnitLevel::Municipality)
+            .message
+            .to_string()
+    }));
+    ids.insert(AdminCodeLabel::after("").message.to_string());
     ids.into_iter().collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper::permits::regional::AdminUnitLevel;
 
     #[test]
     fn the_decimal_comma_holds_for_german_and_polish_only() {
@@ -3050,6 +3037,10 @@ mod tests {
             let dutch = admin_unit_line(&lang, "netherlands", &unit);
             assert!(dutch.contains("(CBS 547786)"), "{code}: {dutch}");
             assert!(!dutch.contains("TERYT"), "{code}: {dutch}");
+            let belgian = admin_unit_line(&lang, "belgium", &unit);
+            assert!(belgian.contains("(NIS 547786)"), "{code}: {belgian}");
+            let austrian = admin_unit_line(&lang, "austria", &unit);
+            assert!(austrian.contains("(GKZ 547786)"), "{code}: {austrian}");
             // Norway: the number of a municipality and that of a county.
             let norwegian = admin_unit_line(&lang, "norway", &unit);
             assert!(

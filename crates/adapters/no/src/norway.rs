@@ -18,6 +18,7 @@ use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::hints::HintRules;
 use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, RegionInfo};
 use freemapper_adapter_api::permits::PermitSource;
+use freemapper_adapter_api::permits::{AdminCodeLabel, AdminUnitLevel};
 use freemapper_adapter_api::policy::UrlPolicy;
 use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::EstimateItem;
@@ -121,6 +122,13 @@ impl RegionAdapter for Norway {
     }
 
     /// The protected areas of the Miljødirektoratet (ADR 0275).
+    fn admin_code_label(&self, level: AdminUnitLevel) -> AdminCodeLabel {
+        AdminCodeLabel::after(match level {
+            AdminUnitLevel::Municipality => "kommunenr. ",
+            _ => "fylkesnr. ",
+        })
+    }
+
     fn hint_rules(&self) -> Option<HintRules> {
         Some(crate::hints::RULES)
     }

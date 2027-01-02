@@ -19,6 +19,7 @@ use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::hints::HintRules;
 use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, PreviewInfo, RegionInfo};
 use freemapper_adapter_api::permits::PermitSource;
+use freemapper_adapter_api::permits::{AdminCodeLabel, AdminUnitLevel};
 use freemapper_adapter_api::pointcloud::PointCloudBackend;
 use freemapper_adapter_api::policy::UrlPolicy;
 use freemapper_adapter_api::rasters::RasterBackend;
@@ -128,6 +129,10 @@ impl RegionAdapter for Netherlands {
     }
 
     /// The Natura 2000 areas, the provinces and municipalities and the protected monuments.
+    fn admin_code_label(&self, _level: AdminUnitLevel) -> AdminCodeLabel {
+        AdminCodeLabel::after("CBS ")
+    }
+
     fn hint_rules(&self) -> Option<HintRules> {
         Some(crate::hints::RULES)
     }

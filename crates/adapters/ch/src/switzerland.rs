@@ -26,6 +26,7 @@ use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
 };
 use freemapper_adapter_api::permits::PermitSource;
+use freemapper_adapter_api::permits::{AdminCodeLabel, AdminUnitLevel};
 use freemapper_adapter_api::pointcloud::PointCloudBackend;
 use freemapper_adapter_api::policy::{Owner, UrlPolicy};
 use freemapper_adapter_api::rasters::RasterBackend;
@@ -221,6 +222,13 @@ impl RegionAdapter for Switzerland {
     }
 
     /// The protected areas and federal inventories of the BAFU (ADR 0221).
+    fn admin_code_label(&self, level: AdminUnitLevel) -> AdminCodeLabel {
+        AdminCodeLabel::after(match level {
+            AdminUnitLevel::Municipality => "BFS ",
+            _ => "",
+        })
+    }
+
     fn hint_rules(&self) -> Option<HintRules> {
         Some(crate::hints::RULES)
     }

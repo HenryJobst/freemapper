@@ -14,7 +14,8 @@ use freemapper_adapter_api::hints;
 pub use freemapper_adapter_api::hints::{ForestOffice, Municipality};
 /// The kinds the regional part names, for the writers of the notes.
 pub use freemapper_adapter_api::permits::{
-    AdminUnitLevel, DistrictOffices, ForestFunctionKind, PermitSection, ProtectedObjectKind,
+    AdminCodeLabel, AdminUnitLevel, DistrictOffices, ForestFunctionKind, PermitSection,
+    ProtectedObjectKind,
 };
 use freemapper_adapter_api::permits::{FindingKind, PermitFinding, PermitSourceInfo};
 use geo_types::{Coord, Geometry, LineString, MultiPolygon};

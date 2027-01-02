@@ -15,6 +15,7 @@ use crate::hints::HintRules;
 use crate::info::{Declared, RegionInfo};
 use crate::note::Note;
 use crate::permits::PermitSource;
+use crate::permits::{AdminCodeLabel, AdminUnitLevel};
 use crate::pointcloud::PointCloudBackend;
 use crate::policy::UrlPolicy;
 use crate::rasters::RasterBackend;
@@ -100,6 +101,12 @@ pub trait RegionAdapter: Send + Sync {
     /// region, behind [`Self::policy`].
     fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
         &[]
+    }
+
+    /// What register the code of an administrative unit of the permit notes belongs to; by
+    /// default the code stands alone.
+    fn admin_code_label(&self, _level: AdminUnitLevel) -> AdminCodeLabel {
+        AdminCodeLabel::after("")
     }
 
     /// How the permit notes advise for a map area of the region without the German national

@@ -13,6 +13,7 @@ use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
 };
 use freemapper_adapter_api::permits::PermitSource;
+use freemapper_adapter_api::permits::{AdminCodeLabel, AdminUnitLevel};
 use freemapper_adapter_api::policy::{Owner, UrlPolicy};
 use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
@@ -187,6 +188,10 @@ impl RegionAdapter for GreatBritain {
             ));
         }
         lines
+    }
+
+    fn admin_code_label(&self, _level: AdminUnitLevel) -> AdminCodeLabel {
+        AdminCodeLabel::after("ONS ")
     }
 
     fn hint_rules(&self) -> Option<HintRules> {

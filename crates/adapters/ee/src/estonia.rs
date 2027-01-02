@@ -17,6 +17,7 @@ use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::hints::HintRules;
 use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, RegionInfo};
 use freemapper_adapter_api::permits::PermitSource;
+use freemapper_adapter_api::permits::{AdminCodeLabel, AdminUnitLevel};
 use freemapper_adapter_api::pointcloud::PointCloudBackend;
 use freemapper_adapter_api::policy::UrlPolicy;
 use freemapper_adapter_api::rasters::RasterBackend;
@@ -144,6 +145,10 @@ impl RegionAdapter for Estonia {
             .into_iter()
             .map(|text| CreditLine::with_licence(text, LICENCE))
             .collect()
+    }
+
+    fn admin_code_label(&self, _level: AdminUnitLevel) -> AdminCodeLabel {
+        AdminCodeLabel::after("EHAK ")
     }
 
     fn hint_rules(&self) -> Option<HintRules> {

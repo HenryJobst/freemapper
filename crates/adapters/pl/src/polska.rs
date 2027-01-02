@@ -26,6 +26,7 @@ use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
 };
 use freemapper_adapter_api::permits::PermitSource;
+use freemapper_adapter_api::permits::{AdminCodeLabel, AdminUnitLevel};
 use freemapper_adapter_api::policy::{Owner, UrlPolicy};
 use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
@@ -262,6 +263,13 @@ impl RegionAdapter for Polska {
     }
 
     /// The protected areas of the GDOŚ and the forest districts of the PRG (ADR 0175).
+    fn admin_code_label(&self, _level: AdminUnitLevel) -> AdminCodeLabel {
+        AdminCodeLabel {
+            message: "permits-admin-unit-code",
+            prefix: "",
+        }
+    }
+
     fn hint_rules(&self) -> Option<HintRules> {
         Some(crate::hints::RULES)
     }
